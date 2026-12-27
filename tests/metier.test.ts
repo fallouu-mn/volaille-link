@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { calculer, devinerRegion, francs, lienWhatsApp, messageClient, messagePrix, normaliserNumero, peutPasserA, repartir, stockRetire, type Commande } from '../partage/metier.ts';
+import { TEXTES } from '../partage/textes.ts';
+
+const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
+  quantite, prixVente: 3500, livraisonClient: 0, fraisTransport: 5000, seuilAvance: 50, parts: [{ offreId: 1, quantite, prixEleveur: 3000 }], ...plus,
+});
+
+test('exemple du cahier des charges : 50 poulets', () => {
+  const k = calculer(simple(50));
+  assert.equal(k.total, 175_000);
+  assert.equal(k.marge, 20_000);
+  assert.equal(k.avance, 87_500);
+});
+test('pas d’avance pour 49 poulets', () => assert.equal(calculer(simple(49)).avance, 0));
+test('une avance impaire est arrondie au franc supérieur', () => assert.equal(calculer(simple(51, { prixVente: 3501 })).avance, 89_276));
+test('une très petite commande peut faire perdre de l’argent', () => assert.equal(calculer(simple(1)).marge, -4500));
+test('quantité ou montant incorrect refusé', () => {
+  for (const q of [0, -1, 1.5, Number.NaN]) assert.throws(() => calculer(simple(q)), RangeError);
+  assert.throws(() => calculer(simple(2, { fraisTransport: -1 })), RangeError);
+});
+test('300 poulets chez plusieurs éleveurs : bon type d’abord, puis le moins cher', () => {
+  const parts = repartir(300, 10, [
+    { offreId: 1, typeId: 10, disponible: 200, prixEleveur: 3000 }, { offreId: 2, typeId: 10, disponible: 90, prixEleveur: 2900 },
+    { offreId: 3, typeId: 20, disponible: 500, prixEleveur: 2000 }, { offreId: 4, typeId: 10, disponible: 0, prixEleveur: 100 }]);
+  assert.deepEqual(parts.map((p) => [p.offreId, p.quantite]), [[2, 90], [1, 200], [3, 10]]);
+  assert.equal(calculer(simple(300, { parts })).repartitionComplete, true);
+});
+test('stock insuffisant : répartition incomplète', () =>
+  assert.equal(calculer(simple(300, { parts: repartir(300, 1, [{ offreId: 1, typeId: 1, disponible: 120, prixEleveur: 1 }]) })).repartitionComplete, false));
+test('passages de statut', () => {
+  assert.ok(peutPasserA('NOUVELLE', 'CONFIRMEE') && peutPasserA('CONFIRMEE', 'ANNULEE'));
+  assert.ok(!peutPasserA('NOUVELLE', 'LIVREE') && !peutPasserA('LIVREE', 'ANNULEE') && !peutPasserA('TERMINEE', 'NOUVELLE'));
+  assert.ok(stockRetire('LIVREE') && !stockRetire('AVANCE_ATTENDUE'));
+});
+test('livraison gratuite dans la région de Dakar', () => {
+  for (const l of ['Almadies, Dakar', 'Sacré-Cœur 3', 'keur massar', 'GUÉDIAWAYE', 'Point E', 'Patte d’Oie', 'Cambérène']) assert.equal(devinerRegion(l), 'DAKAR', l);
+  for (const l of ['Saly, Mbour', 'Thiès', 'Ziguinchor', 'Ngaye Mékhé', '']) assert.equal(devinerRegion(l), 'AUTRE_REGION', l);
+});
+test('numéros sénégalais', () => {
+  for (const n of ['77 483 63 90', '+221 77 483 63 90', '00221774836390', '221774836390', '77-483-63-90']) assert.equal(normaliserNumero(n), '+221774836390', n);
+  for (const n of ['33 800 00 00', '77 483 63', 'abc', '']) assert.equal(normaliserNumero(n), null, n);
+});
+test('message du client dans les deux langues, sans prix', () => {
+  const d = { reference: 'VL-0042', quantite: 50, type: 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', nom: 'Le Baobab', telephone: '77 000 00 00',
+    lieu: 'Almadies', region: 'DAKAR', date: '2027-01-08', avance: true } as const;
+  const fr = messageClient(d, 'fr');
+  assert.match(fr, /Livraison : Almadies \(gratuite\)\nDate : 08\/01\/2027\nJ’ai noté/);
+  assert.doesNotMatch(fr, /\d F\b/);
+  assert.match(messageClient(d, 'wo'), /pare ngir togg/);
+  assert.doesNotMatch(messageClient({ ...d, type: null, zone: null, date: null, avance: false }, 'fr'), /null|undefined|false/);
+});
+test('réponse de Babacar', () => {
+  const m = messagePrix('VL-0042', 'Poulet de chair', true, 'Almadies', simple(50));
+  assert.match(m, /Total : 175 000 F\n\nAvance à verser : 87 500 F\nReste à payer après la livraison : 87 500 F/);
+  assert.match(messagePrix('VL-1', 'Poulet du pays', false, 'Pikine', simple(2)), /Vous payez après la livraison/);
+  assert.equal(francs(1_210_000), '1 210 000 F');
+  assert.equal(francs(-4500), '-4 500 F');
+});
+test('lien WhatsApp', () => assert.equal(lienWhatsApp('+221 77 483 63 90', 'Un + deux\nligne'), 'https://wa.me/221774836390?text=Un%20%2B%20deux%0Aligne'));
+test('chaque texte existe en français et en wolof', () => {
+  for (const [cle, v] of Object.entries(TEXTES)) { assert.equal(v.length, 2, cle); for (const x of v) assert.ok(x.length > 0, cle); }
+});

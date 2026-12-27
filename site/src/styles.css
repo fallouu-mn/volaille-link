@@ -1,0 +1,28 @@
+/* Couleurs et polices de la maquette validée (docs/maquette). */
+:root {
+  color-scheme: light;
+  --mais: #ffc13b;
+  --mais-clair: #ffdc85;
+  --vert: #0b4a32;
+  --vert-clair: #0f6242;
+  --nuit: #07281c;
+  --orange: #f26b1d;
+  --crete: #d3322a;
+  --brume: #e9f3ea;
+  --gris: #4b6257;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pad: max(5vw, 18px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--nuit); font: 500 17px/1.55 'Figtree Variable', system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: 'Gabarito Variable', 'Figtree Variable', sans-serif; line-height: 1.04; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Écran de départ, à supprimer à l'étape 4 */
+.depart { min-height: 100svh; padding: 18vh var(--pad); background: var(--mais); }
+.depart h1 { font-size: clamp(42px, 7.4vw, 96px); font-weight: 800; max-width: 11.5em; }
+.depart p { margin: 24px 0; font-weight: 600; }
+.depart button { min-height: 56px; padding: 0 28px; border: 0; border-radius: 99px; background: var(--vert); color: #fff; font: inherit; font-weight: 700; }

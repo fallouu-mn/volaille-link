@@ -1,0 +1,9 @@
+.env
+*.env
+!.env.example
+node_modules/
+dist/
+.idea/
+.vscode/
+*.log
+.claude/settings.local.json
