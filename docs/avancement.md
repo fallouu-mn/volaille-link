@@ -93,17 +93,17 @@
 Travail fait dans `C:\volaille-link-temp`, branche `etape-4-en-cours`, parce que le disque D: s'était coupé pendant les tests. **Le dossier de D: n'a pas ces changements** : y récupérer la branche avant d'y retravailler.
 
 - **Marche :** accepter une réservation et noter son avance avant l'arrivée, avec la date. « Réservée » partout. Compter les poulets, 0 compris. Pour chaque client : donner, réduire, compléter chez un autre éleveur, attendre ou annuler, puis s'arrêter et reprendre. Nouvelle date avec les clients à prévenir. « À régler avec le client » avec une note. Les règles sont dans `decisions.md`.
+- **Arrivés en avance :** avant la date prévue, un bouton discret « Déjà arrivés ? » ouvre le même écran pour compter et rappelle la date. « Annuler » remet la date, le nombre annoncé et les réservations.
 - **Sur le site :** le nombre qu'il reste à réserver, puis « Complet », en français et en wolof. Si le client demande trop, il voit le nombre restant et peut le changer.
 - **Corrigé :**
   - Noter une avance ou annuler donnait une erreur 500 : PostgreSQL refusait la requête de `passer`. C'était la cause des 2 tests qui échouaient.
   - Un formulaire rouvert après un rechargement proposait encore de réserver un arrivage complet.
 - **Preuves :**
   - `npm run verifier` : types sans erreur, 43 tests réussis sur 43, site construit.
-  - Tests avec la base `test`, en deux parties : 55 sur 55 et 58 sur 58, donc 113 sur 113.
+  - Tests avec la base `test`, en trois parties : 30 sur 30, 26 sur 26 et 58 sur 58, donc 114 sur 114.
   - Serveur sur `dev` : « Base mise à jour : 006_reservations.sql », « Serveur prêt sur http://localhost:8081 ».
-  - Navigateur, sur la base `test` : 19 contrôles réussis, aucune erreur JavaScript, rien ne déborde à 320, 390 et 1280 px. Captures dans `C:\volaille-link-temp\captures\reservations` (hors de Git).
+  - Navigateur, sur la base `test` : 19 contrôles réussis, puis 6 pour « Déjà arrivés ? », aucune erreur JavaScript, rien ne déborde à 320, 390 et 1280 px. Captures dans `C:\volaille-link-temp\captures\reservations` (hors de Git).
 - **Pas testé :** l'ouverture de WhatsApp sur un vrai téléphone, pour le message « nouvelle date ». Seul le lien est contrôlé.
 - **Reste :**
   - Relire avec Babacar les nouveaux textes en wolof : « Fees na », « Ginaar yiy ñëw yépp am nañu boroom », et les deux messages quand il ne reste pas assez de poulets.
-  - Des poulets arrivés avant la date prévue ne peuvent pas encore être comptés dans l'écran : le bouton « Ils sont arrivés » apparaît le jour prévu.
   - Étape 5 : animations et finitions.

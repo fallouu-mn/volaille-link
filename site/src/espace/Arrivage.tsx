@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { estFixe, lienWhatsApp, messageNouvelleDate } from '../../../partage/metier.ts';
+import { estFixe, etatOffre, lienWhatsApp, messageNouvelleDate } from '../../../partage/metier.ts';
 import type { Arrivee as Arrive, CommandeChangee, CommandeEspace, Fait, OffreEspace, ReservationsArrivage } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
 import { Etiquette, LigneCommande } from './Commandes.tsx';
@@ -23,7 +23,7 @@ export function Arrivee({ offre: o, fermer, regler, changerDate }: { offre: Offr
   const [nombre, setNombre] = useState(String(o.stock));
   useEffect(() => { document.querySelector<HTMLInputElement>('#nombre-arrives')?.select(); }, []);
   useEffect(() => { if (reste) regler(); }, [regler, reste]);
-  const n = entier(nombre);
+  const n = entier(nombre), enAvance = etatOffre(o.disponibleLe, o.stockVerifieLe).etat === 'ARRIVAGE';
   const valider = (e: FormEvent) => {
     e.preventDefault();
     if (n === null) { setErreur('Indiquez le nombre de poulets arrivés. Mettez 0 si rien n’est venu.'); return; }
@@ -33,14 +33,15 @@ export function Arrivee({ offre: o, fermer, regler, changerDate }: { offre: Offr
     });
   };
   return (
-    <Tiroir titre="Ils sont arrivés" fermer={fermer}>
+    <Tiroir titre={enAvance ? 'Déjà arrivés ?' : 'Ils sont arrivés'} fermer={fermer}>
+      {enAvance && <p className="avertit">Cet arrivage est prévu le {enDate(o.disponibleLe!)}. Comptez seulement si les poulets sont déjà là.</p>}
       <p className="note">{o.nomType}, {o.nomEleveur} : {poulets(o.stock)} annoncés{o.gardes > 0 && `, ${o.gardes} réservés pour ${commandes(o.reservations)}`}{o.demandes > 0 && `, ${o.demandes} demandés mais pas encore acceptés`}.</p>
       <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
         <label>Combien sont arrivés ?<input id="nombre-arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
         {n !== null && o.gardes > 0 && <p className={n < o.gardes ? 'avertit' : 'note'} role="status">{n < o.gardes ? `Il en manque ${o.gardes - n} pour les réservations. Personne ne sera servi tout seul : vous choisirez pour chaque client.` : 'Les réservations payées seront confirmées tout de suite. Vous choisirez pour les autres.'}</p>}
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : n === 0 ? 'Aucun poulet n’est arrivé' : 'Confirmer ce nombre'}</button>
-        <button type="button" className="link" onClick={changerDate}>Pas encore : changer la date</button>
+        <button type="button" className="link" onClick={changerDate}>{enAvance ? 'Changer la date prévue' : 'Pas encore : changer la date'}</button>
       </form>
     </Tiroir>
   );
@@ -51,12 +52,12 @@ export function Reservations({ offreId, prevenir: depart = false, fermer }: { of
   const lecture = useLecture<ReservationsArrivage>(`/espace/offres/${offreId}/reservations`);
   const [prevenir, setPrevenir] = useState(depart);
   const l = lecture.valeur;
-  if (!l) return <Tiroir titre="Réservations" fermer={fermer}><div className="attente"><Attente lecture={lecture} /></div></Tiroir>;
+  if (!l) return <Tiroir garderBandeau titre="Réservations" fermer={fermer}><div className="attente"><Attente lecture={lecture} /></div></Tiroir>;
   const { offre: o, reservations, demandes } = l, tous = [...reservations, ...demandes];
-  if (!o.disponibleLe) return <Tiroir titre="Tout est réglé" fermer={fermer}><p>Il n’y a plus de réservation à régler. {o.stock ? `${poulets(o.stock)} ${o.stock > 1 ? 'sont en vente' : 'est en vente'} sur le site.` : 'Il ne reste aucun poulet de cet arrivage.'}</p><button type="button" className="btn" onClick={fermer}>Fermer</button></Tiroir>;
+  if (!o.disponibleLe) return <Tiroir garderBandeau titre="Tout est réglé" fermer={fermer}><p>Il n’y a plus de réservation à régler. {o.stock ? `${poulets(o.stock)} ${o.stock > 1 ? 'sont en vente' : 'est en vente'} sur le site.` : 'Il ne reste aucun poulet de cet arrivage.'}</p><button type="button" className="btn" onClick={fermer}>Fermer</button></Tiroir>;
   if (o.compteLe) return <Regler offre={o} reservations={reservations} fermer={fermer} suite={() => { if (tous.length) setPrevenir(true); else fermer(); }} />;
   if (prevenir) return (
-    <Tiroir titre="Clients à prévenir" fermer={fermer}>
+    <Tiroir garderBandeau titre="Clients à prévenir" fermer={fermer}>
       <p className="note">Arrivage de {o.nomEleveur}, {o.nomType}. Le message annonce la date du {enDate(o.disponibleLe)}. C’est vous qui l’envoyez.</p>
       {tous.map((c) => <Prevenir key={c.id} commande={c} date={o.disponibleLe!} />)}
       {!tous.length && <p className="note">Personne n’a réservé sur cet arrivage.</p>}
@@ -64,7 +65,7 @@ export function Reservations({ offreId, prevenir: depart = false, fermer }: { of
     </Tiroir>
   );
   return (
-    <Tiroir titre="Réservations" fermer={fermer}>
+    <Tiroir garderBandeau titre="Réservations" fermer={fermer}>
       <p>{o.nomType}, {o.nomEleveur}<br />Arrivage du {enDate(o.disponibleLe)} : <b>{o.gardes} réservés sur {o.stock}</b></p>
       {reservations.length > 0 && <><h3>Acceptées, poulets gardés</h3><div className="dans-t">{reservations.map((c) => <LigneCommande key={c.id} commande={c} />)}</div></>}
       {demandes.length > 0 && <><h3>Pas encore acceptées</h3><div className="dans-t">{demandes.map((c) => <LigneCommande key={c.id} commande={c} />)}</div></>}
@@ -100,7 +101,7 @@ function Regler({ offre: o, reservations, fermer, suite }: { offre: OffreEspace;
   };
   const terminer = () => { faire('Arrivage terminé', () => appeler<Fait>(`/espace/offres/${o.id}/terminer`, 'POST')).then(fermer, (e: unknown) => dire(phraseErreur(e))); };
   return (
-    <Tiroir titre={o.arrives ? 'Réservations à régler' : 'Aucun poulet arrivé'} fermer={fermer}>
+    <Tiroir garderBandeau titre={o.arrives ? 'Réservations à régler' : 'Aucun poulet arrivé'} fermer={fermer}>
       <p className="note">{o.nomType}, {o.nomEleveur} : {arrives(o.arrives!)} sur {o.prevus} annoncés.</p>
       {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? arrives(o.arrives) : `Il reste ${poulets(o.stock)}`}, {o.gardes} réservés, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
       {!o.arrives && (

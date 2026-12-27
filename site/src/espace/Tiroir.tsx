@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useDonnees } from './Donnees.tsx';
 
 /** Panneau de la maquette : à droite sur ordinateur, en bas sur téléphone. Échap ou un appui à côté le ferme. */
-export function Tiroir({ titre, fermer, children }: { titre: string; fermer: () => void; children: ReactNode }) {
+export function Tiroir({ titre, fermer, garderBandeau = false, children }: { titre: string; fermer: () => void; /** Ce panneau suit une action : son « Annuler » reste visible. */ garderBandeau?: boolean; children: ReactNode }) {
   const panneau = useRef<HTMLElement>(null);
   const id = useId();
   const { taire } = useDonnees();
@@ -13,7 +13,7 @@ export function Tiroir({ titre, fermer, children }: { titre: string; fermer: () 
     const avant = document.activeElement as HTMLElement | null;
     const touche = (e: KeyboardEvent) => echap(e);
     if (cadre) cadre.inert = true;
-    taire();
+    if (!garderBandeau) taire();
     panneau.current?.focus({ preventScroll: true });
     document.addEventListener('keydown', touche);
     return () => {
@@ -21,7 +21,7 @@ export function Tiroir({ titre, fermer, children }: { titre: string; fermer: () 
       document.removeEventListener('keydown', touche);
       if (avant?.isConnected) avant.focus({ preventScroll: true });
     };
-  }, [taire]);
+  }, [garderBandeau, taire]);
   return createPortal(
     <>
       <div className="fond-t" onClick={fermer} />

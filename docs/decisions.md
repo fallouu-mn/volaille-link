@@ -25,7 +25,7 @@
 | Session | 30 jours après la dernière visite | Babacar ne retape pas son mot de passe chaque matin |
 | Mot de passe | `.env` sert seulement à créer le compte. Ensuite : `npm run mot-de-passe`, qui ferme toutes les sessions | L'écran dans Réglages viendra plus tard |
 | Calcul du mot de passe | 32 Mo par vérification, 2 à la fois, 20 en attente, puis refus | Des essais en masse ne doivent pas faire tomber le serveur |
-| Arrivage à sa date | Il ne devient jamais disponible tout seul. L'offre passe dans « à vérifier » : Babacar touche « Ils sont arrivés » et compte, ou change la date. D'ici là, elle ne compte ni dans le total ni dans une répartition, et le site la cache dès que la date est passée | On ne vend pas des poulets qui ne sont pas arrivés |
+| Arrivage à sa date | Il ne devient jamais disponible tout seul. L'offre passe dans « à vérifier » : Babacar touche « Ils sont arrivés » et compte, ou change la date. Avant la date, un bouton discret « Déjà arrivés ? » ouvre le même écran, avec un rappel de la date prévue. D'ici là, elle ne compte ni dans le total ni dans une répartition, et le site la cache dès que la date est passée | On ne vend pas des poulets qui ne sont pas arrivés |
 | Jauge | `stock_reference` monte avec le stock, par une règle de la base | La jauge ne déborde jamais, quelle que soit la requête |
 | Prix de vente | Refusé s'il est inférieur ou égal au prix de l'éleveur, par le serveur et par la base | Jamais de vente à perte par erreur |
 | « Annuler » un stock | Le serveur applique la variation inverse, pas l'ancien chiffre | Une vente faite entre-temps n'est pas effacée |

@@ -47,6 +47,25 @@ test('« Annuler » une arrivée ramène le nombre annoncé et toutes les réser
   assert.deepEqual([await statut(a), await stock(o), await somme(o)], ['CONFIRMEE', 270, 270]);
 });
 
+test('comptés avant la date prévue, puis « Annuler » : la date, le nombre annoncé et les réservations reviennent', async () => {
+  // Assez de poulets, puis pas assez : les deux suites possibles d'un comptage.
+  for (const arrives of [390, 150]) {
+    const o = await offre(await nouveauType(), 400, { disponibleLe: dans(4) }), a = await reservee(o, 120), b = await accepter(o, 100), c = await reservee(o, 30);
+    const photo = async () => {
+      const l = await lire(o);
+      return { offre: [l.stock, l.disponibleLe, l.compteLe, l.prevus, l.arrives, l.gardes, l.reservations], site: await surLeSiteStock(o), mouvements: await somme(o),
+        commandes: (await Promise.all([a, b, c].map(relire))).map((x) => [x.statut, x.quantite, x.reserveeSurId, x.arrivageLe, x.recu, x.confirmeeLe, x.parts.map((p) => [p.offreId, p.quantite])]) };
+    };
+    const avant = await photo();
+    assert.deepEqual(avant.offre, [400, dans(4), null, null, null, 250, 3]);
+    const { action, confirmees, aDecider } = await arriver(o, arrives);
+    assert.deepEqual([confirmees, aDecider, await stock(o)], arrives === 390 ? [2, 1, 240] : [0, 3, 150]);
+    assert.notDeepEqual(await photo(), avant);
+    await annuler(action);
+    assert.deepEqual(await photo(), avant, `${arrives} arrivés, puis annulé`);
+  }
+});
+
 test('« Annuler » une arrivée est refusé si une commande a changé depuis, sans rien changer', async () => {
   const o = await offre(await nouveauType(), 100, { disponibleLe: dans(4) }), a = await reservee(o, 20), b = await reservee(o, 30);
   const { action } = await arriver(o, 100);
