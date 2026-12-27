@@ -5,7 +5,7 @@
 - Offres et prochains arrivages : ajout avec photo, modification du stock et des prix directement dans la liste, + et −, « Toujours bon ».
 - Refuse un prix de vente inférieur ou égal au prix de l'éleveur.
 - Chaque variation écrit un `mouvement_stock`. Les appuis rapides sur + et − sont regroupés en un seul envoi.
-- « Annuler » côté serveur, avec une migration `002_...sql`.
+- « Annuler » côté serveur, avec une migration `003_...sql`.
 - Photos envoyées à Cloudinary par le serveur, réduites, sans données de localisation.
 
 ## Preuves à me donner

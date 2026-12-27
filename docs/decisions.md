@@ -20,6 +20,11 @@
 | Langues | Site en français et en wolof, espace en français | V1 |
 | Poulets dessinés | Provisoires, remplacés par des photos | Un seul style, plus premium |
 | Heure | Dakar, sans changement d'heure | Heures de réponse et rappel |
+| Blocage après 5 erreurs | L'adresse internet qui se trompe, 15 minutes, pas le compte | Le numéro de Babacar est public : n'importe qui pourrait l'empêcher d'entrer |
+| Adresse du visiteur en ligne | `PROXYS` = nombre d'intermédiaires de l'hébergeur, obligatoire. `X-Forwarded-For` se lit depuis la fin | Le début de cette liste peut être inventé par le visiteur |
+| Session | 30 jours après la dernière visite | Babacar ne retape pas son mot de passe chaque matin |
+| Mot de passe | `.env` sert seulement à créer le compte. Ensuite : `npm run mot-de-passe`, qui ferme toutes les sessions | L'écran dans Réglages viendra plus tard |
+| Calcul du mot de passe | 32 Mo par vérification, 2 à la fois, 20 en attente, puis refus | Des essais en masse ne doivent pas faire tomber le serveur |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

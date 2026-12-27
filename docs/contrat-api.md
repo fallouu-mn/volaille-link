@@ -1,6 +1,6 @@
 # Contrat entre le site et le serveur
 
-JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "message": "…" }` avec 400, 401, 404, 409 (stock ou statut) ou 429.
+JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "message": "…" }` avec 400, 401, 403 (écriture depuis une autre origine), 404, 409 (stock ou statut), 429 ou 503 (serveur occupé).
 
 ## Public, sans connexion
 
@@ -23,7 +23,8 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
-| POST | `/api/connexion`, `/api/deconnexion` | session |
+| POST | `/api/connexion` | `{ telephone, motDePasse }`, ouvre la session. 429 après 5 erreurs |
+| POST | `/api/deconnexion` | ferme la session |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
 | GET | `/api/espace/aujourdhui` | demandes, livraisons du jour, stocks à vérifier, bénéfice |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
@@ -49,4 +50,4 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST, DELETE | `/api/espace/notifications` | abonnement du téléphone |
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |
 
-La table qui garde les actions annulables n'existe pas encore : à créer dans `002_...sql` à l'étape 2.
+La table qui garde les actions annulables n'existe pas encore : à créer dans `003_...sql` à l'étape 2.

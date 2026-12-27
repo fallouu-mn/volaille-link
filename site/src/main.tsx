@@ -1,10 +1,14 @@
 import '@fontsource-variable/figtree';
 import '@fontsource-variable/gabarito';
 import './styles.css';
-import { StrictMode, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router';
 import type { OffrePublique } from '../../partage/modeles.ts';
 import { FournisseurLangue, useLangue } from './langue.tsx';
+
+// L'espace de Babacar est chargé à part : les clients ne le téléchargent jamais.
+const Espace = lazy(() => import('./espace/Espace.tsx'));
 
 /** Écran de départ, à remplacer par la maquette (étape 4). Il prouve que le site, le serveur et la base se parlent. */
 function Depart() {
@@ -27,4 +31,13 @@ function Depart() {
   );
 }
 
-createRoot(document.getElementById('racine')!).render(<StrictMode><FournisseurLangue><Depart /></FournisseurLangue></StrictMode>);
+createRoot(document.getElementById('racine')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/espace/*" element={<Suspense fallback={null}><Espace /></Suspense>} />
+        <Route path="*" element={<FournisseurLangue><Depart /></FournisseurLangue>} />
+      </Routes>
+    </BrowserRouter>
+  </StrictMode>,
+);

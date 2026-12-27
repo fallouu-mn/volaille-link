@@ -4,19 +4,24 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import limite from '@fastify/rate-limit';
 import fichiers from '@fastify/static';
-import fastify, { type FastifyInstance } from 'fastify';
+import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import { confiance } from './adresse.ts';
 import type { Base } from './base.ts';
+import { routesConnexion, sessionOuverte } from './connexion.ts';
 import { routesPubliques } from './public.ts';
 
 const SITE = fileURLToPath(new URL('../site/dist/', import.meta.url));
 
-export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: boolean } = {}): Promise<FastifyInstance> {
-  const app = fastify({ logger: options.journal ? { level: 'warn' } : false, trustProxy: options.derriereProxy ?? false, bodyLimit: 64 * 1024 });
+export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number } = {}): Promise<FastifyInstance> {
+  // Nombre d'intermédiaires devant nous. 0 : on est sur le PC, pas en ligne.
+  const proxys = options.derriereProxy ?? 0;
+  const enLigne = proxys > 0;
+  const app = fastify({ logger: options.journal ? { level: 'warn' } : false, trustProxy: enLigne ? confiance(proxys) : false, bodyLimit: 64 * 1024 });
 
   await app.register(helmet, { contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", 'data:'],
     imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'], mediaSrc: ["'self'", 'https://res.cloudinary.com'],
-    connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: options.derriereProxy ? [] : null,
+    connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: enLigne ? [] : null,
   } } });
   await app.register(cookie);
   await app.register(limite, { max: 300, timeWindow: '1 minute' });
@@ -29,11 +34,22 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     return rep.code(code).send({ message });
   });
 
-  // Fermé par défaut : seule la partie publique répond sans connexion.
+  // Une écriture doit venir de notre propre page. Le site de développement est accepté sur le PC seulement.
+  const origineConnue = (req: FastifyRequest): boolean => {
+    const { origin, host } = req.headers;
+    return origin !== undefined && (origin === `${enLigne ? 'https' : 'http'}://${host}` || (!enLigne && origin === 'http://localhost:5173'));
+  };
+
+  // Fermé par défaut. On regarde la route reconnue par Fastify, pas le texte de l'adresse : il peut être déguisé (/%61pi/…).
   app.addHook('onRequest', async (req, rep) => {
-    const chemin = req.url.split('?')[0] ?? '';
-    if (chemin.startsWith('/api/') && !chemin.startsWith('/api/public/')) return rep.code(401).send({ message: 'Connectez-vous pour continuer.' });
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origineConnue(req)) return rep.code(403).send({ message: 'Cette demande ne vient pas du site.' });
+    const route = req.routeOptions.url;
+    // Aucune route, ou « /* » qui sert les fichiers du site : pas de donnée privée derrière.
+    const page = (route === undefined || route === '/*') && !req.url.startsWith('/api/');
+    if (page || route === '/api/connexion' || route?.startsWith('/api/public/')) return;
+    if (!(await sessionOuverte(base, req.cookies, rep, enLigne))) return rep.code(401).send({ message: 'Connectez-vous pour continuer.' });
   });
+  await app.register(routesConnexion, { prefix: '/api', base, enLigne });
   await app.register(routesPubliques, { prefix: '/api/public', base });
 
   const site = existsSync(SITE);

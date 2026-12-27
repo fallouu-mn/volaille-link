@@ -1,0 +1,48 @@
+import './espace.css';
+import { useCallback, useEffect, useState } from 'react';
+import { appeler, ErreurApi, quandSessionFinie } from './api.ts';
+import { Cadre } from './Cadre.tsx';
+import { Connexion } from './Connexion.tsx';
+
+type Etat = 'inconnu' | 'panne' | 'dehors' | 'dedans' | 'finie';
+
+export default function Espace() {
+  const [etat, setEtat] = useState<Etat>('inconnu');
+  const [erreur, setErreur] = useState('');
+
+  const verifier = useCallback(() => {
+    appeler('/moi').then(() => setEtat('dedans')).catch((e: unknown) => {
+      // Une panne pendant le travail ne ferme rien : on garde l'écran ouvert.
+      if (!(e instanceof ErreurApi && e.code === 401)) setEtat((avant) => (avant === 'inconnu' ? 'panne' : avant));
+    });
+  }, []);
+
+  useEffect(() => {
+    // Si on travaillait, l'écran reste ouvert sous la connexion avec tout ce qui était écrit.
+    const arret = quandSessionFinie(() => setEtat((avant) => (avant === 'dedans' || avant === 'finie' ? 'finie' : 'dehors')));
+    const retour = () => { if (document.visibilityState === 'visible') verifier(); };
+    document.addEventListener('visibilitychange', retour);
+    verifier();
+    return () => { arret(); document.removeEventListener('visibilitychange', retour); };
+  }, [verifier]);
+
+  const sortir = () => {
+    setErreur('');
+    appeler('/deconnexion', 'POST').then(() => setEtat('dehors')).catch((e: unknown) => {
+      if (e instanceof ErreurApi && e.code === 401) setEtat('dehors');
+      else setErreur('La déconnexion n’a pas marché. Réessayez.');
+    });
+  };
+
+  return (
+    <div className="espace">
+      <title>Espace de Babacar</title>
+      <meta name="robots" content="noindex" />
+      {etat === 'inconnu' && <div className="porte" aria-busy="true" />}
+      {etat === 'panne' && <div className="porte"><div className="carte"><h1>Le serveur ne répond pas.</h1><button type="button" className="btn or" onClick={() => { setEtat('inconnu'); verifier(); }}>Réessayer</button></div></div>}
+      {etat === 'dehors' && <Connexion entrer={() => setEtat('dedans')} />}
+      {(etat === 'dedans' || etat === 'finie') && <div inert={etat === 'finie'}><Cadre sortir={sortir} erreur={erreur} /></div>}
+      {etat === 'finie' && <Connexion reprise entrer={() => setEtat('dedans')} />}
+    </div>
+  );
+}
