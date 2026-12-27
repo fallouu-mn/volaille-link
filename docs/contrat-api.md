@@ -7,13 +7,17 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
-| GET | `/api/public/accueil` | total disponible, heures de réponse, fête en cours, vocal, moyens de paiement, avis publiés |
+| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, fête en cours, vocal, photo de Babacar, avis publiés (texte et genre du client, jamais son nom). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee` |
 | POST | `/api/public/offres/{id}/attentes` | `{ nom, telephone, langue, site }`, si l'offre est épuisée |
 
 Le total disponible compte seulement les offres sans date (`disponibleLe` vide). Un arrivage garde sa date jusqu'à la confirmation de Babacar, et disparaît du site public dès que la date est passée.
+
+`NouvelleCommande.cle` : un code au hasard (uuid) par envoi. Le même code renvoyé après une coupure redonne la même commande, sans en créer une deuxième. `site` est le piège à robots, toujours vide.
+
+Limites : 30 envois par heure et par adresse, 5 par heure et par numéro, commandes et « Prévenez-moi » ensemble. Au-delà : 429. « Prévenez-moi » sur une offre de nouveau en stock : 409. Offre retirée du site : 404.
 
 Une commande publique ne retire rien du stock. Si la quantité dépasse le stock de l'offre, le serveur accepte quand même : Babacar peut réunir plusieurs éleveurs.
 
@@ -62,6 +66,6 @@ Chaque changement renvoie `action`, un numéro à donner à `/api/espace/actions
 
 Les `POST` sur une commande envoient aussi `version`, celle vue à l'écran : si la commande a changé depuis, 409. Ils renvoient `CommandeChangee`. `probleme` est rempli quand la somme est notée mais que les poulets manquent.
 
-Pour créer une commande, `/api/public/commandes` (étape 4) doit passer par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`.
+Pour créer une commande, `/api/public/commandes` passe par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`.
 
 Pour changer un stock, le serveur passe toujours par `varier` de `serveur/stock.ts`.

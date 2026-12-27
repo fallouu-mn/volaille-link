@@ -4,7 +4,7 @@
 - [x] 1. Connexion de Babacar
 - [x] 2. Éleveurs, stocks et photos (**envoi réel vers Cloudinary PAS ENCORE TESTÉ**)
 - [x] 3. Commandes, prix, avance et bénéfices
-- [ ] 4. Site public et commande WhatsApp
+- [x] 4. Site public et commande WhatsApp
 - [ ] 5. Animations et finitions
 - [ ] 6. Notifications, rappel, partage, avis et fêtes
 - [ ] 7. Vérification finale et mise en ligne
@@ -68,3 +68,23 @@
   - Étape 4 : la commande du site passe par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`. Le formulaire utilise `normaliserNumeroClient`.
   - Étape 6 : seuil d'avance et moyens de paiement modifiables dans Réglages. L'écran des sommes propose pour l'instant les six moyens.
   - Toujours à tester : l'envoi réel vers Cloudinary (voir étape 2).
+
+### 27 décembre 2026, étape 4 : site public et commande WhatsApp
+- **Marche :** accueil, poulets avec filtres, fiche, expert, page « Votre nom et votre numéro ». Commande, réservation d'un arrivage, « Grande quantité », « Prévenez-moi », « Commander à nouveau » et « Effacer ». Tout en français et en wolof, avec les vraies données du serveur. La commande est enregistrée avant l'ouverture de WhatsApp, et le bouton « Ouvrir WhatsApp » reste affiché.
+- **Dans l'espace :** « 120 demandés sur 400 » sur un arrivage. `npm run effacer-client`.
+- **Corrigé :** avec le site construit, l'adresse `/` répondait « interdit » (403). Un test ouvre maintenant chaque page.
+- **Preuves :**
+  - `npm run verifier` : types sans erreur, 40 tests réussis sur 40, site construit.
+  - Tests avec la base `test`, lancés en deux parties : 25 sur 25 et 59 sur 59, donc 84 sur 84. Le test de fuite en fait partie.
+  - Test du wolof : 23 écrans dessinés en wolof, aucun texte français.
+  - Serveur sur `dev` : « Base mise à jour : 005_site.sql », « Serveur prêt sur http://localhost:8081 ».
+  - Navigateur, sur la base `test` : 17 contrôles réussis, dont la commande passée sur le site et retrouvée dans l'espace. Rien ne déborde à 320, 390 et 1280 px. Captures à côté de la maquette dans `captures/etape-4` (hors de Git).
+- **Pas testé :**
+  - L'ouverture de WhatsApp sur un vrai iPhone et un vrai Android. Seuls le lien et le message sont contrôlés.
+  - L'aperçu du lien partagé dans WhatsApp : possible seulement quand le site sera en ligne.
+  - Une offre avec une vraie photo : Cloudinary n'est toujours pas réglé (voir étape 2).
+- **Reste :**
+  - Relire le wolof avec Babacar, surtout les textes ajoutés à cette étape.
+  - Étape 5 : scène animée, trait qui se dessine, curseur « vivant ou prêt à cuire », transitions.
+  - Étape 6 : « Prévenir », avis, fête, vocal, photo et réglages depuis l'espace.
+  - Une réservation de 50 poulets ou plus sur un arrivage ne peut pas être acceptée, ni son avance notée, avant l'arrivée des poulets.

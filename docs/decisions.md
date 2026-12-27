@@ -45,6 +45,17 @@
 | Prix d'une commande trop bas | Averti, pas refusé, même au prix de l'éleveur ou en dessous. Le refus reste pour les offres | Cahier des charges : Babacar peut baisser son prix pour un gros client |
 | Appui volontaire | Confirmer et noter une somme : deux appuis, le deuxième bouton s'active après une demi-seconde. Chaque action porte la version vue à l'écran | Un double appui ou deux téléphones ne comptent pas deux fois |
 | Exemples | `npm run demo` et `npm run demo:enlever`. Chaque ligne est marquée `exemple`, numéros EX-. Jamais sur le site, jamais mélangés aux vraies commandes. L'ajout est refusé en ligne | Les enlever sans toucher aux vraies données |
+| Offre épuisée | « Épuisé pour le moment », à la place de « Bientôt de retour » du cahier des charges | On ne promet pas un retour qui n'est pas prévu |
+| Parties vides du site | Sans photo, avis, vocal ou fête, la partie n'apparaît pas. Une fête sans titre en wolof ne s'affiche pas en wolof | Rien de provisoire en ligne |
+| Zones de l'accueil | Seulement celles des offres visibles avec du stock | Aucune zone promise sans poulet |
+| Réglages du site | Heures, seuil, moyens de paiement et numéro WhatsApp viennent de la base, jamais du code | Babacar pourra les changer (étape 6) |
+| Limite d'envois | 30 par heure et par adresse, 5 par heure et par numéro | Beaucoup de clients partagent la même adresse sur le réseau mobile |
+| Commande envoyée | Enregistrée d'abord, puis WhatsApp. Un grand bouton « Ouvrir WhatsApp » reste toujours affiché, même après un rechargement | Beaucoup de téléphones bloquent l'ouverture automatique |
+| Envoi répété | Chaque envoi porte un code au hasard | Une coupure de réseau ne crée pas deux commandes |
+| Avis | Le site montre le genre (« Restaurant »), pas le nom | Le nom demande l'accord du client (étape 6) |
+| Effacer un client | `npm run effacer-client` : retire nom, numéro et lieu partout, garde quantités et montants. Refusé avec une commande en cours ou une avance à rendre | Le client peut le demander, les comptes restent justes |
+| Lien partagé | Titre, phrase et image `partage.jpg`, sans chiffre | Un stock écrit dans l'image serait vite faux |
+| Espace de Babacar | Aucun lien depuis le site. Son adresse est `/espace` | Les clients n'ont pas à le voir |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

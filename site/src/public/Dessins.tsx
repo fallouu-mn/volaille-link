@@ -21,9 +21,9 @@ export const Scene = () => (
       <path d="M0 0H190V96H0Z" fill="#fff3d6" /><path d="M118 0H190V96H118Z" fill="#f0d79f" /><path d="M-22 4L60-54L212 4Z" fill="#d3322a" /><path d="M60-54L212 4H98Z" fill="#a8231d" />
       <path d="M26 96V42H66V96Z" fill="#0b4a32" /><path d="M84 36H104V60H84ZM136 36H168V62H136Z" fill="#0b4a32" />
     </g>
-    <Silhouette typeId={1} x={300} y={356} taille={0.42} /><Silhouette typeId={3} x={430} y={366} taille={0.4} /><Silhouette typeId={1} x={860} y={350} taille={0.4} />
+    <Silhouette typeId={1} x={300} y={356} taille={0.42} /><Silhouette typeId={3} x={1330} y={318} taille={0.4} /><Silhouette typeId={1} x={860} y={350} taille={0.4} />
     <path d="M0 520C360 452 760 512 1060 486C1240 470 1360 482 1440 470V640H0Z" fill="#17683f" />
-    <Silhouette typeId={2} x={160} y={416} taille={0.8} /><Silhouette typeId={1} x={650} y={408} taille={0.78} /><Silhouette typeId={4} x={980} y={424} taille={0.62} />
+    <Silhouette typeId={2} x={160} y={416} taille={0.8} /><Silhouette typeId={1} x={650} y={408} taille={0.78} /><Silhouette typeId={4} x={800} y={428} taille={0.62} />
     <path d="M0 604C420 556 900 616 1440 566V640H0Z" fill="#0b4a32" />
     <Silhouette typeId={1} x={400} y={336} taille={1.68} /><Silhouette typeId={2} x={1200} y={380} taille={1.42} retourne />
     <path d="M0 632C420 598 900 646 1440 606V640H0Z" fill="#07281c" />
