@@ -13,7 +13,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee` |
 | POST | `/api/public/offres/{id}/attentes` | `{ nom, telephone, langue, site }`, si l'offre est épuisée |
 
-Le total disponible ne compte pas les prochains arrivages.
+Le total disponible compte seulement les offres sans date (`disponibleLe` vide). Un arrivage garde sa date jusqu'à la confirmation de Babacar, et disparaît du site public dès que la date est passée.
 
 Une commande publique ne retire rien du stock. Si la quantité dépasse le stock de l'offre, le serveur accepte quand même : Babacar peut réunir plusieurs éleveurs.
 
@@ -29,12 +29,14 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/aujourdhui` | demandes, livraisons du jour, stocks à vérifier, bénéfice |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
-| GET, POST | `/api/espace/types` | types de poulet |
+| GET, POST | `/api/espace/types` | types de poulet. Un nom déjà connu redonne le même type |
 | GET, POST | `/api/espace/offres` | liste complète, ajout |
-| PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, date |
+| PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, photo, et nouvelle date d'un arrivage |
 | POST | `/api/espace/offres/{id}/stock` | `{ "stock": 120 }` ou `{ "variation": -1 }` |
-| POST | `/api/espace/offres/{id}/verifier` | « Toujours bon » |
-| POST | `/api/espace/photos` | envoi d'une photo, renvoie son adresse |
+| POST | `/api/espace/offres/{id}/verifier` | « Toujours bon ». Refusé pour un arrivage |
+| POST | `/api/espace/offres/{id}/arriver` | `{ "stock": 380 }`, « Ils sont arrivés » : la seule façon de rendre un arrivage disponible |
+| GET | `/api/espace/photos` | `{ "disponibles": false }` tant que Cloudinary n'est pas réglé |
+| POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), renvoie `{ photoUrl }`. 503 sans Cloudinary |
 | GET | `/api/espace/commandes?statut=` | liste |
 | GET, PATCH | `/api/espace/commandes/{id}` | détail avec total, marge, avance, message ; changer prix, transport, parts |
 | POST | `/api/espace/commandes/{id}/repartir` | proposition de `repartir` |
@@ -50,4 +52,6 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST, DELETE | `/api/espace/notifications` | abonnement du téléphone |
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |
 
-La table qui garde les actions annulables n'existe pas encore : à créer dans `003_...sql` à l'étape 2.
+Chaque changement renvoie `action`, un numéro à donner à `/api/espace/actions/{id}/annuler`, ou `null` si rien n'a changé.
+
+Pour changer un stock, le serveur passe toujours par `varier` de `serveur/stock.ts`.

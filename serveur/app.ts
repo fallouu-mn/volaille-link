@@ -5,18 +5,25 @@ import helmet from '@fastify/helmet';
 import limite from '@fastify/rate-limit';
 import fichiers from '@fastify/static';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import { routesActions } from './actions.ts';
 import { confiance } from './adresse.ts';
 import type { Base } from './base.ts';
 import { routesConnexion, sessionOuverte } from './connexion.ts';
+import { routesEleveurs } from './espace-eleveurs.ts';
+import { routesOffres } from './espace-offres.ts';
+import { routesPhotos, type Cloudinary } from './photos.ts';
 import { routesPubliques } from './public.ts';
+import { Refus } from './refus.ts';
 
 const SITE = fileURLToPath(new URL('../site/dist/', import.meta.url));
 
-export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number } = {}): Promise<FastifyInstance> {
+export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null } = {}): Promise<FastifyInstance> {
   // Nombre d'intermédiaires devant nous. 0 : on est sur le PC, pas en ligne.
   const proxys = options.derriereProxy ?? 0;
   const enLigne = proxys > 0;
-  const app = fastify({ logger: options.journal ? { level: 'warn' } : false, trustProxy: enLigne ? confiance(proxys) : false, bodyLimit: 64 * 1024 });
+  const app = fastify({ logger: options.journal ? { level: 'warn' } : false, trustProxy: enLigne ? confiance(proxys) : false, bodyLimit: 64 * 1024,
+    // Rien n'est deviné : sans ça, `null` deviendrait 0, donc un stock vide, et un champ inconnu passerait sans bruit.
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } } });
 
   await app.register(helmet, { contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", 'data:'],
@@ -27,10 +34,11 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   await app.register(limite, { max: 300, timeWindow: '1 minute' });
 
   app.setErrorHandler((e: Error & { statusCode?: number }, _req, rep) => {
+    if (e instanceof Refus) return rep.code(e.statusCode).send({ message: e.message });
     const code = e.statusCode ?? 500;
     if (code >= 500) app.log.error({ err: e.message }, 'erreur');
     const message = code === 429 ? 'Trop de demandes. Réessayez dans un moment.' : code >= 500 ? 'Un problème est survenu. Réessayez dans un moment.'
-      : 'La demande est incomplète ou incorrecte.';
+      : code === 413 ? 'Ce fichier est trop lourd : 8 Mo au maximum.' : 'La demande est incomplète ou incorrecte.';
     return rep.code(code).send({ message });
   });
 
@@ -50,6 +58,13 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     if (!(await sessionOuverte(base, req.cookies, rep, enLigne))) return rep.code(401).send({ message: 'Connectez-vous pour continuer.' });
   });
   await app.register(routesConnexion, { prefix: '/api', base, enLigne });
+  const cloudinary = options.cloudinary ?? null;
+  await app.register(async (espace) => {
+    await espace.register(routesEleveurs, { base });
+    await espace.register(routesOffres, { base, cloudinary });
+    await espace.register(routesPhotos, { cloudinary });
+    await espace.register(routesActions, { base });
+  }, { prefix: '/api/espace' });
   await app.register(routesPubliques, { prefix: '/api/public', base });
 
   const site = existsSync(SITE);

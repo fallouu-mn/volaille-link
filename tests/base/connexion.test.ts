@@ -23,7 +23,7 @@ const avecEspace = async (derriereProxy: number): Promise<FastifyInstance> => {
   return a;
 };
 before(async () => {
-  base = await baseDeTest();
+  base = await baseDeTest('connexion');
   app = await avecEspace(0);
   enLigne = await avecEspace(2);
 });

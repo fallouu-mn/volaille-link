@@ -1,0 +1,55 @@
+import type { FastifyPluginAsync } from 'fastify';
+import type pg from 'pg';
+import { transaction, type Base } from './base.ts';
+import { parId, Refus, type ParId } from './refus.ts';
+import { varier } from './stock.ts';
+
+type Ligne = Record<string, unknown>;
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE';
+
+/** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
+export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
+  await c.query(`DELETE FROM action_annulable WHERE faite_le < now() - interval '1 day'`);
+  return (await c.query<{ id: number }>('INSERT INTO action_annulable (genre, cible_id, avant, apres) VALUES ($1, $2, $3, $4) RETURNING id', [genre, cible, avant, apres])).rows[0]!.id;
+}
+
+// Ce qu'une annulation remet. Les noms viennent d'ici, jamais de la demande.
+const CHAMPS = {
+  offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration'],
+  eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
+} as const;
+const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
+
+async function revenir(c: pg.PoolClient, table: keyof typeof CHAMPS, id: number, avant: Ligne, apres: Ligne): Promise<void> {
+  const actuel = (await c.query<{ l: Ligne }>(`SELECT to_jsonb(t) AS l FROM ${table} t WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.l;
+  const noms: string[] = CHAMPS[table].filter(change(avant, apres));
+  if (!actuel || noms.some(change(actuel, apres))) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
+  if (table === 'offre') {
+    // La variation inverse, et non l'ancien chiffre : une vente faite entre-temps n'est pas effacée.
+    const variation = Number(avant.stock) - Number(apres.stock);
+    if (variation) await varier(c, id, variation, 'CORRECTION');
+    // Remis seulement si personne n'y a touché depuis.
+    noms.push(...['stock_reference', 'stock_verifie_le'].filter((n) => change(avant, apres)(n) && !change(actuel, apres)(n)));
+  }
+  if (noms.length) await c.query(`UPDATE ${table} SET ${noms.map((n, i) => `${n} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...noms.map((n) => avant[n])]);
+}
+
+export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
+  app.post<ParId>('/actions/:id/annuler', { schema: { params: parId } }, async (req) => transaction(base, async (c) => {
+    const a = (await c.query<{ genre: Genre; cible_id: number; avant: Ligne; apres: Ligne }>(
+      `UPDATE action_annulable SET annulee_le = now() WHERE id = $1 AND annulee_le IS NULL AND faite_le > now() - interval '30 seconds' RETURNING genre, cible_id, avant, apres`, [req.params.id])).rows[0];
+    if (!a) throw new Refus(409, 'C’est trop tard pour annuler.');
+    if (a.genre === 'OFFRE') await revenir(c, 'offre', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
+    else {
+      try {
+        if (a.genre === 'AJOUT_OFFRE') await c.query('DELETE FROM mouvement_stock WHERE offre_id = $1', [a.cible_id]);
+        await c.query(`DELETE FROM ${{ AJOUT_OFFRE: 'offre', AJOUT_ELEVEUR: 'eleveur', AJOUT_TYPE: 'type_poulet' }[a.genre]} WHERE id = $1`, [a.cible_id]);
+      } catch (e) {
+        if ((e as { code?: string }).code === '23503') throw new Refus(409, 'Impossible d’annuler : cet ajout a déjà servi.');
+        throw e;
+      }
+    }
+    return { annulee: true };
+  }));
+};

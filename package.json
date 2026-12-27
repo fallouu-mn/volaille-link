@@ -12,7 +12,7 @@
     "start": "node serveur/index.ts",
     "types": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
-    "test:base": "node --env-file=.env --test --test-concurrency=1 \"tests/base/*.test.ts\"",
+    "test:base": "node --env-file=.env --test \"tests/base/*.test.ts\"",
     "mot-de-passe": "node --env-file-if-exists=.env serveur/mot-de-passe.ts",
     "verifier": "npm run types && npm test && npm run build"
   },
@@ -27,7 +27,8 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

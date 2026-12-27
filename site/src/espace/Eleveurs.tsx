@@ -1,0 +1,61 @@
+import { useState, type FormEvent } from 'react';
+import type { Eleveur, Fait } from '../../../partage/modeles.ts';
+import { appeler } from './api.ts';
+import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
+import { Tiroir } from './Tiroir.tsx';
+
+const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
+
+export function Eleveurs() {
+  const { donnees } = useDonnees();
+  const [ouvert, setOuvert] = useState<Eleveur | 'nouveau' | null>(null);
+  return (
+    <>
+      <div className="tt"><h1>Éleveurs</h1><button type="button" className="btn or" onClick={() => setOuvert('nouveau')}>Ajouter un éleveur</button></div>
+      {!donnees ? <Attente /> : (
+        <div className="bloc">
+          {donnees.eleveurs.map((e) => (
+            <button type="button" key={e.id} className="rg" onClick={() => setOuvert(e)}>
+              <span className="m"><b>{e.nom}</b><small>{e.telephone && <>{numero(e.telephone)}<br /></>}{e.adresse}</small></span>
+              <span className="dr"><b>{e.poulets} poulets</b><small>{e.actif ? `Sur le site : ${e.zone}` : 'Caché du site'}</small></span>
+            </button>
+          ))}
+          {!donnees.eleveurs.length && <p className="vide-e">Aucun éleveur pour le moment. Ajoutez le premier pour mettre ses poulets sur le site.</p>}
+        </div>
+      )}
+      <p className="note">Les clients voient seulement la zone. Le nom, le téléphone et l’adresse restent ici.</p>
+      {ouvert && <Fiche eleveur={ouvert === 'nouveau' ? null : ouvert} fermer={() => setOuvert(null)} />}
+    </>
+  );
+}
+
+function Fiche({ eleveur, fermer }: { eleveur: Eleveur | null; fermer: () => void }) {
+  const { faire } = useDonnees();
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const envoyer = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget), v = (n: string) => String(f.get(n) ?? '').trim();
+    if (!v('nom') || !v('zone')) { setErreur('Il faut au moins le nom et la zone.'); return; }
+    const saisie = { nom: v('nom'), telephone: v('telephone') || null, adresse: v('adresse') || null, zone: v('zone'), notes: v('notes') || null, actif: !eleveur || f.has('actif') };
+    setEnvoi(true);
+    try {
+      await faire(eleveur ? 'Éleveur modifié' : `${saisie.nom} est ajouté`, () => appeler<Fait>(eleveur ? `/espace/eleveurs/${eleveur.id}` : '/espace/eleveurs', eleveur ? 'PUT' : 'POST', saisie));
+      fermer();
+    } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
+  };
+  return (
+    <Tiroir titre={eleveur ? 'Modifier l’éleveur' : 'Ajouter un éleveur'} fermer={fermer}>
+      <form noValidate onSubmit={(e) => void envoyer(e)} onInput={() => setErreur('')}>
+        <label>Nom<input name="nom" defaultValue={eleveur?.nom} maxLength={120} autoComplete="off" /></label>
+        <label>Téléphone<input name="telephone" type="tel" defaultValue={eleveur?.telephone ? numero(eleveur.telephone) : ''} maxLength={30} autoComplete="off" /></label>
+        <label>Adresse exacte, pour vous seul<input name="adresse" defaultValue={eleveur?.adresse ?? ''} maxLength={255} autoComplete="off" /></label>
+        <label>Zone affichée sur le site<input name="zone" defaultValue={eleveur?.zone} maxLength={80} placeholder="Keur Massar" autoComplete="off" /></label>
+        <label>Notes, pour vous seul<textarea name="notes" defaultValue={eleveur?.notes ?? ''} maxLength={2000} /></label>
+        {eleveur && <label className="co"><input className="int" type="checkbox" name="actif" defaultChecked={eleveur.actif} />Montrer ses poulets sur le site</label>}
+        <p className="err" role="alert">{erreur}</p>
+        <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : eleveur ? 'Enregistrer' : 'Ajouter'}</button>
+      </form>
+    </Tiroir>
+  );
+}

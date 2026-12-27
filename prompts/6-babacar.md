@@ -4,6 +4,7 @@
 - Explique à Babacar, dans Réglages, comment l'installer sur iPhone : c'est obligatoire pour recevoir les notifications.
 - Si la notification échoue, la commande est quand même enregistrée.
 - Rappel du matin à l'heure choisie, heure de Dakar. Il ne part que si le serveur est éveillé : signale-le-moi si l'hébergement se met en veille.
+- « Prévenir » : dans Stocks, une offre qui a des clients en attente et du stock montre « Prévenir 3 clients ». Un message WhatsApp est prêt pour chacun, et Babacar l'envoie lui-même. Un client prévenu n'est plus en attente (`attente_retour.prevenu_le`). Les demandes arrivent avec « Prévenez-moi » de l'étape 4. Reprends `prevenir` de la maquette.
 - Image d'une offre avec QR code, sans prix ni éleveur.
 - Avis : demande sur WhatsApp, ajout, accord obligatoire, affichage.
 - Mode fêtes avec dates, qui s'arrête tout seul.
@@ -12,5 +13,5 @@
 
 ## Preuves à me donner
 - Notification reçue sur mon téléphone, application fermée.
-- Tests : fête terminée non affichée, avis sans accord refusé, notification en échec sans perdre la commande.
+- Tests : fête terminée non affichée, avis sans accord refusé, client prévenu une seule fois, notification en échec sans perdre la commande.
 - Avancement à jour et commit.

@@ -2,6 +2,7 @@ import { lireProxys } from './adresse.ts';
 import { creerApp } from './app.ts';
 import { migrer, ouvrirBase } from './base.ts';
 import { creerCompte } from './connexion.ts';
+import { lireCloudinary } from './photos.ts';
 
 const adresse = process.env.DATABASE_URL;
 if (!adresse) {
@@ -15,7 +16,9 @@ try {
   const faites = await migrer(base);
   console.log(faites.length ? `Base mise à jour : ${faites.join(', ')}` : 'Base déjà à jour');
   if (await creerCompte(base, process.env.ADMIN_TELEPHONE, process.env.ADMIN_MOT_DE_PASSE)) console.log('Compte de Babacar créé');
-  const app = await creerApp(base, { journal: true, derriereProxy });
+  const cloudinary = lireCloudinary(process.env.CLOUDINARY_URL);
+  console.log(cloudinary ? 'Photos : Cloudinary est réglé' : process.env.CLOUDINARY_URL?.trim() ? 'Photos : CLOUDINARY_URL est mal écrite, photos désactivées' : 'Photos : pas encore disponibles, CLOUDINARY_URL est vide');
+  const app = await creerApp(base, { journal: true, derriereProxy, cloudinary });
   const port = Number(process.env.PORT ?? 8081);
   await app.listen({ port, host: enLigne ? '0.0.0.0' : '127.0.0.1' });
   console.log(`Serveur prêt sur http://localhost:${port}`);

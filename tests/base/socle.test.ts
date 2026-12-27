@@ -8,7 +8,7 @@ import { baseDeTest } from './preparer.ts';
 let base: Base;
 let app: FastifyInstance;
 before(async () => {
-  base = await baseDeTest();
+  base = await baseDeTest('socle');
   app = await creerApp(base);
   await base.query(`INSERT INTO eleveur (nom, telephone, adresse, zone, notes) VALUES ('ELEVEUR-SECRET', '+221771112233', 'ADRESSE-SECRETE', 'Keur Massar', 'NOTE-SECRETE')`);
   await base.query(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente) VALUES (1, 1, '1,5 kg', 50, 50, 987651, 987652)`);

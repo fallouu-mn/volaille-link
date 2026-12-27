@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculer, devinerRegion, francs, lienWhatsApp, messageClient, messagePrix, normaliserNumero, peutPasserA, repartir, stockRetire, type Commande } from '../partage/metier.ts';
+import { calculer, devinerRegion, francs, lienWhatsApp, messageClient, messagePrix, normaliserNumero, peutPasserA, repartir, stockRetire, type Commande, etatOffre } from '../partage/metier.ts';
 import { TEXTES } from '../partage/textes.ts';
 
 const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
@@ -61,4 +61,12 @@ test('réponse de Babacar', () => {
 test('lien WhatsApp', () => assert.equal(lienWhatsApp('+221 77 483 63 90', 'Un + deux\nligne'), 'https://wa.me/221774836390?text=Un%20%2B%20deux%0Aligne'));
 test('chaque texte existe en français et en wolof', () => {
   for (const [cle, v] of Object.entries(TEXTES)) { assert.equal(v.length, 2, cle); for (const x of v) assert.ok(x.length > 0, cle); }
+});
+
+test('un arrivage dont la date est là attend une confirmation, il ne devient pas disponible', () => {
+  const midi = new Date('2027-01-10T12:00:00Z'), hier = '2027-01-09T23:59:00Z';
+  const etat = (date: string | null, verifie = midi.toISOString()) => etatOffre(date, verifie, midi).etat;
+  assert.deepEqual([etat('2027-01-11'), etat('2027-01-10'), etat('2027-01-02')], ['ARRIVAGE', 'ARRIVEE_A_CONFIRMER', 'ARRIVEE_A_CONFIRMER']);
+  assert.deepEqual([etat(null), etat(null, hier)], ['DISPONIBLE', 'A_VERIFIER']);
+  assert.equal(etatOffre(null, '2027-01-07T08:00:00Z', midi).joursSansVerifier, 3);
 });

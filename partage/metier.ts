@@ -92,6 +92,21 @@ export function normaliserNumero(saisi: string): string | null {
 /** 1210000 devient « 1 210 000 F ». */
 export const francs = (n: number): string => `${String(n).replace(/(?<=\d)(?=(\d{3})+$)/g, ' ')} F`;
 
+/** Le jour à Dakar, « AAAA-MM-JJ ». Dakar est à l'heure universelle toute l'année. */
+export const jourDakar = (quand: Date = new Date()): string => quand.toISOString().slice(0, 10);
+
+/**
+ * Où en est une offre dans l'espace de Babacar.
+ * Un arrivage dont la date est là reste ARRIVEE_A_CONFIRMER : il ne devient jamais disponible tout seul.
+ */
+export type EtatOffre = 'DISPONIBLE' | 'A_VERIFIER' | 'ARRIVAGE' | 'ARRIVEE_A_CONFIRMER';
+export function etatOffre(disponibleLe: string | null, stockVerifieLe: string, maintenant: Date = new Date()): { etat: EtatOffre; joursSansVerifier: number } {
+  const aujourdhui = jourDakar(maintenant);
+  const joursSansVerifier = Math.max(0, Math.round((Date.parse(aujourdhui) - Date.parse(jourDakar(new Date(stockVerifieLe)))) / 86_400_000));
+  if (disponibleLe) return { etat: disponibleLe > aujourdhui ? 'ARRIVAGE' : 'ARRIVEE_A_CONFIRMER', joursSansVerifier };
+  return { etat: joursSansVerifier ? 'A_VERIFIER' : 'DISPONIBLE', joursSansVerifier };
+}
+
 export type Langue = 'fr' | 'wo';
 export interface Demande {
   reference: string; quantite: number; type: string | null; pretACuire: boolean; zone: string | null; nom: string; telephone: string;

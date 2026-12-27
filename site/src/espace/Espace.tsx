@@ -1,6 +1,6 @@
 import './espace.css';
 import { useCallback, useEffect, useState } from 'react';
-import { appeler, ErreurApi, quandSessionFinie } from './api.ts';
+import { appeler, ErreurApi, quandSessionFinie, reprendre } from './api.ts';
 import { Cadre } from './Cadre.tsx';
 import { Connexion } from './Connexion.tsx';
 
@@ -42,7 +42,7 @@ export default function Espace() {
       {etat === 'panne' && <div className="porte"><div className="carte"><h1>Le serveur ne répond pas.</h1><button type="button" className="btn or" onClick={() => { setEtat('inconnu'); verifier(); }}>Réessayer</button></div></div>}
       {etat === 'dehors' && <Connexion entrer={() => setEtat('dedans')} />}
       {(etat === 'dedans' || etat === 'finie') && <div inert={etat === 'finie'}><Cadre sortir={sortir} erreur={erreur} /></div>}
-      {etat === 'finie' && <Connexion reprise entrer={() => setEtat('dedans')} />}
+      {etat === 'finie' && <Connexion reprise entrer={() => { setEtat('dedans'); reprendre(); }} />}
     </div>
   );
 }

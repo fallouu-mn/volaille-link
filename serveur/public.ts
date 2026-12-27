@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { OffrePublique } from '../partage/modeles.ts';
 import type { Base } from './base.ts';
+import { parId, type ParId } from './refus.ts';
 
 // Lecture par la vue « offre_publique » uniquement : elle ne contient ni prix ni éleveur.
 const OFFRES = `SELECT id, type_id AS "typeId", nom_fr AS "nomFr", nom_wo AS "nomWo", zone, poids, stock, stock_reference AS "stockReference",
@@ -15,7 +16,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);
 
-  app.get<{ Params: { id: number } }>('/offres/:id', { schema: { params: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } }, required: ['id'] } } },
+  app.get<ParId>('/offres/:id', { schema: { params: parId } },
     async (req, rep) => (await base.query<OffrePublique>(`${OFFRES} WHERE id = $1`, [req.params.id])).rows[0]
       ?? rep.code(404).send({ message: 'Cette offre n’existe plus.' }));
 };

@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
+import { FournisseurDonnees } from './Donnees.tsx';
+import { Eleveurs } from './Eleveurs.tsx';
+import { Stocks } from './Stocks.tsx';
 
 // Les icônes et l'ordre du menu viennent de la maquette (docs/maquette/espace.js).
 const ICONES = {
@@ -16,11 +20,14 @@ const Icone = ({ nom }: { nom: Ecran }) => (
 );
 const Onglet = ({ ecran, titre }: { ecran: Ecran; titre: string }) => <NavLink to={adresse(ecran)} end={ecran === 'jour'}><Icone nom={ecran} />{titre}</NavLink>;
 
-/** Écran pas encore construit : il sera remplacé aux étapes 2, 3 et 6. */
+/** Écran pas encore construit : il sera remplacé aux étapes 3 et 6. */
 const Vide = ({ titre }: { titre: string }) => <><div className="tt"><h1>{titre}</h1></div><div className="bloc"><p className="vide-e">Cet écran n’est pas encore prêt.</p></div></>;
+
+const PRETS: Partial<Record<Ecran, ReactNode>> = { stocks: <Stocks />, eleveurs: <Eleveurs /> };
 
 export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }) {
   return (
+    <FournisseurDonnees>
     <div className="cadre">
       <nav className="cote" aria-label="Espace">
         <span className="logo">Volaille Link</span>
@@ -30,7 +37,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
       <main className="zone">
         <p className="err" role="alert">{erreur}</p>
         <Routes>
-          {ECRANS.map(([e, t]) => <Route key={e} path={e === 'jour' ? '/' : e} element={<Vide titre={t} />} />)}
+          {ECRANS.map(([e, t]) => <Route key={e} path={e === 'jour' ? '/' : e} element={PRETS[e] ?? <Vide titre={t} />} />)}
           <Route path="plus" element={
             <><div className="tt"><h1>Plus</h1></div><div className="bloc">
               {ECRANS.slice(4).map(([e, t]) => <Link key={e} className="rg" to={adresse(e)}><Icone nom={e} /><b className="m">{t}</b></Link>)}
@@ -46,5 +53,6 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
         <Onglet ecran="plus" titre="Plus" />
       </nav>
     </div>
+    </FournisseurDonnees>
   );
 }

@@ -2,7 +2,7 @@
 
 - [x] 0. Socle vérifié sur le PC : serveur, base et site se parlent
 - [x] 1. Connexion de Babacar
-- [ ] 2. Éleveurs, stocks et photos
+- [x] 2. Éleveurs, stocks et photos (**envoi réel vers Cloudinary PAS ENCORE TESTÉ**)
 - [ ] 3. Commandes, prix, avance et bénéfices
 - [ ] 4. Site public et commande WhatsApp
 - [ ] 5. Animations et finitions
@@ -36,3 +36,19 @@
   - Étape 5 : le rideau à l'entrée de l'espace.
   - Étape 7 : mesurer `PROXYS` sur Render (voir `prompts/7-mise-en-ligne.md`).
   - Plus tard : changer le mot de passe depuis Réglages.
+
+### 27 décembre 2026, étape 2 : éleveurs, stocks et photos
+- **⚠️ Pas encore testé : l'envoi réel d'une photo vers Cloudinary.** `CLOUDINARY_URL` est vide. Le code est écrit, mais il n'a parlé qu'à un faux Cloudinary sur le PC. Quand l'adresse sera remplie : ajouter une offre avec une photo prise au téléphone, vérifier qu'elle s'affiche, qu'elle est dans le dossier `volaille-link` et qu'elle n'a plus de position GPS.
+- **Marche :** éleveurs (liste, ajout, modification), types, offres et arrivages, stock et prix changés dans la liste, appuis rapides sur + et − envoyés en une fois, « Toujours bon », « Ils sont arrivés », « Annuler » côté serveur pendant 30 secondes. Sans Cloudinary, une offre s'ajoute sans photo et montre le poulet dessiné.
+- **Une session terminée ne perd rien :** le changement en cours repart après la reconnexion, une seule fois.
+- **Dépendance ajoutée :** `sharp`, pour contrôler, réduire et nettoyer les photos.
+- **Tests de base :** chaque fichier a sa partie de la base `test`, ils tournent en même temps. La protection de `dev` n'a pas changé.
+- **Preuves :**
+  - `npm run verifier` : types sans erreur, 28 tests réussis sur 28, site construit.
+  - `npm run test:base` : 38 tests réussis sur 38.
+  - `npm run dev` : « Base mise à jour : 003_stocks.sql », « Photos : pas encore disponibles, CLOUDINARY_URL est vide », « Serveur prêt sur http://localhost:8081 ».
+  - Navigateur, sur la base `test` : 31 contrôles réussis en 390 px et 1280 px. Captures à côté de la maquette dans `captures/etape-2` (hors de Git).
+- **Reste :**
+  - Étape 3 : écran « Aujourd'hui » et recherche. Une répartition ne doit jamais prendre dans une offre qui a encore une date (`disponible_le`). Le stock change par `varier` de `serveur/stock.ts`.
+  - Étape 4 : le total de l'accueil compte seulement les offres sans date.
+  - Étape 6 : « Partager » et « Prévenir ».
