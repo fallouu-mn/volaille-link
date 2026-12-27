@@ -6,7 +6,7 @@ import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
 import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
-import { demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
+import { arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -83,7 +83,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
       <div>
         <b>{o.nomType}</b>
         <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' && !o.compteLe ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
-        {o.disponibleLe && o.compteLe && <small className="alerte">{o.arrives} arrivés sur {o.prevus} annoncés{o.gardes > 0 && `, ${o.gardes} réservés`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
+        {o.disponibleLe && o.compteLe && <small className="alerte">{arrives(o.arrives!)} sur {o.prevus} annoncés{o.gardes > 0 && `, ${o.gardes} réservés`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
         {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {o.gardes > 1 ? 'réservés' : 'réservé'} sur {o.stock}</small>}
         {o.disponibleLe && !o.compteLe && o.demandes > 0 && <small className={o.gardes + o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'}, pas encore accepté{o.demandes > 1 && 's'}{o.gardes + o.demandes > o.stock && ` : il en manque ${o.gardes + o.demandes - o.stock}`}</small>}
         {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}

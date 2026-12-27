@@ -4,7 +4,7 @@ import type { Arrivee as Arrive, CommandeChangee, CommandeEspace, Fait, OffreEsp
 import { appeler } from './api.ts';
 import { Etiquette, LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
-import { demain, enDate, entier, francs, poulets } from './mots.ts';
+import { arrives, demain, enDate, entier, francs, poulets } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
 const commandes = (n: number): string => `${n} commande${n > 1 ? 's' : ''}`;
@@ -101,8 +101,8 @@ function Regler({ offre: o, reservations, fermer, suite }: { offre: OffreEspace;
   const terminer = () => { faire('Arrivage terminé', () => appeler<Fait>(`/espace/offres/${o.id}/terminer`, 'POST')).then(fermer, (e: unknown) => dire(phraseErreur(e))); };
   return (
     <Tiroir titre={o.arrives ? 'Réservations à régler' : 'Aucun poulet arrivé'} fermer={fermer}>
-      <p className="note">{o.nomType}, {o.nomEleveur} : {o.arrives} arrivés sur {o.prevus} annoncés.</p>
-      {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? `${o.arrives} arrivés` : `Il reste ${poulets(o.stock)}`}, {o.gardes} réservés, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
+      <p className="note">{o.nomType}, {o.nomEleveur} : {arrives(o.arrives!)} sur {o.prevus} annoncés.</p>
+      {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? arrives(o.arrives) : `Il reste ${poulets(o.stock)}`}, {o.gardes} réservés, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
       {!o.arrives && (
         <form noValidate onSubmit={nouvelleDate} onInput={() => setErreur('')}>
           <label>Ils arriveront un autre jour ? Mettez la date<input name="date" type="date" min={demain()} /></label>

@@ -4,7 +4,7 @@ import type { CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles
 import { appeler } from './api.ts';
 import { LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
-import { ditJour, enMois, francs, quoi } from './mots.ts';
+import { arrives, ditJour, enMois, francs, quoi } from './mots.ts';
 import { Vignette } from './Stocks.tsx';
 
 const Bloc = ({ titre, commandes, vide }: { titre: string; commandes: CommandeEspace[]; vide?: string }) => (commandes.length > 0 || vide) && (
@@ -29,13 +29,13 @@ export function Aujourdhui() {
           <button type="button" className="btn" onClick={() => ouvrir(premiere.id)}>Donner le prix</button></div>
       ) : <div className="une"><div><h2>Toutes les demandes ont une réponse</h2><p>La prochaine demande s’affichera ici.</p></div></div>}
       {comptes.length > 0 && <><h2>Arrivages à régler</h2><div className="bloc">{comptes.map((o) => (
-        <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.arrives} × {o.nomType}</b><small>{o.nomEleveur}, {o.arrives} arrivés sur {o.prevus} annoncés<br />{o.gardes ? `${o.gardes} réservés à régler` : 'Nouvelle date ou fin à donner'}</small></span>
+        <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.nomType}</b><small>{o.nomEleveur}, {arrives(o.arrives!)} sur {o.prevus} annoncés<br />{o.gardes ? `${o.gardes} réservés à régler` : 'Nouvelle date ou fin à donner'}</small></span>
           <span className="act"><Link to="/espace/stocks" state={{ ouvrir: o.id }}>Régler</Link></span></div>
       ))}</div></>}
       <Bloc titre="À régler avec le client" commandes={aRegler} />
       <Bloc titre="Avance reçue, il manque des poulets" commandes={aConfirmer} />
       <Bloc titre="Autres demandes" commandes={autres} />
-      <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente} />
+      <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente.filter((c) => !comptes.some((o) => o.id === c.reserveeSurId))} />
       <Bloc titre="À livrer aujourd’hui" commandes={aLivrer} vide="Aucune livraison prévue aujourd’hui." />
       <h2>Ces stocks sont-ils toujours bons ?</h2>
       <div className="bloc">

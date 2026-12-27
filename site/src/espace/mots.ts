@@ -14,6 +14,8 @@ export const entier = (t: string): number | null => (/^\d{1,8}$/.test(t.trim()) 
 /** À l'écran, un montant ne se coupe jamais en deux lignes. */
 export const francs = (n: number): string => enFrancs(n).replaceAll(' ', '\u00a0');
 export const sansCoupure = (texte: string): string => texte.replace(/(?<=\d) (?=\d{3}|F\b)/g, '\u00a0');
+/** « 300 arrivés sur 400 annoncés », « aucun arrivé ». */
+export const arrives = (n: number): string => (n ? `${n} arrivé${n > 1 ? 's' : ''}` : 'aucun arrivé');
 export const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
 
 const dateLongue = (d: Date, plus: Intl.DateTimeFormatOptions = {}): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC', ...plus }).replace(/\b1 (?=\p{L})/u, '1er ');

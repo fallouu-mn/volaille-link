@@ -79,6 +79,7 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
   ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['page inconnue', '/xyz', COMPLET],
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
+  ['réservation, trop demandé', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 421, pretACuire: false })], ['réservation, complet', '/offre/5', COMPLET, demande({ quoi: 'offre', offreId: 5, quantite: 1, pretACuire: false })],
   ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })],
   ['prévenez-moi', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 })], ['offre partie pendant la commande', '/', COMPLET, demande({ quoi: 'offre', offreId: 99, quantite: 5, pretACuire: false })],
   ['commande enregistrée', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true }, { reference: 'VL-0001', message: MESSAGE('wo'), lienWhatsApp: 'https://wa.me/221774836390' })],
@@ -121,6 +122,11 @@ test('un arrivage complet le dit dans les deux langues, sans bouton pour réserv
     const fiche = lisible(dessiner(langue, '/offre/5', COMPLET)), liste = lisible(dessiner(langue, '/poulets', { accueil: PLEIN, offres: [OFFRES[4]] }));
     for (const vus of [fiche, liste]) assert.ok(vus.includes(complet) && !vus.some((s) => s.startsWith(epuise)), langue);
     assert.ok(!fiche.includes(reserver));
+    // Le formulaire rouvert après un rechargement : le même refus, et plus de bouton d'envoi.
+    const envoi = TEXTES.cmd_wa[langue === 'wo' ? 1 : 0], ouvert = (offreId: number, quantite: number) => dessiner(langue, `/offre/${offreId}`, COMPLET, demande({ quoi: 'offre', offreId, quantite, pretACuire: false }));
+    assert.ok(!lisible(ouvert(5, 10)).includes(envoi) && ouvert(5, 10).includes(TEXTES.err_complet[langue === 'wo' ? 1 : 0].slice(0, 12)));
+    assert.match(ouvert(4, 421), /420/);
+    assert.match(ouvert(4, 421), /<button class="btn or envoyer" disabled=""/);
     assert.ok(lisible(dessiner(langue, '/offre/4', COMPLET)).includes(reserver), 'le bouton existe quand il reste des poulets');
   }
 });

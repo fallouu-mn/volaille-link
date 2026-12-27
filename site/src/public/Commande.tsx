@@ -87,6 +87,12 @@ function Formulaire({ demande }: { demande: Demande }) {
   if (!contenu) return <p role="status" className="recap">{t('charge')}</p>;
   if (!gros && !offre) return <div className="merci"><p role="alert">{t('err_offre')}</p><Link className="btn" to="/poulets">{t('voir')}</Link><Ecrire className="link" /></div>;
   const seuil = contenu.accueil.seuilAvance;
+  // Un arrivage ne dépasse jamais ce qu'il reste à réserver, même si le formulaire était ouvert avant, ou rouvert après un rechargement.
+  const limite = !prevenir && offre?.disponibleLe ? reste ?? offre.stock : null, complet = limite === 0, trop = limite !== null && !complet && quantite > limite;
+  // Refusé : le nombre se change juste au-dessus du message, là où le client regarde.
+  const refait = !complet && (trop || reste !== null);
+  const nombreVoulu = <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={(n) => { setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); }} pas={gros ? 10 : 1} {...(limite && { max: limite })} /></div>;
+  const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
 
   const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
   const refuser = (e: Erreur, champ: Champ) => { setErreur(e); (formulaire.current?.elements.namedItem(champ) as HTMLElement | null)?.focus(); };
@@ -115,7 +121,7 @@ function Formulaire({ demande }: { demande: Demande }) {
       }
       if (!r.ok) {
         const refus = r.status === 409 && !prevenir ? (await r.json().catch(() => ({})) as { reste?: number }).reste : undefined;
-        if (refus !== undefined) { setReste(refus); setErreur(refus ? 'err_reste' : 'err_complet'); charger(); return; }
+        if (refus !== undefined) { setReste(refus); charger(); return; }
         setErreur(r.status === 429 ? 'err_trop' : r.status === 404 ? 'err_offre' : r.status === 409 ? 'err_retour' : 'err_envoi');
         if (r.status === 404 || r.status === 409) charger();
         return;
@@ -134,7 +140,7 @@ function Formulaire({ demande }: { demande: Demande }) {
       <p className="recap">{gros ? t('gros_p') : prevenir ? `${t('prev_p')} ${nomType(offre!, langue)}, ${offre!.zone}` : <Recap offre={offre!} quantite={quantite} pret={pret} />}</p>
       <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
         {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
-        {(gros || reste || (demande.quoi === 'offre' && demande.encore)) && <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={(n) => { setQuantite(n); setErreur(null); }} pas={gros ? 10 : 1} {...(offre?.disponibleLe && { max: Math.max(1, reste ?? offre.stock) })} /></div>}
+        {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
         <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
         <div className={prevenir ? undefined : 'deux'}>
           <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
@@ -150,8 +156,9 @@ function Formulaire({ demande }: { demande: Demande }) {
         <div className="piege" aria-hidden="true"><input ref={piege} name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></div>
         {!prevenir && client.lieu.trim() && <p className="frais">{t(devinerRegion(client.lieu) === 'DAKAR' ? 'fr_dk' : 'fr_reg')}</p>}
         {!prevenir && quantite >= seuil && <p className="moitie">{remplir(t('avance'), { seuil })}</p>}
-        <div role="alert">{erreur && <p className="err">{remplir(t(erreur), { n: nombre(reste ?? 0) })}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
-        {reste === 0 ? <Link className="btn" to="/poulets">{t('voir')}</Link> : <button className="btn or envoyer" disabled={envoi}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>}
+        {refait && nombreVoulu}
+        <div role="alert">{aDire && <p className="err">{remplir(t(aDire), { n: nombre(limite ?? 0) })}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
+        {complet ? <Link className="btn" to="/poulets">{t('voir')}</Link> : <button className="btn or envoyer" disabled={envoi || trop}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>}
         <Link className="link vp-lien" to="/confidentialite">{t('vp_lien')}</Link>
       </form>
     </>

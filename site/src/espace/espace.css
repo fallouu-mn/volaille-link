@@ -179,7 +179,8 @@
 .aregler.fait { background: var(--brume); }
 .aregler label { margin-top: 14px; }
 .aregler .btn { margin-top: 14px; }
-.sur .quand { display: block; margin-top: 14px; }
+.sur .quand { display: grid; gap: 6px; margin-top: 14px; font-weight: 700; }
+.quand input { width: 100%; height: 56px; border: 2px solid #c4d8ca; border-radius: 16px; padding: 0 16px; font: inherit; font-weight: 500; color: inherit; background: #fff; }
 .sur .sec { margin-bottom: 4px; }
 .resa { border-top: 1px solid #e4eee6; padding: 14px 0; }
 .resa .st { margin-left: 6px; }
@@ -256,7 +257,7 @@
   .stock .pm .nu { font-size: 26px; width: 130px; }
   .stock .pp { grid-column: 1 / -1; justify-content: space-between; }
   .stock .act { grid-column: 1 / -1; justify-self: stretch; }
-  .stock .act button { flex: 1; }
+  .stock .act button { flex: 1 1 auto; white-space: nowrap; }
   .barre-b { grid-template-columns: 1fr auto; }
   .barre-b i { grid-column: 1 / -1; grid-row: 2; }
   .rg .act { flex-direction: column; }
