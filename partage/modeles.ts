@@ -30,6 +30,8 @@ export interface NouvelleCommande {
   lieu: string;
   dateSouhaitee: string | null;
   langue: 'fr' | 'wo';
+  /** Un code au hasard par envoi : renvoyé après une coupure, il redonne la même commande. */
+  cle: string;
   /** Piège à robots : toujours vide pour un humain. */
   site: string;
 }
@@ -38,6 +40,19 @@ export interface CommandeCreee {
   reference: string;
   message: string;
   lienWhatsApp: string;
+}
+
+export interface NouvelleAttente { nom: string; telephone: string; langue: 'fr' | 'wo'; site: string }
+
+/** Ce qui vient des réglages de Babacar. Une partie vide n'est pas montrée sur le site. */
+export interface Accueil {
+  /** Poulets disponibles maintenant, sans les arrivages. */
+  disponibles: number;
+  whatsapp: string; heureDebut: number; heureFin: number; seuilAvance: number; moyensPaiement: Moyen[];
+  fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
+  vocalUrl: string | null; photoUrl: string | null;
+  /** Les mots du client et son genre (« Restaurant »), jamais son nom. */
+  avis: { id: number; texte: string; genre: GenreClient }[];
 }
 
 /* Espace de Babacar : ces données ne sortent jamais vers le site public. */
@@ -60,6 +75,8 @@ export interface OffreEspace {
   stockVerifieLe: string;
   /** Ajoutée par « npm run demo » : jamais sur le site public, jamais dans une vraie commande. */
   exemple: boolean;
+  /** Poulets déjà demandés sur cet arrivage et pas encore trouvés ailleurs. 0 pour une offre disponible. */
+  demandes: number;
 }
 export interface NouvelleOffre {
   typeId: number; eleveurId: number; stock: number; prixEleveur: number; prixVente: number;
@@ -88,8 +105,12 @@ export interface Somme { id: number; montant: number; nature: 'AVANCE' | 'SOLDE'
 export interface CommandeEspace extends Compte, Paiement {
   id: number; reference: string; clientId: number;
   /** Le nom donné pour cette commande. `nomClient` est celui de sa fiche : ils peuvent être différents. */
-  nom: string; nomClient: string; telephone: string; genre: GenreClient; origine: Origine; exemple: boolean;
+  nom: string; nomClient: string;
+  /** null : le client a demandé l'effacement de ses informations. */
+  telephone: string | null; genre: GenreClient; origine: Origine; exemple: boolean;
   typeId: number | null; nomType: string | null; quantite: number; pretACuire: boolean; lieu: string; region: Region; dateSouhaitee: string | null;
+  /** La date de l'arrivage réservé par le client, tant qu'il n'est pas confirmé. */
+  arrivageLe: string | null;
   statut: Statut; prixVente: number | null; livraisonClient: number; livraisonOfferte: boolean; fraisTransport: number; seuilAvance: number;
   creeLe: string; confirmeeLe: string | null; livreeLe: string | null; annuleeLe: string | null; avanceRendueLe: string | null;
   /** Change à chaque modification : une action faite sur un écran dépassé est refusée. */
@@ -117,5 +138,5 @@ export interface Benefices {
   resteAEncaisser: number;
   parEleveur: { eleveurId: number; nom: string; zone: string; gagne: number }[]; commandes: CommandeEspace[];
 }
-export interface ClientEspace { id: number; nom: string; telephone: string; genre: GenreClient; commandes: number; poulets: number; lieu: string | null; exemple: boolean }
-export interface Trouvailles { commandes: { id: number; nom: string; reference: string; statut: Statut }[]; clients: { id: number; nom: string; telephone: string }[]; eleveurs: { id: number; nom: string; zone: string }[] }
+export interface ClientEspace { id: number; nom: string; telephone: string | null; genre: GenreClient; commandes: number; poulets: number; lieu: string | null; exemple: boolean }
+export interface Trouvailles { commandes: { id: number; nom: string; reference: string; statut: Statut }[]; clients: { id: number; nom: string; telephone: string | null }[]; eleveurs: { id: number; nom: string; zone: string }[] }

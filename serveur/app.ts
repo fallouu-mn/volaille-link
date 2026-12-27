@@ -6,13 +6,14 @@ import limite from '@fastify/rate-limit';
 import fichiers from '@fastify/static';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { routesActions } from './actions.ts';
-import { confiance } from './adresse.ts';
+import { cleAdresse, confiance } from './adresse.ts';
 import type { Base } from './base.ts';
 import { routesConnexion, sessionOuverte } from './connexion.ts';
 import { routesCommandes } from './espace-commandes.ts';
 import { routesEleveurs } from './espace-eleveurs.ts';
 import { routesOffres } from './espace-offres.ts';
 import { routesSuivi } from './espace-suivi.ts';
+import { lirePage } from './page.ts';
 import { routesPhotos, type Cloudinary } from './photos.ts';
 import { routesPubliques } from './public.ts';
 import { Refus } from './refus.ts';
@@ -33,7 +34,9 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: enLigne ? [] : null,
   } } });
   await app.register(cookie);
-  await app.register(limite, { max: 300, timeWindow: '1 minute' });
+  // Beaucoup de téléphones partagent la même adresse : les fichiers du site (images, polices, pages) ne comptent pas, seulement les demandes à l'API.
+  const versApi = (req: FastifyRequest): boolean => req.url.startsWith('/api/') || Boolean(req.routeOptions.url?.startsWith('/api/'));
+  await app.register(limite, { max: 600, timeWindow: '1 minute', keyGenerator: (req) => cleAdresse(req.ip), allowList: (req) => !versApi(req) });
 
   app.setErrorHandler((e: Error & { statusCode?: number }, _req, rep) => {
     if (e instanceof Refus) return rep.code(e.statusCode).send({ message: e.message });
@@ -72,10 +75,11 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   await app.register(routesPubliques, { prefix: '/api/public', base });
 
   const site = existsSync(SITE);
-  if (site) await app.register(fichiers, { root: SITE, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
+  if (site) await app.register(fichiers, { root: SITE, index: false, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
+  const pageDuSite = site ? lirePage(`${SITE}index.html`, enLigne) : null;
   app.setNotFoundHandler((req, rep) => {
-    const page = req.method === 'GET' && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
-    return site && page ? rep.sendFile('index.html') : rep.code(404).send({ message: 'Introuvable.' });
+    const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
+    return pageDuSite && page ? rep.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(pageDuSite(req.headers.host)) : rep.code(404).send({ message: 'Introuvable.' });
   });
   return app;
 }

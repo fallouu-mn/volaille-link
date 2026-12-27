@@ -10,7 +10,10 @@ import { varier } from './stock.ts';
 
 const LISTE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "nomType", o.eleveur_id AS "eleveurId", e.nom AS "nomEleveur", e.zone, e.actif AS "eleveurActif", o.poids, o.stock,
   o.stock_reference AS "stockReference", o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.photo_url AS "photoUrl", o.photo_illustration AS "photoIllustration",
-  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple
+  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple,
+  -- Ce que les clients attendent de cet arrivage : les poulets déjà trouvés chez d'autres éleveurs ne comptent plus.
+  CASE WHEN o.disponible_le IS NULL THEN 0 ELSE (SELECT coalesce(sum(greatest(0, c.quantite - coalesce((SELECT sum(p.quantite) FROM commande_part p WHERE p.commande_id = c.id), 0))), 0)::int
+    FROM commande c WHERE c.offre_demandee_id = o.id AND c.type_id = o.type_id AND c.statut IN ('NOUVELLE','AVANCE_ATTENDUE')) END AS demandes
   FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id`;
 
 const id = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };

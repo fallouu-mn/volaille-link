@@ -107,11 +107,16 @@ const simplifier = (s: string): string =>
 const LIEUX_DAKAR = ['dakar', 'pikine', 'guediawaye', 'rufisque', 'keur massar', 'almadies', 'ngor', 'yoff', 'ouakam', 'mermoz',
   'sacre coeur', 'fann', 'point e', 'plateau', 'medina', 'liberte', 'parcelles', 'hann', 'thiaroye', 'yeumbeul', 'malika', 'mbao',
   'bargny', 'diamniadio', 'sangalkam', 'sebikotane', 'bambilor', 'patte d oie', 'dieuppeul', 'castors', 'sicap', 'colobane',
-  'gueule tapee', 'biscuiterie', 'camberene'];
+  'gueule tapee', 'biscuiterie', 'camberene', 'maristes', 'hlm', 'ouest foire', 'nord foire', 'sud foire', 'sipres', 'scat urbam',
+  'grand medine', 'niary tally', 'cite keur gorgui', 'amitie', 'keur mbaye fall', 'jaxaay', 'keur ndiaye lo', 'lac rose', 'yene', 'toubab dialaw'];
+const AILLEURS = ['thies', 'mbour', 'saly', 'joal', 'tivaouane', 'saint louis', 'st louis', 'richard toll', 'kaolack', 'ziguinchor', 'touba', 'mbacke', 'diourbel',
+  'louga', 'tambacounda', 'kolda', 'fatick', 'kaffrine', 'matam', 'kedougou', 'sedhiou'];
 /** Gratuit dans toute la région de Dakar, payant ailleurs. Babacar peut corriger à la main. */
 export const devinerRegion = (lieu: string): Region => {
-  const net = ` ${simplifier(lieu)} `;
-  return LIEUX_DAKAR.some((l) => net.includes(` ${l} `)) ? 'DAKAR' : 'AUTRE_REGION';
+  const net = ` ${simplifier(lieu)} `.replace(' tivaouane peulh ', ' keur massar ');
+  const cite = (liste: readonly string[]): boolean => liste.some((l) => net.includes(` ${l} `));
+  // « HLM, Thiès » ou « Médina Baye, Kaolack » : le nom de la ville passe avant celui du quartier.
+  return net.includes(' dakar ') || (cite(LIEUX_DAKAR) && !cite(AILLEURS)) ? 'DAKAR' : 'AUTRE_REGION';
 };
 
 /** Un mobile sénégalais sous la forme +221771234567, ou null. */
@@ -176,21 +181,27 @@ export function etatOffre(disponibleLe: string | null, stockVerifieLe: string, m
 export type Langue = 'fr' | 'wo';
 export interface Demande {
   reference: string; quantite: number; type: string | null; pretACuire: boolean; zone: string | null; nom: string; telephone: string;
+  /** « Restaurant », dans la langue du client. */
+  genre: string;
+  /** La date de l'arrivage réservé, sinon null. */
+  arrivage: string | null;
   lieu: string; region: Region; date: string | null; avance: boolean;
 }
 
 /** Message du client. Il ne contient jamais de prix ni de nom d'éleveur. */
 export function messageClient(d: Demande, langue: Langue): string {
   const m = (fr: string, wo: string): string => (langue === 'wo' ? wo : fr);
+  const jour = (j: string): string => j.split('-').reverse().join('/');
   const quoi = d.type ? `${d.quantite} × ${d.type}` : `${d.quantite} ${m(d.quantite > 1 ? 'poulets' : 'poulet', 'ginaar')}`;
   return [
     m('Bonjour Babacar, je souhaite commander sur Volaille Link.', 'Salaamaalekum Babacar, bëgg naa komaande ci Volaille Link.'), '',
     `${m('Commande', 'Komaand')} : ${d.reference}`,
     `${m('Produit', 'Ginaar')} : ${quoi}, ${d.pretACuire ? m('prêt à cuire', 'pare ngir togg') : m('vivant', 'buy dund')}`,
     d.zone && `${m('Zone de l’éleveur', 'Barab')} : ${d.zone}`,
-    `${m('Nom', 'Tur')} : ${d.nom}`, `Tel : ${d.telephone}`,
+    d.arrivage && `${m('Arrivage du', 'Ginaar yi di ñëw')} : ${jour(d.arrivage)}`,
+    `${m('Nom', 'Tur')} : ${d.nom} (${d.genre.toLowerCase()})`, `Tel : ${d.telephone}`,
     `${m('Livraison', 'Yóbbu')} : ${d.lieu} (${d.region === 'DAKAR' ? m('gratuite', 'amul fay') : m('payante', 'dañuy fay')})`,
-    d.date && `${m('Date', 'Kañ')} : ${d.date.split('-').reverse().join('/')}`,
+    d.date && `${m('Date', 'Kañ')} : ${jour(d.date)}`,
     d.avance && m('J’ai noté que la moitié du prix est à verser d’avance.', 'Xam naa ne dinaa jiital genn-wàllu njëg li.'), '',
     m('Quel est votre prix ?', 'Ñaata la ?'),
   ].filter((x): x is string => typeof x === 'string').join('\n');

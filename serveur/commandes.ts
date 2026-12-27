@@ -13,6 +13,7 @@ type CommandeLue = Omit<CommandeEspace, 'total' | 'coutEleveurs' | 'marge' | 'av
 const LISTE = `SELECT c.id, c.reference, c.client_id AS "clientId", coalesce(c.nom_donne, cl.nom) AS nom, cl.nom AS "nomClient", cl.telephone, cl.genre, c.origine, c.exemple,
   c.type_id AS "typeId", t.nom_fr AS "nomType", c.quantite, c.pret_a_cuire AS "pretACuire", c.lieu, c.region, c.date_souhaitee AS "dateSouhaitee", c.statut,
   c.prix_vente AS "prixVente", c.livraison_client AS "livraisonClient", c.livraison_offerte AS "livraisonOfferte", c.frais_transport AS "fraisTransport", c.seuil_avance AS "seuilAvance",
+  (SELECT o.disponible_le FROM offre o WHERE o.id = c.offre_demandee_id AND o.type_id = c.type_id) AS "arrivageLe",
   c.cree_le AS "creeLe", c.confirmee_le AS "confirmeeLe", c.livree_le AS "livreeLe", c.annulee_le AS "annuleeLe", c.avance_rendue_le AS "avanceRendueLe", c.version,
   coalesce((SELECT json_agg(json_build_object('offreId', p.offre_id, 'quantite', p.quantite, 'prixEleveur', CASE WHEN c.statut IN ('NOUVELLE','AVANCE_ATTENDUE') THEN o.prix_eleveur ELSE p.prix_eleveur END,
     'eleveurId', e.id, 'nomEleveur', e.nom, 'zone', e.zone, 'typeId', o.type_id, 'nomType', ot.nom_fr) ORDER BY p.quantite DESC, p.offre_id)
@@ -45,6 +46,9 @@ export const POSSIBLES = `o.disponible_le IS NULL AND o.stock > 0 AND o.exemple 
 /** La répartition proposée. `memeType` : ne prend pas d'autre type sans que Babacar le demande. */
 export async function proposer(c: Lecteur, x: { quantite: number; typeId: number | null; offreId: number | null; exemple: boolean }, memeType: boolean): Promise<{ parts: { offreId: number; quantite: number }[]; prix: number | null }> {
   if (x.typeId === null) return { parts: [], prix: null };
+  // Réservé sur un arrivage : rien n'est pris dans le stock d'aujourd'hui, seul le prix est proposé.
+  const arrivage = x.offreId === null ? undefined : (await c.query<{ prix: number }>('SELECT prix_vente AS prix FROM offre WHERE id = $1 AND type_id = $2 AND disponible_le IS NOT NULL', [x.offreId, x.typeId])).rows[0];
+  if (arrivage) return { parts: [], prix: arrivage.prix };
   const offres = (await c.query<{ offreId: number; typeId: number; disponible: number; prixEleveur: number; prixVente: number }>(
     `SELECT o.id AS "offreId", o.type_id AS "typeId", o.stock AS disponible, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente" FROM offre o WHERE ${POSSIBLES}`, [x.exemple])).rows
     .filter((o) => !memeType || o.typeId === x.typeId);
@@ -75,9 +79,10 @@ export const verifierDate = (j: string): void => {
 /**
  * La seule façon de créer une commande : le site et Babacar passent par ici, avec les mêmes règles.
  * `referenceExemple` : seulement pour « npm run demo ». L'exemple ne prend pas de vrai numéro VL-.
+ * `cleEnvoi` : seulement pour le site. Le même envoi reçu deux fois ne crée pas deux commandes.
  * Le client est reconnu par son numéro. Deux commandes en même temps ne créent pas deux fiches.
  */
-export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine: Origine, referenceExemple: string | null = null): Promise<{ id: number; nouveauClient: number | null }> {
+export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine: Origine, referenceExemple: string | null = null, cleEnvoi: string | null = null): Promise<{ id: number; nouveauClient: number | null }> {
   const exemple = referenceExemple !== null;
   const telephone = normaliserNumeroClient(s.telephone);
   if (!telephone) throw new Refus(400, 'Ce numéro ne va pas. Exemples : 77 000 00 00, 33 800 00 00, ou +33 6 00 00 00 00 pour l’étranger.');
@@ -92,9 +97,9 @@ export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine
       exemple = client.exemple AND excluded.exemple
     RETURNING id, xmax = 0 AS nouveau`, [nom, telephone, s.genre, exemple])).rows[0]!;
   const { parts, prix } = await proposer(c, { ...s, exemple }, true);
-  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, seuil_avance)
-    SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), r.seuil_avance FROM reglage r RETURNING id`,
-  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple])).rows[0]!.id;
+  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, cle_envoi, seuil_avance)
+    SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), $15, r.seuil_avance FROM reglage r RETURNING id`,
+  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple, cleEnvoi])).rows[0]!.id;
   await ecrireParts(c, { id, exemple }, parts);
   return { id, nouveauClient: client.nouveau ? client.id : null };
 }
