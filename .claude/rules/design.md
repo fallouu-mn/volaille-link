@@ -14,4 +14,4 @@ La maquette `docs/maquette/index.html` est la référence. Avant un écran, ouvr
 - Textes publics : toujours par `useLangue`, en français et en wolof. L'espace de Babacar est en français.
 - Mots simples : « poulets », jamais « lots », « têtes » ou « SKU ». Aucun mot technique à l'écran.
 - Photo qui ne montre pas les vrais poulets : mention « Photo d'illustration ».
-- L'espace de Babacar est chargé à part (`lazy`) et absent du menu et du pied de page publics.
+- L'espace de Babacar est chargé à part (`lazy`). Le site public y mène seulement par le lien « Admin » (en haut, et dans le menu du bas sur téléphone), jamais par le pied de page.

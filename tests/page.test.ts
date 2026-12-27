@@ -7,7 +7,7 @@ import type { Base } from '../serveur/base.ts';
 const base = { query: () => { throw new Error('La base ne doit pas être lue'); } } as unknown as Base;
 const site = new URL('./faux-site/', import.meta.url);
 
-test('l’accueil et chaque page du site s’ouvrent, avec l’image de partage', async () => {
+test('l’accueil et chaque page du site s’ouvrent, avec l’image de partage, et l’espace reste hors de Google', async () => {
   const app = await creerApp(base, { site, derriereProxy: 1 });
   try {
     for (const url of ['/', '/?fbclid=x', '/poulets', '/offre/1', '/babacar', '/confidentialite', '/espace']) {
@@ -15,6 +15,11 @@ test('l’accueil et chaque page du site s’ouvrent, avec l’image de partage'
       assert.equal(r.statusCode, 200, `${url} ${r.body}`);
       assert.match(r.headers['content-type'] as string, /^text\/html/);
       assert.ok(r.body.includes('<meta property="og:image" content="https://volaille-link.example/images/partage.jpg" />'), url);
+    }
+    // L'espace de Babacar reste hors de Google, les pages des clients non.
+    for (const [url, consigne] of [['/', undefined], ['/poulets', undefined], ['/babacar', undefined], ['/espace', 'noindex'], ['/espace/', 'noindex'], ['/espace?x=1', 'noindex'], ['/espace/stocks', 'noindex'], ['/ESPACE/plus', 'noindex']] as const) {
+      const r = await app.inject(url);
+      assert.deepEqual([r.statusCode, r.headers['x-robots-tag']], [200, consigne], url);
     }
     assert.equal((await app.inject({ method: 'HEAD', url: '/', headers: { host: 'volaille-link.example' } })).statusCode, 200);
     assert.equal((await app.inject('/images/essai.txt')).statusCode, 200);

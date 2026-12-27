@@ -103,6 +103,9 @@ Travail fait dans `C:\volaille-link-temp`, branche `etape-4-en-cours`, parce que
   - Tests avec la base `test`, en trois parties : 30 sur 30, 26 sur 26 et 58 sur 58, donc 114 sur 114.
   - Serveur sur `dev` : « Base mise à jour : 006_reservations.sql », « Serveur prêt sur http://localhost:8081 ».
   - Navigateur, sur la base `test` : 19 contrôles réussis, puis 6 pour « Déjà arrivés ? », aucune erreur JavaScript, rien ne déborde à 320, 390 et 1280 px. Captures dans `C:\volaille-link-temp\captures\reservations` (hors de Git).
+- **Bouton « Admin » :** depuis le site public vers `/espace`, et « Voir le site » dans l'espace pour revenir. La connexion n'a pas changé.
+  - `npm run verifier` : 44 tests réussis sur 44. Tests avec la base refaits pour la connexion, le socle et le site public : 31 sur 31.
+  - Navigateur : 8 contrôles réussis, de 320 à 1280 px, en français et en wolof. Captures dans `C:\volaille-link-temp\captures\admin` (hors de Git).
 - **Pas testé :** l'ouverture de WhatsApp sur un vrai téléphone, pour le message « nouvelle date ». Seul le lien est contrôlé.
 - **Reste :**
   - Relire avec Babacar les nouveaux textes en wolof : « Fees na », « Ginaar yiy ñëw yépp am nañu boroom », et les deux messages quand il ne reste pas assez de poulets.

@@ -22,7 +22,7 @@ const MESSAGE = (langue: 'fr' | 'wo'): string => messageClient({ reference: 'VL-
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true }, langue);
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -106,7 +106,7 @@ test('chaque texte a sa version en wolof', () => {
   assert.equal(MESSAGE('wo').split('\n').some((l) => l && MESSAGE('fr').split('\n').includes(l) && !/^(Tel|Tél)/.test(l)), false);
 });
 
-test('une partie sans contenu n’apparaît pas, et rien ne mène à l’espace de Babacar', () => {
+test('une partie sans contenu n’apparaît pas', () => {
   const plein = dessiner('fr', '/', COMPLET), vide = dessiner('fr', '/', { accueil: VIDE, offres: OFFRES });
   for (const [quoi, marque] of [['avis', 'Ce que disent les clients'], ['fête', 'La Korité approche'], ['vocal', 'Écouter en wolof'], ['photo', '/babacar.jpg'], ['compteur', 'poulets disponibles aujourd’hui']] as const) {
     assert.ok(plein.includes(marque), `${quoi} absent quand il existe`);
@@ -114,7 +114,24 @@ test('une partie sans contenu n’apparaît pas, et rien ne mène à l’espace 
   }
   // Une fête sans texte wolof ne montre pas du français.
   assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
-  for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /\/espace|à venir|exemple d|maquette/i, nom);
+  for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /à venir|exemple d|maquette/i, nom);
+});
+
+test('« Admin » est le seul chemin vers l’espace : en haut sur ordinateur, dans le menu du bas sur téléphone, le même en wolof', () => {
+  for (const langue of ['fr', 'wo'] as const) for (const [nom, ou, contenu, state] of ECRANS) {
+    const html = dessiner(langue, ou, contenu, state), liens = html.match(/<a [^>]*href="\/espace[^>]*>.*?<\/a>/g) ?? [];
+    assert.equal(liens.length, 2, `${langue}, ${nom}`);
+    for (const lien of liens) {
+      assert.equal(lien.replace(/<[^>]*>/g, ''), 'Admin', nom);
+      assert.match(lien, /href="\/espace"/);
+      assert.doesNotMatch(lien, /target=/, 'le même onglet');
+    }
+    assert.match(html, /<header.*?href="\/espace".*?<\/header>/s, nom);
+    assert.match(html, /<nav class="bas".*?href="\/espace".*?<\/nav>/s, nom);
+    // Aucune autre adresse de l'espace, et rien qui dise si quelqu'un est connecté.
+    assert.equal(html.split('/espace').length, 3, nom);
+    assert.doesNotMatch(html, /\/api\/|déconnecter/i, nom);
+  }
 });
 
 test('un arrivage complet le dit dans les deux langues, sans bouton pour réserver', () => {

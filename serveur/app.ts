@@ -83,6 +83,8 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   if (pageDuSite) app.get('/', (req, rep) => envoyerPage(pageDuSite, req, rep));
   app.setNotFoundHandler((req, rep) => {
     const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
+    // Google ne doit pas montrer l'espace de Babacar. Sa page reste lisible : bloquée par robots.txt, Google ne verrait pas cette consigne.
+    if (/^\/espace(?![^/?])/i.test(req.url)) void rep.header('X-Robots-Tag', 'noindex');
     return pageDuSite && page ? envoyerPage(pageDuSite, req, rep) : rep.code(404).send({ message: 'Introuvable.' });
   });
   return app;

@@ -63,7 +63,7 @@
 | Avis | Le site montre le genre (« Restaurant »), pas le nom | Le nom demande l'accord du client (étape 6) |
 | Effacer un client | `npm run effacer-client` : retire nom, numéro et lieu partout, garde quantités et montants. Refusé avec une commande en cours ou de l'argent à régler | Le client peut le demander, les comptes restent justes |
 | Lien partagé | Titre, phrase et image `partage.jpg`, sans chiffre | Un stock écrit dans l'image serait vite faux |
-| Espace de Babacar | Aucun lien depuis le site. Son adresse est `/espace` | Les clients n'ont pas à le voir |
+| Espace de Babacar | Un petit lien « Admin » vers `/espace`, le même mot en français et en wolof : en haut sur ordinateur, dans le menu du bas sur téléphone. Pas dans le pied de page. Le site public ne charge rien de l'espace et ne dit pas si quelqu'un est connecté. `/espace` reste hors de Google | Demandé par Fallou : Babacar entre depuis le site, sans retenir l'adresse |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

@@ -68,7 +68,7 @@ export const Relie = ({ vous }: { vous: string }) => (
 );
 
 const TRAITS = { accueil: 'M4 11L12 4l8 7v9h-5v-6H9v6H4z', poulets: 'M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v6H4zM13 14h7v6h-7z', babacar: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-4 4-6 8-6s8 2 8 6z',
-  whatsapp: 'M4 20l1.3-4.2A8 8 0 1 1 8.5 19z', avant: 'M15 5l-7 7 7 7', apres: 'M9 5l7 7-7 7', fermer: 'M5 5l14 14M19 5L5 19' } as const;
+  whatsapp: 'M4 20l1.3-4.2A8 8 0 1 1 8.5 19z', cadenas: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3', avant: 'M15 5l-7 7 7 7', apres: 'M9 5l7 7-7 7', fermer: 'M5 5l14 14M19 5L5 19' } as const;
 export const Icone = ({ nom, epaisseur = 2.2 }: { nom: keyof typeof TRAITS; epaisseur?: number }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={epaisseur} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TRAITS[nom]} /></svg>
 );

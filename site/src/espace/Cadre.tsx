@@ -64,7 +64,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
       <nav className="cote" aria-label="Espace">
         <span className="logo">Volaille Link</span>
         {ECRANS.map(([e, t]) => <Onglet key={e} ecran={e} titre={t} />)}
-        <div className="bas"><Link to="/">Voir le site des clients</Link><button type="button" onClick={sortir}>Se déconnecter</button></div>
+        <div className="bas"><Link to="/">Voir le site</Link><button type="button" onClick={sortir}>Se déconnecter</button></div>
       </nav>
       <main className="zone">
         <Recherche />
@@ -74,7 +74,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
           <Route path="plus" element={
             <><div className="tt"><h1>Plus</h1></div><div className="bloc">
               {ECRANS.slice(4).map(([e, t]) => <Link key={e} className="rg" to={adresse(e)}><Icone nom={e} /><b className="m">{t}</b></Link>)}
-              <Link className="rg" to="/"><b className="m">Voir le site des clients</b></Link>
+              <Link className="rg" to="/"><b className="m">Voir le site</b></Link>
               <button type="button" className="rg" onClick={sortir}><b className="m">Se déconnecter</b></button>
             </div></>} />
           <Route path="*" element={<Navigate to="/espace" replace />} />

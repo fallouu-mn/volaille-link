@@ -37,6 +37,9 @@ html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
   .lang { display: flex; background: rgba(7, 40, 28, .1); border-radius: 99px; padding: 3px; flex: none; }
   .lang button { min-height: 40px; padding: 0 13px; border-radius: 99px; font-weight: 700; font-size: 15px; }
   .lang [aria-pressed=true] { background: var(--nuit); color: #fff; }
+  .admin { display: flex; align-items: center; flex: none; min-height: 44px; padding: 0 16px; border: 1.5px solid rgba(7, 40, 28, .3); border-radius: 99px; font-weight: 600; font-size: 15px; text-decoration: none; transition: border-color .2s; }
+  .admin:hover { border-color: currentColor; }
+  header.clair .admin { border-color: rgba(255, 255, 255, .45); }
   .bas { display: none; }
 
   /* Ouverture */
@@ -291,10 +294,10 @@ html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
     .retour { position: absolute; top: 76px; }
   }
   @media (max-width: 760px) {
-    header nav, .fl { display: none; }
+    header nav, .admin, .fl { display: none; }
     .logo { font-size: 19px; }
     .logo svg { width: 36px; }
-    .bas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset: auto 0 0; z-index: 40; background: #fff; box-shadow: 0 -1px 0 rgba(7, 40, 28, .12); padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)); }
+    .bas { display: grid; grid-auto-flow: column; grid-auto-columns: auto; position: fixed; inset: auto 0 0; z-index: 40; background: #fff; box-shadow: 0 -1px 0 rgba(7, 40, 28, .12); padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px)); }
     .bas a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; text-decoration: none; font-size: 13px; font-weight: 600; color: var(--gris); border-radius: 12px; }
     .bas svg { width: 24px; height: 24px; }
     .bas a[aria-current] { color: var(--vert); background: var(--brume); }

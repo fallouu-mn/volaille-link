@@ -53,6 +53,9 @@ export function Site({ depart }: { depart?: Contenu }) {
 /** La fiche d'une offre fait partie des poulets : le menu le montre. */
 const dansPoulets = (chemin: string): 'page' | 'true' | undefined => (chemin === '/poulets' ? 'page' : chemin.startsWith('/offre/') ? 'true' : undefined);
 
+/** L'entrée de Babacar, avec le même mot dans les deux langues. Un lien ordinaire : la page des clients ne prépare et ne demande rien de son espace. */
+const ENTREE = { href: '/espace', rel: 'nofollow' };
+
 function Tete() {
   const { langue, changer, t } = useLangue();
   const { pathname } = useLocation();
@@ -71,6 +74,7 @@ function Tete() {
         <button type="button" lang="fr" aria-pressed={langue === 'fr'} onClick={() => changer('fr')}>Français</button>
         <button type="button" lang="wo" aria-pressed={langue === 'wo'} onClick={() => changer('wo')}>Wolof</button>
       </div>
+      <a className="admin" {...ENTREE}>Admin</a>
     </div></header>
   );
 }
@@ -101,6 +105,7 @@ function MenuBas() {
       <Link to="/poulets" aria-current={dansPoulets(pathname)}><Icone nom="poulets" />{t('n_poulets')}</Link>
       <NavLink to="/babacar"><Icone nom="babacar" />{t('n_babacar')}</NavLink>
       {a && <a href={lienWhatsApp(a.whatsapp, t('bonjour'))} target="_blank" rel="noopener noreferrer"><Icone nom="whatsapp" />WhatsApp</a>}
+      <a {...ENTREE}><Icone nom="cadenas" />Admin</a>
     </nav>
   );
 }
