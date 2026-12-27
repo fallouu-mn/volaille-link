@@ -1,27 +1,32 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { etatOffre, jourDakar } from '../../../partage/metier.ts';
+import { etatOffre } from '../../../partage/metier.ts';
 import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
-import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
-import { enDate, entier, francs } from './mots.ts';
+import { Arrivee, Reservations } from './Arrivage.tsx';
+import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
+import { demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
-const demain = (): string => jourDakar(new Date(Date.now() + 86_400_000));
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
-type Ouvert = { quoi: 'ajout' } | { quoi: 'modifier' | 'arrivee'; offre: OffreEspace } | null;
+type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir';
+type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
-  const { donnees } = useDonnees();
-  const [ouvert, setOuvert] = useState<Ouvert>(null);
+  const { donnees, commande } = useDonnees();
+  const [choisi, setOuvert] = useState<Ouvert>(null);
+  // Une commande ouverte depuis la liste des réservations prend la place du panneau. En la fermant, on y revient.
+  const ouvert = commande === null ? choisi : null;
   const fermer = () => setOuvert(null);
+  useAOuvrir(donnees?.offres, useCallback((offre: OffreEspace) => setOuvert({ quoi: 'reservations', offre }), []));
   const par = (arrivage: boolean, aConfirmer = false) => (donnees?.offres ?? []).filter((o) => {
     const { etat } = etatOffre(o.disponibleLe, o.stockVerifieLe);
-    return arrivage ? etat === (aConfirmer ? 'ARRIVEE_A_CONFIRMER' : 'ARRIVAGE') : !o.disponibleLe;
+    return arrivage ? !o.compteLe && etat === (aConfirmer ? 'ARRIVEE_A_CONFIRMER' : 'ARRIVAGE') : !o.disponibleLe;
   });
+  const aRegler = (donnees?.offres ?? []).filter((o) => o.disponibleLe && o.compteLe);
   const lignes = (l: OffreEspace[]) => l.map((o) => <Ligne key={o.id} offre={o} ouvrir={(quoi) => setOuvert({ quoi, offre: o })} />);
   const aConfirmer = par(true, true);
   return (
@@ -30,15 +35,18 @@ export function Stocks() {
       <p className="note haut">Touchez un chiffre pour le changer. Le site est mis à jour tout de suite.</p>
       {!donnees ? <Attente /> : (
         <>
-          {aConfirmer.length > 0 && <><h2>À vérifier : sont-ils arrivés ?</h2><div className="bloc stocks">{lignes(aConfirmer)}</div><p className="note">Ils ne sont plus sur le site tant que vous n’avez pas répondu.</p><h2>Disponibles</h2></>}
+          {aRegler.length > 0 && <><h2>Arrivés, il reste à choisir</h2><div className="bloc stocks">{lignes(aRegler)}</div><p className="note">Ils ne sont pas en vente tant que tout n’est pas réglé.</p></>}
+          {aConfirmer.length > 0 && <><h2>À vérifier : sont-ils arrivés ?</h2><div className="bloc stocks">{lignes(aConfirmer)}</div><p className="note">Ils ne sont plus sur le site tant que vous n’avez pas répondu.</p></>}
+          {aRegler.length + aConfirmer.length > 0 && <h2>Disponibles</h2>}
           <div className="bloc stocks">{lignes(par(false))}{!par(false).length && <p className="vide-e">Aucun poulet disponible pour le moment.</p>}</div>
           <h2>Prochains arrivages</h2>
           <div className="bloc stocks">{lignes(par(true))}{!par(true).length && <p className="vide-e">Aucun arrivage prévu.</p>}</div>
         </>
       )}
       {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} />}
-      {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} />}
-      {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
+      {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} prevenir={() => setOuvert({ quoi: 'prevenir', offre: ouvert.offre })} />}
+      {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} regler={() => setOuvert({ quoi: 'reservations', offre: ouvert.offre })} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
+      {(ouvert?.quoi === 'reservations' || ouvert?.quoi === 'prevenir') && <Reservations key={ouvert.quoi} offreId={ouvert.offre.id} prevenir={ouvert.quoi === 'prevenir'} fermer={fermer} />}
     </>
   );
 }
@@ -63,7 +71,7 @@ function Chiffre({ valeur, min, nom, enregistrer }: { valeur: number; min: numbe
     onFocus={(e) => e.target.select()} onChange={(e) => setTexte(e.target.value)} onBlur={() => void valider()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTexte(null); }} />;
 }
 
-function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: 'modifier' | 'arrivee') => void }) {
+function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Panneau) => void }) {
   const { varier, fixer, faire, dire } = useDonnees();
   const { etat, joursSansVerifier } = etatOffre(o.disponibleLe, o.stockVerifieLe);
   const nom = `${o.nomType}, ${o.nomEleveur}`, gain = o.prixVente - o.prixEleveur, part = o.stock / o.stockReference;
@@ -74,8 +82,10 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: 'modif
       <Vignette offre={o} />
       <div>
         <b>{o.nomType}</b>
-        <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
-        {o.disponibleLe && <small className={o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'} sur {o.stock}{o.demandes > o.stock && ` : il en manque ${o.demandes - o.stock}`}</small>}
+        <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' && !o.compteLe ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
+        {o.disponibleLe && o.compteLe && <small className="alerte">{o.arrives} arrivés sur {o.prevus} annoncés{o.gardes > 0 && `, ${o.gardes} réservés`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
+        {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {o.gardes > 1 ? 'réservés' : 'réservé'} sur {o.stock}</small>}
+        {o.disponibleLe && !o.compteLe && o.demandes > 0 && <small className={o.gardes + o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'}, pas encore accepté{o.demandes > 1 && 's'}{o.gardes + o.demandes > o.stock && ` : il en manque ${o.gardes + o.demandes - o.stock}`}</small>}
         {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}
         {!o.exemple && (!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
         {etat === 'A_VERIFIER' && joursSansVerifier >= 3 && <small className="alerte">Pas vérifié depuis {joursSansVerifier} jours</small>}
@@ -92,24 +102,14 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: 'modif
         <span className="g">+ {francs(gain)} par poulet</span>
       </div>
       <div className="act">
-        {etat === 'ARRIVEE_A_CONFIRMER' && <button type="button" className="ok" onClick={() => ouvrir('arrivee')}>Ils sont arrivés</button>}
+        {o.disponibleLe && o.compteLe && <button type="button" className="ok" onClick={() => ouvrir('reservations')}>{o.gardes ? 'Régler' : 'Date ou fin'}</button>}
+        {o.disponibleLe && !o.compteLe && o.gardes + o.demandes > 0 && <button type="button" onClick={() => ouvrir('reservations')}>Réservations</button>}
+        {etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe && <button type="button" className="ok" onClick={() => ouvrir('arrivee')}>Ils sont arrivés</button>}
         {etat === 'A_VERIFIER' && <button type="button" className="ok" onClick={verifier}>Toujours bon</button>}
-        <button type="button" onClick={() => ouvrir('modifier')}>{etat === 'ARRIVEE_A_CONFIRMER' ? 'Changer la date' : 'Modifier'}</button>
+        <button type="button" onClick={() => ouvrir('modifier')}>{etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe ? 'Changer la date' : 'Modifier'}</button>
       </div>
     </div>
   );
-}
-
-/** Envoie le formulaire, garde l'erreur à l'écran et ferme si tout va bien. */
-function useEnvoi(fermer: () => void) {
-  const [erreur, setErreur] = useState('');
-  const [envoi, setEnvoi] = useState(false);
-  const envoyer = async (travail: () => Promise<unknown>) => {
-    setErreur('');
-    setEnvoi(true);
-    try { await travail(); fermer(); } catch (e) { setErreur(phraseErreur(e)); setEnvoi(false); }
-  };
-  return { erreur, setErreur, envoi, envoyer };
 }
 
 function Ajout({ fermer }: { fermer: () => void }) {
@@ -167,22 +167,26 @@ function Ajout({ fermer }: { fermer: () => void }) {
 
 const Illustration = ({ coche = false }: { coche?: boolean }) => <label className="co"><input className="int" type="checkbox" name="illustration" defaultChecked={coche} />Cette photo ne montre pas ces poulets-là</label>;
 
-function Modifier({ offre: o, fermer }: { offre: OffreEspace; fermer: () => void }) {
+function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: () => void; prevenir: () => void }) {
   const { faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {});
+  // Une fois les poulets comptés, la date se change dans « Régler ».
+  const attendu = o.disponibleLe !== null && o.compteLe === null;
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const valider = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), date = String(f.get('date') ?? '');
-    if (o.disponibleLe && date !== o.disponibleLe && date < demain()) { setErreur('Choisissez une date à partir de demain.'); return; }
-    if (etatOffre(o.disponibleLe, o.stockVerifieLe).etat === 'ARRIVEE_A_CONFIRMER' && date === o.disponibleLe) { setErreur('Mettez la nouvelle date d’arrivée.'); return; }
+    const nouvelleDate = attendu && date !== o.disponibleLe;
+    if (nouvelleDate && date < demain()) { setErreur('Choisissez une date à partir de demain.'); return; }
+    if (attendu && !nouvelleDate && etatOffre(o.disponibleLe, o.stockVerifieLe).etat === 'ARRIVEE_A_CONFIRMER') { setErreur('Mettez la nouvelle date d’arrivée.'); return; }
     void envoyer(async () => {
       let url = photoUrl;
       if (photo && !url) { url = await envoyerPhoto(photo); setPhotoUrl(url); }
-      const c: ChangementOffre = { poids: String(f.get('poids') ?? '').trim() || null, visible: f.has('visible'), ...(date && date !== o.disponibleLe && { disponibleLe: date }), ...(url && { photoUrl: url }),
+      const c: ChangementOffre = { poids: String(f.get('poids') ?? '').trim() || null, visible: f.has('visible'), ...(nouvelleDate && { disponibleLe: date }), ...(url && { photoUrl: url }),
         ...((url || o.photoUrl) && { photoIllustration: f.has('illustration') }) };
       await faire('Offre modifiée', () => appeler<Fait>(`/espace/offres/${o.id}`, 'PATCH', c));
+      if (nouvelleDate && o.gardes + o.demandes > 0) prevenir(); else fermer();
     });
   };
   return (
@@ -191,35 +195,11 @@ function Modifier({ offre: o, fermer }: { offre: OffreEspace; fermer: () => void
       <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
         <ChampPhoto actuelle={o.photoUrl} choisir={(b) => { setPhoto(b); setPhotoUrl(null); }} refuser={setErreur} />
         {(photo || o.photoUrl) && <Illustration coche={o.photoIllustration} />}
-        {o.disponibleLe && <label>Date d’arrivée<input name="date" type="date" min={demain()} defaultValue={o.disponibleLe} /></label>}
+        {attendu && <label>Date d’arrivée<input name="date" type="date" min={demain()} defaultValue={o.disponibleLe!} /></label>}
         <label>Poids<input name="poids" defaultValue={o.poids ?? ''} maxLength={40} placeholder="1,5 à 1,8 kg" autoComplete="off" /></label>
         <label className="co"><input className="int" type="checkbox" name="visible" defaultChecked={o.visible} />Montrer sur le site</label>
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Enregistrer'}</button>
-      </form>
-    </Tiroir>
-  );
-}
-
-function Arrivee({ offre: o, fermer, changerDate }: { offre: OffreEspace; fermer: () => void; changerDate: () => void }) {
-  const { faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
-  const [nombre, setNombre] = useState(String(o.stock));
-  useEffect(() => { document.querySelector<HTMLInputElement>('#nombre-arrives')?.select(); }, []);
-  const valider = (e: FormEvent) => {
-    e.preventDefault();
-    const stock = entier(nombre);
-    if (!stock) { setErreur('Indiquez le nombre de poulets arrivés.'); return; }
-    void envoyer(() => faire(`${stock} poulets disponibles sur le site`, () => appeler<Fait>(`/espace/offres/${o.id}/arriver`, 'POST', { stock })));
-  };
-  return (
-    <Tiroir titre="Ils sont arrivés" fermer={fermer}>
-      <p className="note">{o.nomType}, {o.nomEleveur} : {o.stock} poulets étaient prévus{o.demandes > 0 && `, ${o.demandes} ${o.demandes > 1 ? 'sont déjà demandés' : 'est déjà demandé'}`}.</p>
-      <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
-        <label>Combien sont arrivés ?<input id="nombre-arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
-        <p className="err" role="alert">{erreur}</p>
-        <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Confirmer et mettre sur le site'}</button>
-        <button type="button" className="link" onClick={changerDate}>Pas encore : changer la date</button>
       </form>
     </Tiroir>
   );

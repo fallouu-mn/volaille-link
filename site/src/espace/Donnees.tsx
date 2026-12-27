@@ -169,6 +169,18 @@ export function useLecture<T>(chemin: string | null): { valeur: T | null; panne:
   return { valeur: lu && lu.chemin === chemin ? lu.valeur : null, panne, relire: useCallback(() => setEssai((n) => n + 1), []) };
 }
 
+/** Envoie le formulaire, garde l'erreur à l'écran et ferme si tout va bien. */
+export function useEnvoi(fermer: () => void) {
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const envoyer = async (travail: () => Promise<unknown>) => {
+    setErreur('');
+    setEnvoi(true);
+    try { await travail(); fermer(); } catch (e) { setErreur(phraseErreur(e)); setEnvoi(false); }
+  };
+  return { erreur, setErreur, envoi, envoyer };
+}
+
 /** Pendant le chargement : la forme des cartes. En panne : la phrase et « Réessayer ». Sans `lecture`, celle des données communes. */
 export function Attente({ lecture }: { lecture?: { panne: string; relire: () => void } }) {
   const commun = useDonnees();

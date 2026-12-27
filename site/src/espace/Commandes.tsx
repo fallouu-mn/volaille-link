@@ -10,7 +10,7 @@ import { Tiroir } from './Tiroir.tsx';
 export const Etiquette = ({ statut }: { statut: Statut }) => <span className={`st ${statut.toLowerCase()}`}>{NOMS_STATUT[statut]}</span>;
 
 /** Ce qu'il faut savoir sur l'argent, en deux mots. */
-const argent = (c: CommandeEspace): string => (c.aRendre ? `À rendre ${francs(c.aRendre)}` : c.statut === 'LIVREE' ? `Reste ${francs(c.reste)}` : c.statut === 'TERMINEE' ? 'Payée' : c.reference);
+const argent = (c: CommandeEspace): string => (c.aRegler ? `À régler ${francs(c.aRegler)}` : c.statut === 'LIVREE' ? `Reste ${francs(c.reste)}` : c.statut === 'TERMINEE' ? 'Payée' : c.reference);
 
 export function LigneCommande({ commande: c, avant }: { commande: CommandeEspace; avant?: () => void }) {
   const { ouvrir } = useDonnees();

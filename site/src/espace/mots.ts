@@ -27,6 +27,9 @@ export function ditJour(j: string | null): string {
   return ecart === 0 ? 'aujourd’hui' : ecart === 1 ? 'demain' : ecart === -1 ? 'hier' : dateLongue(new Date(`${j}T12:00:00Z`), { weekday: 'long' });
 }
 
+/** Le premier jour possible pour un arrivage. */
+export const demain = (): string => jourDakar(new Date(Date.now() + 86_400_000));
+
 /** Un numéro facile à lire. À l'étranger, l'indicatif reste devant. */
 export const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
 export const quoi = (c: Pick<CommandeEspace, 'quantite' | 'nomType'>): string => (c.nomType ? `${c.quantite} × ${c.nomType}` : poulets(c.quantite));
