@@ -25,19 +25,27 @@
 | Session | 30 jours après la dernière visite | Babacar ne retape pas son mot de passe chaque matin |
 | Mot de passe | `.env` sert seulement à créer le compte. Ensuite : `npm run mot-de-passe`, qui ferme toutes les sessions | L'écran dans Réglages viendra plus tard |
 | Calcul du mot de passe | 32 Mo par vérification, 2 à la fois, 20 en attente, puis refus | Des essais en masse ne doivent pas faire tomber le serveur |
-| Arrivage à sa date | Il ne devient jamais disponible tout seul. L'offre passe dans « à vérifier » : Babacar touche « Ils sont arrivés » et confirme le nombre, ou change la date. D'ici là, elle ne compte ni dans le total ni dans une répartition, et le site la cache dès que la date est passée | On ne vend pas des poulets qui ne sont pas arrivés |
+| Arrivage à sa date | Il ne devient jamais disponible tout seul. L'offre passe dans « à vérifier » : Babacar touche « Ils sont arrivés » et compte, ou change la date. D'ici là, elle ne compte ni dans le total ni dans une répartition, et le site la cache dès que la date est passée | On ne vend pas des poulets qui ne sont pas arrivés |
 | Jauge | `stock_reference` monte avec le stock, par une règle de la base | La jauge ne déborde jamais, quelle que soit la requête |
 | Prix de vente | Refusé s'il est inférieur ou égal au prix de l'éleveur, par le serveur et par la base | Jamais de vente à perte par erreur |
 | « Annuler » un stock | Le serveur applique la variation inverse, pas l'ancien chiffre | Une vente faite entre-temps n'est pas effacée |
 | Photos | `sharp` les réécrit sur le serveur : 1600 px, sans position GPS. Dossier `volaille-link`. Sans `CLOUDINARY_URL`, tout marche sans photo | Réduire dans le navigateur ne suffit pas à protéger l'adresse des éleveurs |
 | Données reçues | Le serveur ne convertit rien et refuse un champ inconnu | Une valeur vide deviendrait un stock à zéro |
-| Avance d'une commande annulée | Elle reste due : « Avance à rendre » avec le montant, dans « Aujourd'hui » jusqu'à « C'est rendu ». La somme et la date restent dans l'historique | L'argent reçu ne disparaît jamais |
+| À régler avec le client | L'argent d'une commande annulée, ou payé en trop après une réduction, reste dans « Aujourd'hui » jusqu'à « C'est réglé », avec une note facultative et la date. Remplace « Avance à rendre » pour toutes les commandes | L'argent reçu ne disparaît jamais, et il peut être rendu ou gardé pour la prochaine commande |
+| Réserver sur un arrivage | Accepter garde la quantité tout de suite, même avant l'avance. « Réservée » : avance complète, ou moins de 50 poulets. Le stock baisse seulement à l'arrivée. Une réservation = un seul arrivage | L'avance se paie avant l'arrivée |
+| Limite d'un arrivage | Le total accepté ne dépasse jamais le nombre annoncé, et ce nombre ne descend pas sous ce qui est accepté, même avec « Annuler » | Ne pas promettre deux fois les mêmes poulets |
+| Il en manque à l'arrivée | Personne n'est servi tout seul : Babacar choisit pour chaque client. Rien n'est en vente avant son dernier choix. Il peut s'arrêter et reprendre | C'est lui qui connaît ses clients |
+| Avance pas reçue à l'arrivée | Les réservations payées sont confirmées. Pour les autres, Babacar note l'avance, attend sans garder les poulets, ou annule | Les poulets ne restent pas bloqués |
+| Aucun poulet arrivé | Babacar compte 0, puis donne une nouvelle date (les réservations restent, et il voit les clients à prévenir) ou règle chaque réservation | Un retard n'efface rien |
+| Avance barrée | Une « Réservée » dont l'avance n'est plus complète redevient « Avance attendue ». Ses poulets restent gardés | Babacar décide s'il attend |
+| Arrivage complet | Le site montre ce qu'il reste à réserver. À 0 : « Complet », sans bouton pour réserver, et le serveur refuse aussi. « Prévenez-moi » reste proposé | Le client sait tout de suite |
+| Jour d'une somme | Aujourd'hui par défaut. Un jour passé est possible, un jour futur est refusé | Babacar note parfois le lendemain |
 | Bénéfice | Une commande compte à partir de sa livraison, dans le mois de la livraison à Dakar. Le reste à encaisser est à part, tous les mois ensemble | Une vieille dette ne disparaît pas quand le mois change |
 | Commande ajoutée par Babacar | Par téléphone ou en personne. Même fonction que le site : `creerCommande` de `serveur/commandes.ts` | Exactement les mêmes règles |
 | Client | Reconnu par son numéro, sous une seule forme. La fiche garde son nom, chaque commande garde le nom donné | Pas de doublon, et personne ne renomme un client depuis le site |
 | Numéro d'un client | Mobile (7…) ou fixe (33…) sénégalais, ou étranger avec + ou 00. Sans indicatif, il est sénégalais. Règle : `normaliserNumeroClient`. La connexion de Babacar et les éleveurs gardent `normaliserNumero`, mobile sénégalais seulement | Hôtels avec un fixe, clients de l'étranger |
 | Modifier une commande | « Nouvelle » : nombre, type, vivant ou prêt à cuire, lieu, date, prix. Si le nombre ou le type change, l'avance et les parts sont refaites ; si le type change, son prix est reproposé | Le client change souvent d'avis avant d'accepter |
-| Rouvrir une commande | « Avance attendue » redevient « Nouvelle » seulement sans somme reçue. Une somme barrée ne compte pas comme reçue. Sinon : annuler et en créer une autre | Le prix promis ne change plus quand le client a payé |
+| Rouvrir une commande | « Avance attendue » ou « Réservée » redevient « Nouvelle » seulement sans somme reçue. Une somme barrée ne compte pas comme reçue. Sinon : annuler et en créer une autre | Le prix promis ne change plus quand le client a payé |
 | Parts des éleveurs | Elles changent jusqu'à la confirmation, puis plus rien ne change | Un éleveur peut vendre ses poulets pendant qu'on attend l'avance |
 | Avance reçue, mais poulets partis | La somme est notée quand même. La commande reste en « Avance attendue » et apparaît dans « Aujourd'hui » | L'argent est vraiment reçu |
 | Somme notée par erreur | Barrée avec la date et une raison, jamais effacée. Le reste à payer est recalculé, « Terminée » redevient « Livrée » s'il manque de l'argent. Le stock ne bouge pas | Garder la trace de chaque somme |
@@ -53,7 +61,7 @@
 | Commande envoyée | Enregistrée d'abord, puis WhatsApp. Un grand bouton « Ouvrir WhatsApp » reste toujours affiché, même après un rechargement | Beaucoup de téléphones bloquent l'ouverture automatique |
 | Envoi répété | Chaque envoi porte un code au hasard | Une coupure de réseau ne crée pas deux commandes |
 | Avis | Le site montre le genre (« Restaurant »), pas le nom | Le nom demande l'accord du client (étape 6) |
-| Effacer un client | `npm run effacer-client` : retire nom, numéro et lieu partout, garde quantités et montants. Refusé avec une commande en cours ou une avance à rendre | Le client peut le demander, les comptes restent justes |
+| Effacer un client | `npm run effacer-client` : retire nom, numéro et lieu partout, garde quantités et montants. Refusé avec une commande en cours ou de l'argent à régler | Le client peut le demander, les comptes restent justes |
 | Lien partagé | Titre, phrase et image `partage.jpg`, sans chiffre | Un stock écrit dans l'image serait vite faux |
 | Espace de Babacar | Aucun lien depuis le site. Son adresse est `/espace` | Les clients n'ont pas à le voir |
 

@@ -57,7 +57,7 @@ Le site compte quatre pages, pensées d’abord pour le téléphone. Le client n
 - Là où un prix est attendu, le site affiche « Prix sur WhatsApp ».
 - Chaque offre indique « Mis à jour aujourd’hui » ou la date, pour que le client ait confiance dans le stock.
 - Une offre épuisée reste visible avec « Bientôt de retour » et un bouton pour écrire à Babacar.
-- Un prochain arrivage affiche une quantité et une date, par exemple « 400 poulets prêts le 10 janvier ». Le client peut réserver.
+- Un prochain arrivage affiche une quantité et une date, par exemple « 400 poulets prêts le 10 janvier ». Le client peut réserver. Le nombre affiché est ce qu’il reste à réserver ; à zéro, le site affiche « Complet », sans bouton pour réserver.
 - « Grande quantité » demande combien, où et pour quand, sans choisir d’éleveur. Babacar peut réunir plusieurs éleveurs pour servir la commande.
 - Toutes les sortes de poulets peuvent être vendues : poulet de chair, poulet du pays, et les autres. Babacar ajoute lui-même un type quand il en a besoin.
 - La mention « Halal » est affichée sur le site, confirmée par Babacar.
@@ -138,9 +138,9 @@ Il installe son espace sur l’écran d’accueil comme une application et reço
 
 | Écran | Ce que Babacar y fait |
 | --- | --- |
-| Aujourd’hui | Voit les nouvelles demandes, les livraisons du jour, les stocks à vérifier et le bénéfice du mois |
+| Aujourd’hui | Voit les nouvelles demandes, les livraisons du jour, les stocks à vérifier, les arrivages et l’argent à régler avec un client, et le bénéfice du mois |
 | Éleveurs | Ajoute un éleveur : nom, téléphone, adresse exacte, zone affichée sur le site, notes privées |
-| Stocks | Ajoute ou modifie une offre ou un prochain arrivage : photo, type, quantité, prix de l’éleveur, prix de vente |
+| Stocks | Ajoute ou modifie une offre ou un prochain arrivage : photo, type, quantité, prix de l’éleveur, prix de vente. Compte les poulets arrivés et règle les réservations |
 | Commandes | Fixe le prix final, répartit une grosse commande entre plusieurs éleveurs, note l’avance et le reste à payer, confirme ou annule |
 | Clients | Retrouve les restaurants, hôtels et particuliers, avec leurs commandes passées |
 | Bénéfices | Voit la marge par commande, par éleveur et par mois |
@@ -201,10 +201,20 @@ Pour 1 ou 2 poulets, la marge est de 500 à 1 000 F et peut être plus petite qu
 | --- | --- | --- |
 | Nouvelle | Le client a rempli le formulaire | Aucun |
 | Avance attendue | Prix accepté, 50 poulets ou plus, avance pas encore reçue | Aucun |
+| Réservée | Sur un arrivage : prix accepté, et avance reçue si elle est demandée. Les poulets ne sont pas encore arrivés | Aucun, mais la quantité est gardée pour ce client |
 | Confirmée | Prix accepté, et avance reçue si elle est demandée | Quantité retirée |
 | Livrée | Le client a reçu ses poulets, il peut rester une somme à payer | Aucun |
 | Terminée | Tout est payé | Aucun |
 | Annulée | La commande est abandonnée | Quantité remise si elle avait été retirée |
+
+**Réservation sur un arrivage.** Dès que Babacar accepte, la quantité est gardée pour ce client, même avant l’avance. Le total accepté ne dépasse jamais la quantité annoncée. À l’arrivée, Babacar compte :
+
+- s’il y en a assez, les réservations payées sont confirmées d’un coup et le stock baisse à ce moment ;
+- s’il en manque, personne n’est servi tout seul : pour chaque client, il donne les poulets, réduit, complète chez un autre éleveur ou annule ;
+- si une avance n’est pas reçue, il la note, attend sans garder les poulets, ou annule ;
+- si rien n’est arrivé, il donne une nouvelle date et prévient les clients, ou règle chaque réservation.
+
+Rien n’est remis en vente avant sa dernière décision. L’argent d’une commande annulée, ou payé en trop après une réduction, reste « à régler avec le client » jusqu’à « C’est réglé ».
 
 Le stock ne descend jamais sous zéro. Une offre non mise à jour depuis 3 jours est signalée à Babacar.
 
@@ -319,6 +329,7 @@ Objectif : ouvrir avant la Korité, attendue vers le 10 mars 2027 selon la lune.
 - [ ] Le site reste utilisable avec une connexion mobile lente
 - [ ] Babacar reçoit une notification sur son téléphone à chaque nouvelle demande
 - [ ] Une commande de 49 poulets ne demande pas d’avance, une commande de 50 en demande une
+- [ ] Une réservation de 50 poulets est acceptée et son avance notée avant l’arrivée, puis confirmée quand Babacar compte les poulets
 - [ ] Une commande de 300 poulets répartie entre 3 éleveurs retire la bonne part à chacun
 - [ ] Le site affiche « Gratuite » pour Dakar et « Payante » pour les régions
 - [ ] Les transitions restent fluides sur un téléphone Android d’entrée de gamme

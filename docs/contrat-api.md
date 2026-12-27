@@ -21,6 +21,8 @@ Limites : 30 envois par heure et par adresse, 5 par heure et par numéro, comman
 
 Une commande publique ne retire rien du stock. Si la quantité dépasse le stock de l'offre, le serveur accepte quand même : Babacar peut réunir plusieurs éleveurs.
 
+Pour un arrivage, `stock` est ce qu'il reste à réserver. Une quantité plus grande est refusée : 409 avec `{ message, reste }`. `reste` vaut 0 quand l'arrivage est complet. Un arrivage compté mais pas encore réglé n'est pas montré.
+
 Le message WhatsApp est composé par le serveur avec `messageClient` de `partage/metier.ts`, puis renvoyé dans `CommandeCreee`.
 
 ## Espace de Babacar, avec sa session
@@ -30,28 +32,34 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/connexion` | `{ telephone, motDePasse }`, ouvre la session. 429 après 5 erreurs |
 | POST | `/api/deconnexion` | ferme la session |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
-| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, argent à rendre, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
+| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
 | GET, POST | `/api/espace/types` | types de poulet. Un nom déjà connu redonne le même type |
 | GET, POST | `/api/espace/offres` | liste complète, ajout |
-| PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, photo, et nouvelle date d'un arrivage |
+| PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, photo, et nouvelle date d'un arrivage. Après « aucun arrivé », la nouvelle date remet le nombre annoncé et garde les réservations |
 | POST | `/api/espace/offres/{id}/stock` | `{ "stock": 120 }` ou `{ "variation": -1 }` |
 | POST | `/api/espace/offres/{id}/verifier` | « Toujours bon ». Refusé pour un arrivage |
-| POST | `/api/espace/offres/{id}/arriver` | `{ "stock": 380 }`, « Ils sont arrivés » : la seule façon de rendre un arrivage disponible |
+| POST | `/api/espace/offres/{id}/arriver` | `{ "stock": 380 }`, « Ils sont arrivés », 0 compris. Renvoie `Arrivee` : combien de commandes sont confirmées, et combien attendent une décision |
+| POST | `/api/espace/offres/{id}/terminer` | aucun arrivé, plus aucune réservation et pas de nouvelle date |
+| GET | `/api/espace/offres/{id}/reservations` | `ReservationsArrivage` : réservations acceptées, et demandes pas encore acceptées |
 | GET | `/api/espace/photos` | `{ "disponibles": false }` tant que Cloudinary n'est pas réglé |
 | POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), renvoie `{ photoUrl }`. 503 sans Cloudinary |
 | GET | `/api/espace/commandes?statut=&client=` | `ListeCommandes` : les 200 plus récentes, et le nombre par statut |
 | POST | `/api/espace/commandes` | `AjoutCommande` : reçue par téléphone ou en personne |
-| GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, et les stocks où prendre |
+| GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, les stocks où prendre, et l'arrivage choisi |
 | PATCH | `/api/espace/commandes/{id}` | `ChangementCommande`. « Avance attendue » : seulement `parts` |
 | POST | `/api/espace/commandes/{id}/repartir` | refait et enregistre la répartition |
-| POST | `/api/espace/commandes/{id}/accepter` | vers AVANCE_ATTENDUE ou CONFIRMEE |
-| POST | `/api/espace/commandes/{id}/encaisser` | `{ montant, moyen }`. L'avance complète confirme et retire le stock |
+| POST | `/api/espace/commandes/{id}/accepter` | vers AVANCE_ATTENDUE ou CONFIRMEE. Sur un arrivage : AVANCE_ATTENDUE ou RESERVEE, et les poulets sont gardés |
+| POST | `/api/espace/commandes/{id}/encaisser` | `{ montant, moyen, jour }`. `jour` est facultatif, jamais dans le futur. L'avance complète confirme et retire le stock ; avant l'arrivée, elle donne RESERVEE |
 | POST | `/api/espace/commandes/{id}/confirmer` | avance complète, mais les poulets manquaient |
-| POST | `/api/espace/commandes/{id}/rouvrir` | AVANCE_ATTENDUE vers NOUVELLE, sans somme reçue |
+| POST | `/api/espace/commandes/{id}/rouvrir` | AVANCE_ATTENDUE ou RESERVEE vers NOUVELLE, sans somme reçue |
 | POST | `/api/espace/commandes/{id}/livrer`, `/annuler` | statuts. Livrer une commande déjà payée la termine |
-| POST | `/api/espace/commandes/{id}/rendre` | « C'est rendu » |
+| POST | `/api/espace/commandes/{id}/regler` | `{ note }`, facultative. « C'est réglé » |
+| POST | `/api/espace/commandes/{id}/reduire` | `{ quantite }`, plus petite. Une fois les poulets comptés, confirme aussi si l'avance est complète |
+| POST | `/api/espace/commandes/{id}/servir` | arrivage compté : donne ses poulets et confirme |
+| POST | `/api/espace/commandes/{id}/completer` | `{ parts }`, arrivage compté : le reste vient d'autres éleveurs |
+| POST | `/api/espace/commandes/{id}/attendre` | arrivage compté, avance pas reçue : ses poulets ne sont plus gardés |
 | POST | `/api/espace/commandes/{id}/sommes/{somme}/barrer` | `{ raison }` |
 | POST | `/api/espace/actions/{id}/annuler` | annuler la dernière action, dans les 30 secondes |
 | GET | `/api/espace/benefices?mois=AAAA-MM` | `Benefices` du mois de livraison, et le reste à encaisser de tous les mois |
@@ -68,4 +76,4 @@ Les `POST` sur une commande envoient aussi `version`, celle vue à l'écran : si
 
 Pour créer une commande, `/api/public/commandes` passe par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`.
 
-Pour changer un stock, le serveur passe toujours par `varier` de `serveur/stock.ts`.
+Pour changer un stock, le serveur passe toujours par `varier` de `serveur/stock.ts`. Les règles des arrivages sont dans `serveur/reservations.ts`.
