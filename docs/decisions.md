@@ -9,6 +9,7 @@
 | Style | CSS de la maquette, sans Tailwind | Reprendre le design validé sans le réécrire |
 | Animations | Web Animations API et CSS, comme la maquette | Aucune bibliothèque à charger |
 | Site et serveur | Une seule adresse : Node sert le site React construit | Connexion plus simple et plus sûre |
+| Port du serveur sur le PC | 8081, à la place de 8080 (27 décembre 2026). En ligne, la variable `PORT` décide | Le service Apache `PEMHTTPD-x64` occupe déjà 8080 sur le PC de Fallou, on n’y touche pas |
 | Base | PostgreSQL chez Neon, deux bases : développement et tests | Pas de Docker, 8 Go de RAM |
 | Nom de l'éleveur | Jamais public, seulement la zone | Sinon le client contourne Babacar |
 | Prix | Jamais publics, même absents de la réponse du serveur | Les cacher à l'écran ne suffit pas |

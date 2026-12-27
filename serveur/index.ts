@@ -12,7 +12,7 @@ try {
   const faites = await migrer(base);
   console.log(faites.length ? `Base mise à jour : ${faites.join(', ')}` : 'Base déjà à jour');
   const app = await creerApp(base, { journal: true, derriereProxy: enLigne });
-  const port = Number(process.env.PORT ?? 8080);
+  const port = Number(process.env.PORT ?? 8081);
   await app.listen({ port, host: enLigne ? '0.0.0.0' : '127.0.0.1' });
   console.log(`Serveur prêt sur http://localhost:${port}`);
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { void app.close().then(() => base.end()).then(() => process.exit(0)); });

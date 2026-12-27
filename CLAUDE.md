@@ -38,7 +38,7 @@ Si tu n'as pas pu vérifier, écris-le clairement. Ne supprime pas et n'affaibli
 
 ## Commandes
 ```powershell
-npm run dev         # serveur, http://localhost:8080
+npm run dev         # serveur, http://localhost:8081
 npm run site        # site, http://localhost:5173 (dans une deuxième fenêtre)
 npm run verifier    # types, tests rapides et construction du site
 npm run test:base   # tests avec la base de TEST, qui est vidée
