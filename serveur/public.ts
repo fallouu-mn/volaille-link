@@ -5,7 +5,7 @@ import type { Accueil, CommandeCreee, GenreClient, Moyen, NouvelleAttente, Nouve
 import { MOYENS, nomGenre } from '../partage/textes.ts';
 import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
-import { compterEnvoi, oublierEnvois } from './limite.ts';
+import { compterEnvoi, oublierEnvois, verifierEnvois } from './limite.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 
 // Lecture par la vue « offre_publique » uniquement : elle ne contient ni prix ni éleveur.
@@ -88,9 +88,11 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
         if (!offre) throw new Refus(404, 'Cette offre n’existe plus.');
         typeId = offre.type;
       }
-      await compterEnvoi(c, req.ip, numero);
+      await verifierEnvois(c, req.ip, numero);
       const { id } = await creerCommande(c, { ...s, offreId, typeId }, 'SITE', null, cle);
-      return (await reponse(c, 'id', id))!;
+      const r = (await reponse(c, 'id', id))!;
+      await compterEnvoi(c, req.ip, numero);
+      return r;
     }));
   });
 
@@ -101,10 +103,11 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
       const offre = (await c.query<{ stock: number }>('SELECT stock FROM offre_publique WHERE id = $1', [req.params.id])).rows[0];
       if (!offre) throw new Refus(404, 'Cette offre n’existe plus.');
       if (offre.stock) throw new Refus(409, 'Ces poulets sont de retour : vous pouvez les commander.');
-      await compterEnvoi(c, req.ip, numero);
+      await verifierEnvois(c, req.ip, numero);
       // Une seule demande en attente par numéro et par offre.
       await c.query(`INSERT INTO attente_retour (offre_id, nom, telephone, langue) VALUES ($1, $2, $3, $4)
         ON CONFLICT (offre_id, telephone) WHERE prevenu_le IS NULL DO UPDATE SET nom = excluded.nom, langue = excluded.langue`, [req.params.id, nom.trim(), numero, l]);
+      await compterEnvoi(c, req.ip, numero);
     });
     return rep.code(201).send({ enregistree: true });
   });
