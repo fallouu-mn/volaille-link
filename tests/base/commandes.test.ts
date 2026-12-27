@@ -11,7 +11,8 @@ after(fermer);
 describe('commandes', { concurrency: 5 }, () => {
 test('toutes les routes des commandes sont fermées sans session', async () => {
   for (const [method, url] of [['GET', 'commandes'], ['POST', 'commandes'], ['GET', 'commandes/1'], ['PATCH', 'commandes/1'], ['POST', 'commandes/1/repartir'], ['POST', 'commandes/1/accepter'], ['POST', 'commandes/1/confirmer'],
-    ['POST', 'commandes/1/rouvrir'], ['POST', 'commandes/1/encaisser'], ['POST', 'commandes/1/sommes/1/barrer'], ['POST', 'commandes/1/livrer'], ['POST', 'commandes/1/annuler'], ['POST', 'commandes/1/rendre'],
+    ['POST', 'commandes/1/rouvrir'], ['POST', 'commandes/1/encaisser'], ['POST', 'commandes/1/sommes/1/barrer'], ['POST', 'commandes/1/livrer'], ['POST', 'commandes/1/annuler'], ['POST', 'commandes/1/regler'],
+    ['POST', 'commandes/1/servir'], ['POST', 'commandes/1/reduire'], ['POST', 'commandes/1/completer'], ['POST', 'commandes/1/attendre'], ['POST', 'offres/1/arriver'], ['POST', 'offres/1/terminer'], ['GET', 'offres/1/reservations'],
     ['GET', 'aujourdhui'], ['GET', 'benefices'], ['GET', 'clients'], ['GET', 'recherche?q=a']] as const)
     for (const debut of ['/api/espace/', '/%61pi/%65space/']) assert.equal((await app.inject({ method, url: debut + url, headers: { origin: 'http://localhost:5173' } })).statusCode, 401, `${method} ${debut}${url}`);
 });

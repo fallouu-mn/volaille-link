@@ -39,7 +39,7 @@ export function verifierPassage(commande: Pick<CommandeEspace, 'statut'>, vers: 
 export async function passer(c: pg.PoolClient, commande: Pick<CommandeEspace, 'id' | 'statut'>, vers: Statut): Promise<void> {
   verifierPassage(commande, vers);
   // Un arrivage ne garde plus rien pour une commande confirmée, annulée ou rouverte.
-  await c.query(`UPDATE commande SET statut = $2, reservee_sur_id = CASE WHEN $2 IN ('AVANCE_ATTENDUE','RESERVEE') THEN reservee_sur_id END WHERE id = $1`, [commande.id, vers]);
+  await c.query(`UPDATE commande SET statut = $2::text, reservee_sur_id = CASE WHEN $2::text IN ('AVANCE_ATTENDUE','RESERVEE') THEN reservee_sur_id END WHERE id = $1`, [commande.id, vers]);
 }
 
 /** D'où viennent les poulets. Un arrivage pas encore confirmé n'est jamais proposé ; les exemples restent entre eux. */
