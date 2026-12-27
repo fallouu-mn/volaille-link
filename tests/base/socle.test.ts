@@ -26,6 +26,42 @@ test('aucune réponse publique ne contient un prix ou un éleveur', async () => 
   }
 });
 
+/** Les seuls champs que le site peut recevoir. Un champ de plus fait échouer le test, même avec un nom inoffensif. */
+const PERMIS = {
+  offre: ['disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
+  accueil: ['avis', 'disponibles', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoUrl', 'seuilAvance', 'vocalUrl', 'whatsapp'],
+  fete: ['texteFr', 'texteWo', 'titreFr', 'titreWo'], avis: ['genre', 'id', 'texte'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
+};
+const champs = (x: object): string[] => Object.keys(x).sort();
+
+test('chaque réponse publique ne contient que les champs permis, envois compris', async () => {
+  const secret = /SECRET|771112233|98765|marge/i;
+  await transaction(base, async (c) => {
+    await c.query(`INSERT INTO client (nom, telephone, genre) VALUES ('CLIENT-SECRET', '+221771112233', 'HOTEL')`);
+    await c.query(`INSERT INTO commande (reference, client_id, quantite, lieu, region) VALUES ('ESSAI', (SELECT id FROM client WHERE nom = 'CLIENT-SECRET'), 5, 'LIEU-SECRET', 'DAKAR')`);
+    await c.query(`INSERT INTO avis (commande_id, texte, accord, publie) SELECT id, 'Très bons poulets.', true, true FROM commande WHERE reference = 'ESSAI'`);
+    await c.query(`UPDATE reglage SET fete_titre_fr = 'Fête', fete_debut = current_date - 1, fete_fin = current_date + 1`);
+    await c.query(`INSERT INTO offre (type_id, eleveur_id, stock, stock_reference, prix_eleveur, prix_vente) VALUES (2, 1, 0, 50, 987651, 987652)`);
+  });
+  const lire = async (url: string) => { const r = await app.inject(url); assert.equal(r.statusCode, 200, url); assert.doesNotMatch(r.body, secret, url); return r.json(); };
+  const envoyer = async (url: string, payload: object) => { const r = await app.inject({ method: 'POST', url, payload, headers: { origin: 'http://localhost:5173' } }); assert.equal(r.statusCode, 201, r.body); assert.doesNotMatch(r.body, secret, url); return r.json(); };
+
+  const accueil = await lire('/api/public/accueil');
+  assert.deepEqual([champs(accueil), champs(accueil.fete), accueil.avis.map(champs)], [PERMIS.accueil, PERMIS.fete, [PERMIS.avis]]);
+  const offres = await lire('/api/public/offres');
+  assert.equal(offres.length, 2);
+  for (const o of [...offres, await lire('/api/public/offres/1')]) assert.deepEqual(champs(o), PERMIS.offre);
+  const epuisee = offres.find((o: { stock: number }) => !o.stock).id;
+  const client = { nom: 'Awa', telephone: '77 000 00 01', langue: 'fr', site: '' };
+  assert.deepEqual(champs(await envoyer('/api/public/commandes', { ...client, offreId: 1, quantite: 3, pretACuire: true, genre: 'PARTICULIER', lieu: 'Yoff', dateSouhaitee: null, cle: '00000000-0000-4000-8000-000000000001' })), PERMIS.commande);
+  assert.deepEqual(champs(await envoyer(`/api/public/offres/${epuisee}/attentes`, client)), PERMIS.attente);
+
+  await transaction(base, async (c) => {
+    await c.query('DELETE FROM avis'); await c.query('DELETE FROM commande_part'); await c.query('DELETE FROM commande'); await c.query('DELETE FROM attente_retour'); await c.query('DELETE FROM client');
+    await c.query('DELETE FROM offre WHERE id <> 1'); await c.query(`ALTER SEQUENCE commande_reference RESTART`); await c.query('ALTER TABLE client ALTER id RESTART'); await c.query('ALTER TABLE commande ALTER id RESTART');
+  });
+});
+
 test('une offre inconnue ou incorrecte ne montre rien de technique', async () => {
   assert.equal((await app.inject('/api/public/offres/999')).statusCode, 404);
   const r = await app.inject('/api/public/offres/abc');

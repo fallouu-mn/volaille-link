@@ -4,7 +4,7 @@ import type { ChangementCommande, CommandeChangee, CommandeEspace, DetailCommand
 import { appeler } from './api.ts';
 import { Corriger, Etiquette } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
-import { ditJour, entier, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoi, sansCoupure } from './mots.ts';
+import { ditJour, enDate, entier, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoi, sansCoupure } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
 const ATTENTE = 900;
@@ -109,7 +109,8 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   return (
     <Tiroir titre={c.nom} fermer={fermer}>
       <p className="tete-c"><Etiquette statut={c.statut} /> {c.reference}</p>
-      <p>{quoi(c)}, <b>{c.pretACuire ? 'prêt à cuire' : 'vivant'}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br /><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, {nomGenre(c.genre).toLowerCase()}</p>
+      <p>{quoi(c)}, <b>{c.pretACuire ? 'prêt à cuire' : 'vivant'}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br />{c.telephone && <><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, </>}{nomGenre(c.genre).toLowerCase()}</p>
+      {c.arrivageLe && (nouvelle || attend) && <p className="avertit">Réservé sur l’arrivage du {enDate(c.arrivageLe)}. Rien n’est pris dans le stock d’aujourd’hui : attendez l’arrivée, ou choisissez d’autres éleveurs.</p>}
       <p className="note">{ORIGINES[c.origine]} le {leJour(c.creeLe)}{c.nom !== c.nomClient && <><br />Numéro déjà connu sous le nom : {c.nomClient}</>}{c.exemple && <><br />Exemple : ce n’est pas une vraie commande.</>}</p>
       {nouvelle && <div className="sec"><button type="button" onClick={() => setCorriger(true)}>Modifier</button></div>}
 
@@ -213,8 +214,8 @@ function Parts({ offres, parts, quantite, typeId, nomType, changer, repartir, oc
 function Envoyer({ commande: c, message, avant }: { commande: CommandeEspace; message: string; avant: () => void }) {
   return (
     <>
-      {estFixe(c.telephone) && <p className="avertit">C’est un numéro fixe : WhatsApp n’y est sûrement pas. Appelez plutôt le client.</p>}
-      <a className="btn" href={lienWhatsApp(c.telephone, message)} target="_blank" rel="noopener noreferrer" onClick={avant}>Envoyer sur WhatsApp</a>
+      {c.telephone && estFixe(c.telephone) && <p className="avertit">C’est un numéro fixe : WhatsApp n’y est sûrement pas. Appelez plutôt le client.</p>}
+      <a className="btn" href={lienWhatsApp(c.telephone ?? '', message)} target="_blank" rel="noopener noreferrer" onClick={avant}>Envoyer sur WhatsApp</a>
     </>
   );
 }

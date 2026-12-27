@@ -29,7 +29,7 @@ export function Recherche() {
   const choisir = (suite: () => void) => { setOuvert(false); setTexte(''); champ.current?.blur(); suite(); };
   const lignes = r && [
     ...r.commandes.map((c) => ({ cle: `c${c.id}`, nom: c.nom, quoi: `${c.reference}, ${NOMS_STATUT[c.statut]}`, suite: () => ouvrir(c.id) })),
-    ...r.clients.map((c) => ({ cle: `p${c.id}`, nom: c.nom, quoi: `Client, ${numero(c.telephone)}`, suite: () => void aller('/espace/clients', { state: { ouvrir: c.id } }) })),
+    ...r.clients.map((c) => ({ cle: `p${c.id}`, nom: c.nom, quoi: c.telephone ? `Client, ${numero(c.telephone)}` : 'Client', suite: () => void aller('/espace/clients', { state: { ouvrir: c.id } }) })),
     ...r.eleveurs.map((e) => ({ cle: `e${e.id}`, nom: e.nom, quoi: `Éleveur, ${e.zone}`, suite: () => void aller('/espace/eleveurs', { state: { ouvrir: e.id } }) })),
   ];
   return (

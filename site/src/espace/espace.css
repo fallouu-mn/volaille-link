@@ -61,6 +61,7 @@
 .stock + .stock { border-top: 1px solid #e4eee6; }
 .stock > div { min-width: 0; }
 .stock .alerte { color: #a03d00; font-weight: 700; }
+.stock .demandes { color: var(--vert); font-weight: 700; }
 .jauge { display: block; height: 8px; border-radius: 8px; background: var(--brume); margin: 8px 0 0; overflow: hidden; }
 .jauge i { display: block; height: 100%; border-radius: 8px; background: var(--vert); transform-origin: left; }
 .jauge.bas-stock i { background: var(--orange); }

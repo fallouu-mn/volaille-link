@@ -75,6 +75,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: 'modif
       <div>
         <b>{o.nomType}</b>
         <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
+        {o.disponibleLe && <small className={o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'} sur {o.stock}{o.demandes > o.stock && ` : il en manque ${o.demandes - o.stock}`}</small>}
         {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}
         {!o.exemple && (!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
         {etat === 'A_VERIFIER' && joursSansVerifier >= 3 && <small className="alerte">Pas vérifié depuis {joursSansVerifier} jours</small>}
@@ -213,7 +214,7 @@ function Arrivee({ offre: o, fermer, changerDate }: { offre: OffreEspace; fermer
   };
   return (
     <Tiroir titre="Ils sont arrivés" fermer={fermer}>
-      <p className="note">{o.nomType}, {o.nomEleveur} : {o.stock} poulets étaient prévus.</p>
+      <p className="note">{o.nomType}, {o.nomEleveur} : {o.stock} poulets étaient prévus{o.demandes > 0 && `, ${o.demandes} ${o.demandes > 1 ? 'sont déjà demandés' : 'est déjà demandé'}`}.</p>
       <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
         <label>Combien sont arrivés ?<input id="nombre-arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
         <p className="err" role="alert">{erreur}</p>

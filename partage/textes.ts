@@ -1,457 +1,178 @@
-/** Tous les textes du site public : [français, wolof]. Le wolof est à relire par Fallou et Babacar. */
+import type { Langue } from './metier.ts';
+import type { GenreClient, Moyen } from './modeles.ts';
+
+/** Tous les textes du site public : [français, wolof]. Un {mot} est rempli par `remplir`. Le wolof est à relire par Fallou et Babacar. */
 export const TEXTES = {
-  "n_poulets": [
-    "Les poulets",
-    "Ginaar yi"
-  ],
-  "n_babacar": [
-    "L’expert",
-    "Kàngam bi"
-  ],
-  "n_accueil": [
-    "Accueil",
-    "Kër gi"
-  ],
-  "titre": [
-    "Les poulets de nos éleveurs, livrés chez vous.",
-    "Ginaaru sunuy baykat, ba ci sa kër."
-  ],
-  "voir": [
-    "Voir les poulets",
-    "Xool ginaar yi"
-  ],
-  "dispo_jour": [
-    "poulets disponibles aujourd’hui",
-    "ginaar a am tey"
-  ],
-  "encore": [
-    "Commander à nouveau",
-    "Komaandaat"
-  ],
-  "effacer": [
-    "Effacer",
-    "Far"
-  ],
-  "encore_t": [
-    "Votre dernière commande : ",
-    "Sa komaand bu mujj: "
-  ],
-  "lien_h": [
-    "Entre l’éleveur et vous, il y a Babacar.",
-    "Ci diggante baykat bi ak yow, Babacar a fi nekk."
-  ],
-  "e1_h": [
-    "L’éleveur",
-    "Baykat bi"
-  ],
-  "e1_p": [
-    "Il élève ses poulets à Keur Massar, Rufisque ou Thiès.",
-    "Mungi yar ay ginaaram ci Këru Masaar, Tëngéej wala Cees."
-  ],
-  "e2_h": [
-    "Babacar",
-    "Babacar"
-  ],
-  "e2_p": [
-    "Il connaît les éleveurs, vous donne le prix et vous livre.",
-    "Xam na baykat yi, dina la wax njëg li, yóbbul la."
-  ],
-  "e3_h": [
-    "Vous",
-    "Yow"
-  ],
-  "e3_p": [
-    "Vous commandez sur WhatsApp, sans créer de compte.",
-    "Dangay komaande ci WhatsApp, soxlawul nga ubbi kont."
-  ],
-  "ecouter": [
-    "Écouter en wolof",
-    "Déglul ci wolof"
-  ],
-  "voix_note": [
-    "Babacar vous explique comment commander.",
-    "Babacar dina la wax naka ngay komaandee."
-  ],
-  "offres_h": [
-    "Disponibles maintenant",
-    "Yi fi nekk léegi"
-  ],
-  "prix": [
-    "Prix sur WhatsApp",
-    "Njëg li ci WhatsApp"
-  ],
-  "maj": [
-    "Mis à jour aujourd’hui",
-    "Yeesal nañu ko tey"
-  ],
-  "epuise": [
-    "Bientôt de retour",
-    "Dina ñëwaat balaa yàgg"
-  ],
-  "reste": [
-    "Derniers poulets",
-    "Yi mujj"
-  ],
-  "illu": [
-    "Photos d’illustration",
-    "Nataal yu ñu defar"
-  ],
-  "duo_h": [
-    "Vivant ou prêt à cuire, c’est vous qui choisissez.",
-    "Buy dund wala pare ngir togg, yaa tànn."
-  ],
-  "duo_p": [
-    "Vous indiquez votre choix en commandant.",
-    "Dangay wax li nga bëgg booy komaande."
-  ],
-  "ex_h": [
-    "Rencontrez l’expert du marché.",
-    "Xamal ki gën a xam marse bi."
-  ],
-  "ex_p": [
-    "Babacar connaît les éleveurs un par un. Il vous dit quel poulet choisir, réunit la bonne quantité et vous livre lui-même.",
-    "Babacar xam na baykat yi kenn-kenn. Dina la wax ban ginaar ngay tànn, dajale limu nga soxla, yóbbul la ko moom ci boppam."
-  ],
-  "ex_q": [
-    "Posez-lui votre question",
-    "Laaj ko sa laaj"
-  ],
-  "ex_qs": [
-    [
-      "Quel poulet choisir pour un mariage ?",
-      "Combien de poulets pour mes invités ?",
-      "Pouvez-vous passer me voir à mon restaurant ?"
-    ],
-    [
-      "Ban ginaar laay tànn ngir céet?",
-      "Ñaata ginaar laay jël ngir samay gan?",
-      "Ndax mën nga ñëw gis ma ci sama restoraa?"
-    ]
-  ],
-  "av_h": [
-    "Ce que disent les clients",
-    "Li kiliyaan yi wax"
-  ],
-  "av_p": [
-    "Uniquement de vrais avis, publiés avec l’accord du client.",
-    "Avis yu dëgg rekk, te kiliyaan bi nangu na ko."
-  ],
-  "av_r": [
-    "Les premiers avis s’afficheront ici après les premières livraisons.",
-    "Avis yu njëkk yi dinañu feeñ fii su livraison yi tàmbalee."
-  ],
-  "h_la": [
-    "Babacar est disponible. Il répond de {a} h à {b} h.",
-    "Babacar mungi fi. Dafay tontu {a}h ba {b}h."
-  ],
-  "h_non": [
-    "Babacar répond de {a} h à {b} h. Écrivez maintenant, il vous répondra à l’ouverture.",
-    "Babacar dafay tontu {a}h ba {b}h. Bindal léegi, dina la tontu su ubbee."
-  ],
-  "prev": [
-    "Prévenez-moi",
-    "Yégal ma"
-  ],
-  "prev_h": [
-    "Prévenez-moi",
-    "Yégal ma"
-  ],
-  "prev_p": [
-    "Babacar vous écrit dès que ce poulet est de retour :",
-    "Babacar dina la bind su ginaar yi dellusee:"
-  ],
-  "prev_m": [
-    "Prévenez-moi quand il est de retour",
-    "Yégal ma su dellusee"
-  ],
-  "vivant": [
-    "Vivant",
-    "Buy dund"
-  ],
-  "vivant_p": [
-    "Livré en caisse aérée.",
-    "Ñu yóbbu ko ci kees bu am ngelaw."
-  ],
-  "pret": [
-    "Prêt à cuire",
-    "Pare ngir togg"
-  ],
-  "pret_p": [
-    "Préparé par Babacar en moins de 24 h. Halal.",
-    "Babacar moo koy defar ci lu gën a néew 24 waxtu. Halaal."
-  ],
-  "livre_h": [
-    "Babacar livre partout au Sénégal.",
-    "Babacar dina yóbbu ci Senegaal gépp."
-  ],
-  "gratuite": [
-    "Gratuite",
-    "Amul fay"
-  ],
-  "payante": [
-    "Payante",
-    "Dañuy fay"
-  ],
-  "dk_p": [
-    "Pikine, Guédiawaye, Rufisque et Keur Massar compris.",
-    "Pikin, Géejawaay, Tëngéej ak Këru Masaar ci lañu bokk."
-  ],
-  "regions": [
-    "Les autres régions",
-    "Yeneen diiwaan yi"
-  ],
-  "reg_p": [
-    "Babacar vous donne le montant sur WhatsApp.",
-    "Babacar dina la wax ñaata la ci WhatsApp."
-  ],
-  "paiement": [
-    "Paiement",
-    "Fay"
-  ],
-  "pay_p": [
-    "Après la livraison : espèces, Wave, Orange Money, Mixx by Yas, carte ou chèque. À partir de 50 poulets, la moitié se paie d’avance.",
-    "Su la ko yóbboo nga fay: xaalis ci loxo, Wave, Orange Money, Mixx by Yas, kàrt wala seek. Su weesoo 50 ginaar, dangay jiital genn-wàll gi."
-  ],
-  "fete_h": [
-    "La Korité approche",
-    "Kori gi mungi jege"
-  ],
-  "fete_p": [
-    "Vers le 10 mars, selon la lune. Réservez vos poulets avant tout le monde.",
-    "Ci 10 màrs, su weer wi feenee. Jëlal say ginaar balaa ñépp."
-  ],
-  "reserver": [
-    "Réserver",
-    "Reserwe"
-  ],
-  "gros_h": [
-    "300 poulets pour vendredi ?",
-    "300 ginaar ngir àjjuma?"
-  ],
-  "gros_p": [
-    "Restaurant, hôtel, mariage ou baptême : Babacar réunit plusieurs éleveurs pour servir votre commande.",
-    "Restoraa, otel, céet wala ngénte: Babacar dina boole ay baykat yu bari ngir sa komaand."
-  ],
-  "gros_b": [
-    "Demander une grande quantité",
-    "Laaj lu bari"
-  ],
-  "n_poulets_h": [
-    "Les poulets disponibles",
-    "Ginaar yi fi nekk"
-  ],
-  "tous": [
-    "Tous",
-    "Yépp"
-  ],
-  "zones": [
-    "Toutes les zones",
-    "Barab yépp"
-  ],
-  "qtes": [
-    "Toute quantité",
-    "Bépp limu"
-  ],
-  "aumoins": [
-    "Au moins ",
-    "Lu tollook "
-  ],
-  "vide": [
-    "Aucune offre ne correspond. Babacar peut chercher pour vous.",
-    "Gisuñu dara. Babacar mën na la ko seetal."
-  ],
-  "arr_h": [
-    "Prochains arrivages",
-    "Yiy ñëw"
-  ],
-  "retour": [
-    "Retour",
-    "Dellu"
-  ],
-  "poids": [
-    "Poids moyen",
-    "Diisaay"
-  ],
-  "zone": [
-    "Zone de l’éleveur",
-    "Barabu baykat bi"
-  ],
-  "eleveur": [
-    "Éleveur partenaire",
-    "Baykat bi ànd ak nun"
-  ],
-  "majt": [
-    "Stock",
-    "Li am"
-  ],
-  "livr": [
-    "Livraison à Dakar",
-    "Yóbbu ci Dakar"
-  ],
-  "combien": [
-    "Combien de poulets ?",
-    "Ñaata ginaar?"
-  ],
-  "comment": [
-    "Comment les voulez-vous ?",
-    "Naka nga leen bëggee?"
-  ],
-  "avance": [
-    "À partir de 50 poulets, vous versez la moitié du prix avant la livraison.",
-    "Su weesoo 50 ginaar, dangay jiital genn-wàllu njëg li balaa ñu koy yóbbu."
-  ],
-  "commander": [
-    "Commander",
-    "Komaande"
-  ],
-  "sanscompte": [
-    "Sans compte. Babacar répond avec le prix.",
-    "Soxlawul kont. Babacar dina la tontu ak njëg li."
-  ],
-  "poulets": [
-    "poulets",
-    "ginaar"
-  ],
-  "poulet": [
-    "poulet",
-    "ginaar"
-  ],
-  "f_cmd": [
-    "Votre commande",
-    "Sa komaand"
-  ],
-  "f_gros": [
-    "Grande quantité",
-    "Lu bari"
-  ],
-  "f_ok": [
-    "C’est prêt",
-    "Pare na"
-  ],
-  "nom": [
-    "Votre nom",
-    "Sa tur"
-  ],
-  "tel": [
-    "Votre téléphone",
-    "Sa telefon"
-  ],
-  "qui": [
-    "Vous êtes",
-    "Yow la"
-  ],
-  "lieu": [
-    "Lieu de livraison",
-    "Fan lañu koy yóbbu?"
-  ],
-  "date": [
-    "Pour quand ?",
-    "Kañ?"
-  ],
-  "quis": [
-    [
-      "Particulier",
-      "Restaurant",
-      "Hôtel",
-      "Traiteur"
-    ],
-    [
-      "Nit",
-      "Restoraa",
-      "Otel",
-      "Tëggkatu ñam"
-    ]
-  ],
-  "cmd_wa": [
-    "Commander sur WhatsApp",
-    "Komaande ci WhatsApp"
-  ],
-  "err": [
-    "Il manque votre nom, votre téléphone ou le lieu de livraison.",
-    "Bindal sa tur, sa telefon ak barab bi."
-  ],
-  "fr_dk": [
-    "Livraison gratuite à Dakar.",
-    "Yóbbu bi amul fay ci Dakar."
-  ],
-  "fr_reg": [
-    "Livraison payante hors de Dakar. Babacar vous donne le montant.",
-    "Yóbbu bi dañu koy fay ci biti Dakar. Babacar dina la wax ñaata la."
-  ],
-  "vous": [
-    "Vous",
-    "Yow"
-  ],
-  "ok_p": [
-    "Votre message est écrit. Il ne reste qu’à l’envoyer.",
-    "Sa bataaxal bindu na. Yónneel ko rekk."
-  ],
-  "ouvrir": [
-    "Ouvrir WhatsApp",
-    "Ubbi WhatsApp"
-  ],
-  "ecrire": [
-    "Écrire à Babacar",
-    "Bindal Babacar"
-  ],
-  "ap_h": [
-    "Babacar, l’expert du marché.",
-    "Babacar xam na marse bi."
-  ],
-  "ap_p": [
-    "Il travaille avec des éleveurs partout au Sénégal. Il vérifie le stock, vous donne le prix et s’occupe de la livraison. Vous n’avez qu’une seule personne à qui parler.",
-    "Mungi liggéey ak ay baykat ci Senegaal gépp. Mooy xool li am, wax la njëg li, yóbbul la. Kenn rekk ngay waxal."
-  ],
-  "qr_h": [
-    "Questions fréquentes",
-    "Laaj yi gën a bari"
-  ],
-  "qr": [
-    [
-      [
-        "Pourquoi les prix ne sont-ils pas affichés ?",
-        "Le prix dépend du type de poulet, de la quantité et du lieu de livraison. Babacar vous le donne sur WhatsApp."
-      ],
-      [
-        "Peut-on commander un seul poulet ?",
-        "Oui. Il n’y a pas de minimum."
-      ],
-      [
-        "Quand est-ce que je paie ?",
-        "Après la livraison. À partir de 50 poulets, vous versez la moitié avant, puis le reste après."
-      ],
-      [
-        "Les poulets sont-ils halal ?",
-        "Oui, Babacar le confirme."
-      ]
-    ],
-    [
-      [
-        "Lu tax njëg li feeñul?",
-        "Njëg li mungi aju ci xeetu ginaar bi, limu bi ak barab bi. Babacar dina la ko wax ci WhatsApp."
-      ],
-      [
-        "Mën naa jënd benn ginaar?",
-        "Waaw. Benn doy na."
-      ],
-      [
-        "Kañ laay fay?",
-        "Su la ko yóbboo. Su weesoo 50 ginaar, dangay jiital genn-wàll gi, fay li ci des su ñëwee."
-      ],
-      [
-        "Ndax halaal la?",
-        "Waaw, Babacar dëggal na ko."
-      ]
-    ]
-  ],
-  "fin_h": [
-    "Dites-lui ce qu’il vous faut.",
-    "Wax ko li nga soxla."
-  ],
-  "fin_p": [
-    "Maquette. Les offres et les stocks sont des exemples, les textes en wolof sont à relire.",
-    "Misaal la. Offre yi ak stock yi dëgguñu, te mbind mi ci wolof dañu koy xoolaat."
-  ]
+  n_poulets: ["Les poulets", "Ginaar yi"],
+  n_babacar: ["L’expert", "Kàngam bi"],
+  n_accueil: ["Accueil", "Kër gi"],
+  titre: ["Les poulets de nos éleveurs, livrés chez vous.", "Ginaaru sunuy baykat, ba ci sa kër."],
+  voir: ["Voir les poulets", "Xool ginaar yi"],
+  dispo_jour: ["poulets disponibles aujourd’hui", "ginaar a am tey"],
+  encore: ["Commander à nouveau", "Komaandaat"],
+  effacer: ["Effacer", "Far"],
+  encore_t: ["Votre dernière commande : ", "Sa komaand bu mujj: "],
+  lien_h: ["Entre l’éleveur et vous, il y a Babacar.", "Ci diggante baykat bi ak yow, Babacar a fi nekk."],
+  e1_h: ["L’éleveur", "Baykat bi"],
+  e2_h: ["Babacar", "Babacar"],
+  e2_p: ["Il connaît les éleveurs, vous donne le prix et vous livre.", "Xam na baykat yi, dina la wax njëg li, yóbbul la."],
+  e3_h: ["Vous", "Yow"],
+  e3_p: ["Vous commandez sur WhatsApp, sans créer de compte.", "Dangay komaande ci WhatsApp, soxlawul nga ubbi kont."],
+  ecouter: ["Écouter en wolof", "Déglul ci wolof"],
+  voix_note: ["Babacar vous explique comment commander.", "Babacar dina la wax naka ngay komaandee."],
+  offres_h: ["Disponibles maintenant", "Yi fi nekk léegi"],
+  prix: ["Prix sur WhatsApp", "Njëg li ci WhatsApp"],
+  reste: ["Derniers poulets", "Yi mujj"],
+  illu: ["Photos d’illustration", "Nataal yu ñu defar"],
+  duo_h: ["Vivant ou prêt à cuire, c’est vous qui choisissez.", "Buy dund wala pare ngir togg, yaa tànn."],
+  duo_p: ["Vous indiquez votre choix en commandant.", "Dangay wax li nga bëgg booy komaande."],
+  ex_h: ["Rencontrez l’expert du marché.", "Xamal ki gën a xam marse bi."],
+  ex_p: ["Babacar travaille directement avec les éleveurs. Il répond à vos questions, vous donne le prix et s’occupe de la livraison.", "Babacar ak baykat yi ñooy liggéey. Dina tontu say laaj, wax la njëg li, yóbbul la."],
+  ex_q: ["Posez-lui votre question", "Laaj ko sa laaj"],
+  ex_qs: [
+    ["Quel poulet choisir pour un mariage ?", "Combien de poulets pour mes invités ?", "Pouvez-vous passer me voir à mon restaurant ?"],
+    ["Ban ginaar laay tànn ngir céet?", "Ñaata ginaar laay jël ngir samay gan?", "Ndax mën nga ñëw gis ma ci sama restoraa?"],
+  ],
+  av_h: ["Ce que disent les clients", "Li kiliyaan yi wax"],
+  av_p: ["Uniquement de vrais avis, publiés avec l’accord du client.", "Avis yu dëgg rekk, te kiliyaan bi nangu na ko."],
+  h_la: ["Babacar est disponible. Il répond de {a} h à {b} h.", "Babacar mungi fi. Dafay tontu {a}h ba {b}h."],
+  h_non: ["Babacar répond de {a} h à {b} h. Vous pouvez déjà lui écrire.", "Babacar dafay tontu {a}h ba {b}h. Mën nga ko bind ba noppi."],
+  prev: ["Prévenez-moi", "Yégal ma"],
+  prev_h: ["Prévenez-moi", "Yégal ma"],
+  prev_p: ["Laissez votre nom et votre numéro. Babacar pourra vous écrire quand ce poulet sera de retour :", "Bàyyil sa tur ak sa nimero. Babacar mën na la bind su ginaar yi dellusee:"],
+  vivant: ["Vivant", "Buy dund"],
+  vivant_p: ["Livré par Babacar.", "Babacar moo koy yóbbu."],
+  pret: ["Prêt à cuire", "Pare ngir togg"],
+  pret_p: ["Préparé par Babacar en moins de 24 h. Halal.", "Babacar moo koy defar ci lu gën a néew 24 waxtu. Halaal."],
+  livre_h: ["Babacar s’occupe de la livraison.", "Babacar mooy yóbbu."],
+  gratuite: ["Gratuite", "Amul fay"],
+  payante: ["Payante", "Dañuy fay"],
+  dk_p: ["Pikine, Guédiawaye, Rufisque et Keur Massar compris.", "Pikin, Géejawaay, Tëngéej ak Këru Masaar ci lañu bokk."],
+  regions: ["Les autres régions", "Yeneen diiwaan yi"],
+  reg_p: ["Babacar vous donne le montant sur WhatsApp.", "Babacar dina la wax ñaata la ci WhatsApp."],
+  paiement: ["Paiement", "Fay"],
+  reserver: ["Réserver", "Reserwe"],
+  gros_h: ["Il vous faut beaucoup de poulets ?", "Ginaar yu bari nga soxla?"],
+  gros_p: ["Restaurant, hôtel, mariage ou baptême : Babacar peut réunir plusieurs éleveurs pour votre commande.", "Restoraa, otel, céet wala ngénte: Babacar mën na boole ay baykat yu bari ngir sa komaand."],
+  gros_b: ["Demander une grande quantité", "Laaj lu bari"],
+  n_poulets_h: ["Les poulets disponibles", "Ginaar yi fi nekk"],
+  tous: ["Tous", "Yépp"],
+  zones: ["Toutes les zones", "Barab yépp"],
+  qtes: ["Toute quantité", "Bépp limu"],
+  aumoins: ["Au moins ", "Lu tollook "],
+  vide: ["Aucune offre ne correspond. Babacar peut chercher pour vous.", "Gisuñu dara. Babacar mën na la ko seetal."],
+  arr_h: ["Prochains arrivages", "Yiy ñëw"],
+  retour: ["Retour", "Dellu"],
+  poids: ["Poids moyen", "Diisaay"],
+  zone: ["Zone de l’éleveur", "Barabu baykat bi"],
+  eleveur: ["Éleveur partenaire", "Baykat bi ànd ak nun"],
+  livr: ["Livraison à Dakar", "Yóbbu ci Dakar"],
+  combien: ["Combien de poulets ?", "Ñaata ginaar?"],
+  comment: ["Comment les voulez-vous ?", "Naka nga leen bëggee?"],
+  commander: ["Commander", "Komaande"],
+  sanscompte: ["Sans compte. Babacar répond avec le prix.", "Soxlawul kont. Babacar dina la tontu ak njëg li."],
+  poulets: ["poulets", "ginaar"],
+  poulet: ["poulet", "ginaar"],
+  f_cmd: ["Votre commande", "Sa komaand"],
+  f_gros: ["Grande quantité", "Lu bari"],
+  f_ok: ["C’est prêt", "Pare na"],
+  nom: ["Votre nom", "Sa tur"],
+  tel: ["Votre téléphone", "Sa telefon"],
+  qui: ["Vous êtes", "Yow la"],
+  lieu: ["Lieu de livraison", "Fan lañu koy yóbbu?"],
+  date: ["Pour quand ?", "Kañ?"],
+  quis: [["Particulier", "Restaurant", "Hôtel", "Traiteur"], ["Nit", "Restoraa", "Otel", "Tëggkatu ñam"]],
+  cmd_wa: ["Commander sur WhatsApp", "Komaande ci WhatsApp"],
+  err: ["Il manque votre nom, votre téléphone ou le lieu de livraison.", "Bindal sa tur, sa telefon ak barab bi."],
+  fr_dk: ["Livraison gratuite à Dakar.", "Yóbbu bi amul fay ci Dakar."],
+  fr_reg: ["Livraison payante hors de Dakar. Babacar vous donne le montant.", "Yóbbu bi dañu koy fay ci biti Dakar. Babacar dina la wax ñaata la."],
+  vous: ["Vous", "Yow"],
+  ok_p: ["Votre message est écrit. Il ne reste qu’à l’envoyer.", "Sa bataaxal bindu na. Yónneel ko rekk."],
+  ouvrir: ["Ouvrir WhatsApp", "Ubbi WhatsApp"],
+  ecrire: ["Écrire à Babacar", "Bindal Babacar"],
+  ap_h: ["Babacar, l’expert du marché.", "Babacar xam na marse bi."],
+  ap_p: [
+    "Il travaille directement avec les éleveurs. Il suit le stock, vous donne le prix et s’occupe de la livraison. Vous n’avez qu’une seule personne à qui parler.",
+    "Mungi liggéey ak baykat yi. Mooy topp li am, wax la njëg li, yóbbul la. Kenn rekk ngay waxal.",
+  ],
+  qr_h: ["Questions fréquentes", "Laaj yi gën a bari"],
+  qr: [
+    [["Pourquoi les prix ne sont-ils pas affichés ?", "Le prix dépend du type de poulet, de la quantité et du lieu de livraison. Babacar vous le donne sur WhatsApp."], ["Peut-on commander un seul poulet ?", "Oui. Il n’y a pas de minimum."], ["Quand est-ce que je paie ?", "Après la livraison. À partir de {seuil} poulets, vous versez la moitié avant, puis le reste après."], ["Les poulets sont-ils halal ?", "Oui, Babacar le confirme."]],
+    [["Lu tax njëg li feeñul?", "Njëg li mungi aju ci xeetu ginaar bi, limu bi ak barab bi. Babacar dina la ko wax ci WhatsApp."], ["Mën naa jënd benn ginaar?", "Waaw. Benn doy na."], ["Kañ laay fay?", "Su la ko yóbboo. Su tollook {seuil} ginaar, dangay jiital genn-wàll gi, fay li ci des su ñëwee."], ["Ndax halaal la?", "Waaw, Babacar dëggal na ko."]],
+  ],
+  fin_h: ["Dites-lui ce qu’il vous faut.", "Wax ko li nga soxla."],
+  e1_p: ["Il élève les poulets. En ce moment, ils viennent de : {zones}.", "Mooy yar ginaar yi. Léegi, ñungi jóge : {zones}."],
+  e1_vide: ["Il élève les poulets et donne son stock à Babacar.", "Mooy yar ginaar yi, di wax Babacar li mu am."],
+  epuise: ["Épuisé pour le moment", "Jeex na fi léegi"],
+  maj_jour: ["Mis à jour aujourd’hui", "Yeesal nañu ko tey"],
+  maj_hier: ["Mis à jour hier", "Yeesal nañu ko démb"],
+  maj_le: ["Mis à jour le {date}", "Yeesal nañu ko {date}"],
+  mois: [
+    ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    ["samwiyee", "fewriyee", "màrs", "awril", "mee", "suwe", "sulet", "ut", "sàttumbar", "oktoobar", "nowàmbar", "desàmbar"],
+  ],
+  pret_le: ["Prêts le {date}", "Dinañu pare {date}"],
+  stock: ["Stock", "Li am"],
+  aucun: ["Pas de poulets disponibles pour le moment. Vous pouvez écrire à Babacar.", "Amul ginaar léegi. Mën nga bind Babacar."],
+  aucun_arr: ["Pas de poulets disponibles pour le moment, mais des arrivages sont prévus.", "Amul ginaar léegi, waaye am na yuy ñëw."],
+  pay_apres: ["Après la livraison : {moyens}.", "Su la ko yóbboo nga fay: {moyens}."],
+  pay_avance: ["À partir de {seuil} poulets, la moitié se paie d’avance.", "Su tollook {seuil} ginaar, dangay jiital genn-wàll gi."],
+  avance: ["À partir de {seuil} poulets, vous versez la moitié du prix avant la livraison.", "Su tollook {seuil} ginaar, dangay jiital genn-wàllu njëg li balaa ñu koy yóbbu."],
+  ou: ["ou", "wala"],
+  halal24: ["Halal, moins de 24 h", "Halaal, lu gën a néew 24 waxtu"],
+  plus_que: ["Il vous en faut plus de {n} ?", "Lu ëpp {n} nga soxla?"],
+  envoi: ["Envoi…", "Mungi dem…"],
+  err_tel: ["Ce numéro ne va pas. Exemples : 77 000 00 00, 33 800 00 00, ou +33 6 00 00 00 00 pour l’étranger.", "Nimero bi baaxul. Misaal: 77 000 00 00, 33 800 00 00, wala +33 6 00 00 00 00 su dee bitim réew."],
+  err_nom: ["Il manque votre nom ou votre téléphone.", "Bindal sa tur ak sa telefon."],
+  err_date: ["Cette date est déjà passée. Choisissez-en une autre.", "Bés boobu weesu na. Tànnal beneen."],
+  err_envoi: ["L’envoi n’a pas marché. Rien n’est perdu : réessayez.", "Yónnee bi demul. Dara réerul: jéemaatal."],
+  err_trop: ["Trop de demandes pour le moment. Écrivez directement à Babacar.", "Laaj yi bari nañu léegi. Bindal Babacar moom ci boppam."],
+  err_offre: ["Ces poulets ne sont plus sur le site. Choisissez-en d’autres, ou écrivez à Babacar.", "Ginaar yii nekkatuñu ci sit bi. Tànnal yeneen, wala nga bind Babacar."],
+  err_retour: ["Ces poulets sont de retour : vous pouvez les commander.", "Ginaar yi dellusi nañu: mën nga leen komaande."],
+  ok_ref: ["Votre commande {ref} est enregistrée.", "Sa komaand {ref} bindu na."],
+  ok_prev: ["C’est noté. Babacar pourra vous écrire quand ces poulets seront de retour.", "Bind nañu ko. Babacar mën na la bind su ginaar yi dellusee."],
+  panne: ["Le site ne répond pas. Vérifiez votre connexion, puis réessayez.", "Sit bi tontuwul. Xoolal sa koneksioŋ, nga jéemaat."],
+  reessayer: ["Réessayer", "Jéemaat"],
+  charge: ["Chargement…", "Mungi ñëw…"],
+  partie: ["Cette offre n’est plus sur le site.", "Ginaar yii nekkatuñu ci sit bi."],
+  introuvable: ["Cette page n’existe pas.", "Xët wii amul."],
+  a_menu: ["Menu principal", "Menu bu mag bi"],
+  a_langue: ["Langue", "Làkk"],
+  a_accueil: ["Volaille Link, accueil", "Volaille Link, kër gi"],
+  a_type: ["Type de poulet", "Xeetu ginaar"],
+  a_zone: ["Zone", "Barab"],
+  a_qte: ["Quantité", "Limu"],
+  a_moins: ["Un de moins", "Wàññi benn"],
+  a_plus: ["Un de plus", "Yokk benn"],
+  a_moins10: ["Dix de moins", "Wàññi fukk"],
+  a_plus10: ["Dix de plus", "Yokk fukk"],
+  a_fermer: ["Fermer", "Tëj"],
+  a_avant: ["Précédent", "Bi jiitu"],
+  a_apres: ["Suivant", "Bi ci topp"],
+  a_carte: ["Carte du Sénégal : livraison gratuite à Dakar, payante dans les autres régions", "Kàrtu Senegaal: yóbbu bi amul fay ci Dakar, dañu koy fay ci yeneen diiwaan yi"],
+  a_vivant: ["Poulet vivant", "Ginaar guy dund"],
+  a_pret: ["Poulet prêt à cuire, sur une assiette", "Ginaar gu pare ngir togg, ci ndab"],
+  a_pause: ["Arrêter le message", "Taxawal kàddu gi"],
+  vp_lien: ["À quoi servent votre nom et votre numéro ?", "Lu tax ñuy laaj sa tur ak sa nimero?"],
+  vp_h: ["Votre nom et votre numéro", "Sa tur ak sa nimero"],
+  vp: [
+    [["Ce que nous demandons", "Pour une commande : votre nom, votre numéro, si vous êtes un particulier ou un professionnel, le lieu et la date. Pour « Prévenez-moi » : seulement votre nom et votre numéro."], ["À quoi ça sert", "À préparer votre commande, à vous livrer et à vous écrire à ce sujet. Rien d’autre."], ["Qui les voit", "Babacar, et la personne qui s’occupe du site. Ils ne sont pas vendus et n’apparaissent pas sur le site. Ils sont enregistrés chez nos hébergeurs, à l’étranger."], ["Pour les faire effacer", "Écrivez à Babacar depuis le même numéro. C’est possible quand vos commandes sont terminées et payées. Votre nom, votre numéro et le lieu sont alors retirés. Les quantités et les montants restent dans ses comptes, sans votre nom."], ["Sur WhatsApp", "Le message que vous envoyez reste dans votre discussion avec Babacar. WhatsApp a ses propres règles."], ["Sur votre téléphone", "Le site y garde ce que vous avez écrit et votre dernière commande, pour ne pas tout réécrire. Vous pouvez l’effacer ici."]],
+    [["Li ñuy laaj", "Ngir komaand: sa tur, sa nimero, ndax nit nga wala liggéeyukaay, barab bi ak bés bi. Ngir « Yégal ma »: sa tur ak sa nimero rekk."], ["Lu ñu koy def", "Waajal sa komaand, yóbbul la ko, bind la ci lu ko jëm. Dara leneen."], ["Ku koy gis", "Babacar, ak ki yor sit bi. Kenn du ko jaay, te du feeñ ci sit bi. Ñungi koy denc ci sunuy serwëer, bitim réew."], ["Su nga bëggee ñu far ko", "Bindal Babacar ak nimero boobu. Mën na nekk su say komaand yépp jeexee te nga fay leen. Ñu far sa tur, sa nimero ak barab bi. Limu ginaar yi ak xaalis bi dañuy des ci ay kontam, te sa tur du ci nekk."], ["Ci WhatsApp", "Bataaxal bi nga yónnee day des ci seen waxtaan ak Babacar. WhatsApp am na ay sàrtam."], ["Ci sa telefon", "Sit bi day denc li nga bind ak sa komaand bu mujj, ngir du la tax a bindaat lépp. Mën nga ko far fii."]],
+  ],
+  vp_far: ["Effacer de ce téléphone", "Far ko ci telefon bii"],
+  vp_fait: ["C’est effacé de ce téléphone.", "Far nañu ko ci telefon bii."],
+  bonjour: ["Bonjour Babacar.", "Salaamaalekum Babacar."],
 } as const satisfies Record<string, readonly [unknown, unknown]>;
 
 export type CleTexte = keyof typeof TEXTES;
+
+/** Met les valeurs à la place des {mots}. */
+export const remplir = (texte: string, valeurs: Record<string, string | number>): string => texte.replace(/\{(\w+)\}/g, (tout, cle: string) => String(valeurs[cle] ?? tout));
+
+export const GENRES: readonly GenreClient[] = ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'];
+/** « Restaurant », dans la langue choisie. */
+export const nomGenre = (genre: GenreClient, langue: Langue): string => TEXTES.quis[langue === 'wo' ? 1 : 0][GENRES.indexOf(genre)]!;
+
+export const MOYENS: Record<Moyen, readonly [string, string]> = {
+  ESPECES: ['espèces', 'xaalis ci loxo'], WAVE: ['Wave', 'Wave'], ORANGE_MONEY: ['Orange Money', 'Orange Money'], MIXX: ['Mixx by Yas', 'Mixx by Yas'], CARTE: ['carte bancaire', 'kàrt'], CHEQUE: ['chèque', 'seek'],
+};

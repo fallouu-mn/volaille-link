@@ -47,7 +47,7 @@ export function Clients() {
         <div className="bloc">
           {lecture.valeur.map((c) => (
             <button type="button" className="rg" key={c.id} onClick={() => setOuvert(c)}>
-              <span className="m"><b>{c.nom}</b><small>{nomGenre(c.genre)}, {numero(c.telephone)}<br />{c.lieu}</small></span>
+              <span className="m"><b>{c.nom}</b><small>{nomGenre(c.genre)}{c.telephone && `, ${numero(c.telephone)}`}<br />{c.lieu}</small></span>
               <span className="dr"><b>{c.commandes} commande{c.commandes > 1 ? 's' : ''}</b><small>{poulets(c.poulets)}</small></span>
             </button>
           ))}
@@ -63,8 +63,9 @@ function Historique({ client: c, fermer }: { client: ClientEspace; fermer: () =>
   const lecture = useLecture<ListeCommandes>(`/espace/commandes?client=${c.id}`);
   return (
     <Tiroir titre={c.nom} fermer={fermer}>
-      <p>{nomGenre(c.genre)}, <a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>{c.exemple && <small className="note"><br />Client d’exemple</small>}</p>
-      {!estFixe(c.telephone) && <a className="btn" href={`https://wa.me/${c.telephone.slice(1)}`} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>}
+      <p>{nomGenre(c.genre)}{c.telephone && <>, <a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a></>}{c.exemple && <small className="note"><br />Client d’exemple</small>}</p>
+      {!c.telephone && <p className="note">Ce client a demandé d’effacer son nom et son numéro.</p>}
+      {c.telephone && !estFixe(c.telephone) && <a className="btn" href={`https://wa.me/${c.telephone.slice(1)}`} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>}
       <h3>Ses commandes</h3>
       <div className="dans-t">{lecture.valeur ? lecture.valeur.commandes.map((x) => <LigneCommande key={x.id} commande={x} avant={fermer} />) : <Attente lecture={lecture} />}</div>
     </Tiroir>

@@ -35,8 +35,8 @@ test('passages de statut', () => {
   assert.ok(stockRetire('LIVREE') && !stockRetire('AVANCE_ATTENDUE'));
 });
 test('livraison gratuite dans la région de Dakar', () => {
-  for (const l of ['Almadies, Dakar', 'Sacré-Cœur 3', 'keur massar', 'GUÉDIAWAYE', 'Point E', 'Patte d’Oie', 'Cambérène']) assert.equal(devinerRegion(l), 'DAKAR', l);
-  for (const l of ['Saly, Mbour', 'Thiès', 'Ziguinchor', 'Ngaye Mékhé', '']) assert.equal(devinerRegion(l), 'AUTRE_REGION', l);
+  for (const l of ['Almadies, Dakar', 'Sacré-Cœur 3', 'keur massar', 'GUÉDIAWAYE', 'Point E', 'Patte d’Oie', 'Cambérène', 'Maristes', 'HLM 5', 'Ouest Foire', 'Tivaouane Peulh', 'Avenue de Thiès, Dakar']) assert.equal(devinerRegion(l), 'DAKAR', l);
+  for (const l of ['Saly, Mbour', 'Thiès', 'Ziguinchor', 'Ngaye Mékhé', 'HLM, Thiès', 'Médina Baye, Kaolack', 'Tivaouane', '']) assert.equal(devinerRegion(l), 'AUTRE_REGION', l);
 });
 test('numéros sénégalais', () => {
   for (const n of ['77 483 63 90', '+221 77 483 63 90', '00221774836390', '221774836390', '77-483-63-90']) assert.equal(normaliserNumero(n), '+221774836390', n);
@@ -44,10 +44,12 @@ test('numéros sénégalais', () => {
 });
 test('message du client dans les deux langues, sans prix', () => {
   const d = { reference: 'VL-0042', quantite: 50, type: 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', nom: 'Le Baobab', telephone: '77 000 00 00',
-    lieu: 'Almadies', region: 'DAKAR', date: '2027-01-08', avance: true } as const;
+    lieu: 'Almadies', region: 'DAKAR', date: '2027-01-08', avance: true, genre: 'Restaurant', arrivage: null } as const;
   const fr = messageClient(d, 'fr');
   assert.match(fr, /Livraison : Almadies \(gratuite\)\nDate : 08\/01\/2027\nJ’ai noté/);
-  assert.doesNotMatch(fr, /\d F\b/);
+  assert.match(fr, /Nom : Le Baobab \(restaurant\)/);
+  assert.doesNotMatch(fr, /\d F\b|Arrivage/);
+  assert.match(messageClient({ ...d, arrivage: '2027-01-10' }, 'fr'), /Arrivage du : 10\/01\/2027/);
   assert.match(messageClient(d, 'wo'), /pare ngir togg/);
   assert.doesNotMatch(messageClient({ ...d, type: null, zone: null, date: null, avance: false }, 'fr'), /null|undefined|false/);
 });
