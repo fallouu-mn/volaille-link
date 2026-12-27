@@ -4,7 +4,7 @@ import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import limite from '@fastify/rate-limit';
 import fichiers from '@fastify/static';
-import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
+import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { routesActions } from './actions.ts';
 import { cleAdresse, confiance } from './adresse.ts';
 import type { Base } from './base.ts';
@@ -18,9 +18,9 @@ import { routesPhotos, type Cloudinary } from './photos.ts';
 import { routesPubliques } from './public.ts';
 import { Refus } from './refus.ts';
 
-const SITE = fileURLToPath(new URL('../site/dist/', import.meta.url));
+const SITE = new URL('../site/dist/', import.meta.url);
 
-export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null } = {}): Promise<FastifyInstance> {
+export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null; site?: URL } = {}): Promise<FastifyInstance> {
   // Nombre d'intermédiaires devant nous. 0 : on est sur le PC, pas en ligne.
   const proxys = options.derriereProxy ?? 0;
   const enLigne = proxys > 0;
@@ -57,8 +57,8 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   app.addHook('onRequest', async (req, rep) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origineConnue(req)) return rep.code(403).send({ message: 'Cette demande ne vient pas du site.' });
     const route = req.routeOptions.url;
-    // Aucune route, ou « /* » qui sert les fichiers du site : pas de donnée privée derrière.
-    const page = (route === undefined || route === '/*') && !req.url.startsWith('/api/');
+    // Aucune route, l'accueil, ou « /* » qui sert les fichiers du site : pas de donnée privée derrière.
+    const page = (route === undefined || route === '/' || route === '/*') && !req.url.startsWith('/api/');
     if (page || route === '/api/connexion' || route?.startsWith('/api/public/')) return;
     if (!(await sessionOuverte(base, req.cookies, rep, enLigne))) return rep.code(401).send({ message: 'Connectez-vous pour continuer.' });
   });
@@ -74,12 +74,16 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   }, { prefix: '/api/espace' });
   await app.register(routesPubliques, { prefix: '/api/public', base });
 
-  const site = existsSync(SITE);
-  if (site) await app.register(fichiers, { root: SITE, index: false, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
-  const pageDuSite = site ? lirePage(`${SITE}index.html`, enLigne) : null;
+  const dossier = fileURLToPath(options.site ?? SITE), site = existsSync(dossier);
+  // « index: false » : la page passe toujours par `lirePage`, pour l'image de partage.
+  if (site) await app.register(fichiers, { root: dossier, index: false, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
+  const pageDuSite = site ? lirePage(`${dossier}index.html`, enLigne) : null;
+  const envoyerPage = (page: (hote: string | undefined) => string, req: FastifyRequest, rep: FastifyReply) => rep.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page(req.headers.host));
+  // Sans cette ligne, « / » est pris pour un dossier et refusé.
+  if (pageDuSite) app.get('/', (req, rep) => envoyerPage(pageDuSite, req, rep));
   app.setNotFoundHandler((req, rep) => {
     const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
-    return pageDuSite && page ? rep.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(pageDuSite(req.headers.host)) : rep.code(404).send({ message: 'Introuvable.' });
+    return pageDuSite && page ? envoyerPage(pageDuSite, req, rep) : rep.code(404).send({ message: 'Introuvable.' });
   });
   return app;
 }
