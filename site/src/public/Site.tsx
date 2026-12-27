@@ -1,6 +1,6 @@
 import './site.css';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router';
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { lienWhatsApp } from '../../../partage/metier.ts';
 import { useLangue } from '../langue.tsx';
 import { Accueil } from './Accueil.tsx';
@@ -14,26 +14,21 @@ import { Fiche } from './Fiche.tsx';
 import { Message } from './Message.tsx';
 import { enNumero } from './mots.ts';
 import { Poulets } from './Poulets.tsx';
+import { premiereVisite, Rideau } from './Rideau.tsx';
+import { useTransitions } from './transitions.ts';
 
 /** Le site des clients. `depart` sert aux tests : le contenu est déjà là, sans serveur. */
 export function Site({ depart }: { depart?: Contenu }) {
   const { t } = useLangue();
-  const { pathname } = useLocation();
-  const maniere = useNavigationType();
-  const page = useRef<HTMLElement>(null), ici = useRef(pathname);
-  useEffect(() => {
-    if (ici.current === pathname) return;
-    ici.current = pathname;
-    // Avec le bouton retour, le téléphone retrouve lui-même la bonne hauteur.
-    if (maniere !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
-    page.current?.focus({ preventScroll: true });
-  }, [pathname, maniere]);
+  const page = useRef<HTMLElement>(null), trait = useRef<SVGPathElement>(null);
+  const [premiere] = useState(premiereVisite);
+  const montree = useTransitions(page, trait);
   return (
     <FournisseurContenu depart={depart ?? null}>
-      <div className="site">
+      <div className={premiere ? 'site premiere' : 'site'}>
         <Tete />
         <main ref={page} tabIndex={-1}>
-          <Routes>
+          <Routes location={montree}>
             <Route path="/" element={<Accueil />} />
             <Route path="/poulets" element={<Poulets />} />
             <Route path="/offre/:id" element={<Fiche />} />
@@ -45,6 +40,8 @@ export function Site({ depart }: { depart?: Contenu }) {
         <Pied />
         <MenuBas />
         <Commande />
+        <svg className="trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path ref={trait} pathLength={1} d="M-20 8C30-6 80 4 118 10C70 18 20 24-14 34C30 32 80 34 116 40C70 46 24 52-14 62C30 58 80 62 116 68C70 76 24 82-14 92C40 88 80 92 124 100" /></svg>
+        <Rideau premiere={premiere} />
       </div>
     </FournisseurContenu>
   );

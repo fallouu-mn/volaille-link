@@ -50,7 +50,9 @@ export interface Accueil {
   disponibles: number;
   whatsapp: string; heureDebut: number; heureFin: number; seuilAvance: number; moyensPaiement: Moyen[];
   fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
-  vocalUrl: string | null; photoUrl: string | null;
+  vocalUrl: string | null;
+  /** Babacar : son visage, au travail, en livraison. Une photo absente ne laisse aucune trace sur le site. */
+  photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null;
   /** Les mots du client et son genre (« Restaurant »), jamais son nom. */
   avis: { id: number; texte: string; genre: GenreClient }[];
 }

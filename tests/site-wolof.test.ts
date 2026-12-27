@@ -14,9 +14,9 @@ const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique =>
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
-  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg',
+  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
-const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, avis: [], moyensPaiement: [] };
+const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
 const MESSAGE = (langue: 'fr' | 'wo'): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true }, langue);
@@ -54,7 +54,8 @@ function lisible(html: string): string[] {
   const attributs = [...html.matchAll(/ (?:aria-label|alt|placeholder|title)="([^"]*)"/g)].map((m) => m[1]!);
   const messages = [...html.matchAll(/href="https:\/\/wa\.me\/\d+\?text=([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!));
   // Les quartiers proposés pendant la frappe sont des noms propres.
-  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
+  // Le grand titre monte mot par mot : on le relit en entier, comme le client.
+  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<span class="mot"><i[^>]*>(.*?)<\/i><\/span>/g, '$1').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
   return [...attributs, ...messages, ...textes].map(decoder).filter((s) => s.trim());
 }
 
@@ -108,13 +109,34 @@ test('chaque texte a sa version en wolof', () => {
 
 test('une partie sans contenu n’apparaît pas', () => {
   const plein = dessiner('fr', '/', COMPLET), vide = dessiner('fr', '/', { accueil: VIDE, offres: OFFRES });
-  for (const [quoi, marque] of [['avis', 'Ce que disent les clients'], ['fête', 'La Korité approche'], ['vocal', 'Écouter en wolof'], ['photo', '/babacar.jpg'], ['compteur', 'poulets disponibles aujourd’hui']] as const) {
+  for (const [quoi, marque] of [['avis', 'Ce que disent les clients'], ['fête', 'La Korité approche'], ['vocal', 'Écouter en wolof'], ['photo', '/babacar.jpg'], ['photo au travail', '/travail.jpg'], ['photo en livraison', '/livraison.jpg'], ['compteur', 'poulets disponibles aujourd’hui']] as const) {
     assert.ok(plein.includes(marque), `${quoi} absent quand il existe`);
     assert.ok(!vide.includes(marque), `${quoi} visible sans contenu`);
   }
   // Une fête sans texte wolof ne montre pas du français.
   assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
   for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /à venir|exemple d|maquette/i, nom);
+});
+
+test('Babacar au centre : le titre, puis sa section avant les offres, belle même sans photo ni vocal', () => {
+  for (const langue of ['fr', 'wo'] as const) for (const accueil of [PLEIN, VIDE]) {
+    const html = dessiner(langue, '/', { accueil, offres: OFFRES }), rang = langue === 'wo' ? 1 : 0, vus = lisible(html);
+    assert.ok(vus.includes(TEXTES.une_h[rang]), 'le grand titre');
+    const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
+    assert.ok(section > 0 && section < offres, 'sa section vient avant les offres');
+    assert.ok(vus.includes(TEXTES.ecrire[rang]) && /class="heure/.test(html), 'WhatsApp et heures de réponse');
+    for (const phrase of TEXTES.bab_l[rang]) assert.ok(vus.includes(phrase), phrase);
+    const bab = html.slice(html.indexOf('class="bab'), offres), pleine = accueil === PLEIN;
+    assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 3 : 0, 'aucune image à la place d’une photo absente');
+    assert.equal(/<audio|class="voix"/.test(bab), pleine, 'aucun bouton vocal vide');
+    assert.equal(/class="(portrait|autour)"/.test(bab), pleine, 'aucun cadre vide');
+  }
+});
+
+test('l’étal : une offre en grand, celle qui a une photo, puis les autres, sans les épuisées', () => {
+  const html = dessiner('fr', '/', COMPLET), etal = html.slice(html.indexOf('class="etal'), html.indexOf('haut-duo'));
+  assert.deepEqual([...etal.matchAll(/href="\/offre\/(\d)"/g)].map((m) => m[1]), ['2', '1']);
+  assert.ok(lisible(etal).includes('Derniers poulets'));
 });
 
 test('« Admin » est le seul chemin vers l’espace : en haut sur ordinateur, dans le menu du bas sur téléphone, le même en wolof', () => {

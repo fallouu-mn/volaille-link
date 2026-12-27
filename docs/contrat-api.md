@@ -7,7 +7,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
-| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, fête en cours, vocal, photo de Babacar, avis publiés (texte et genre du client, jamais son nom). Une partie vide vaut `null` ou `[]` |
+| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, fête en cours, vocal, trois photos de Babacar (visage, au travail, en livraison), avis publiés (texte et genre du client, jamais son nom). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee` |

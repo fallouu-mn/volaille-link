@@ -1,0 +1,63 @@
+import { useRef, type CSSProperties } from 'react';
+import { Silhouette } from '../Poulet.tsx';
+import { Baobab } from './Dessins.tsx';
+import { usePause } from './mouvement.ts';
+
+interface Marcheur { typeId: number; x: number; y: number; taille: number; duree: number; deja: number; gauche?: boolean }
+/**
+ * Un poulet qui traverse la scène : il avance, s'arrête pour picorer, repart. `duree` en secondes, `deja` : la part du chemin déjà faite au début.
+ * Sans animation, il reste à sa place `x`.
+ */
+function Marcheur({ typeId, x, y, taille, duree, deja, gauche = false }: Marcheur) {
+  const large = 200 * taille, bord = gauche ? 1440 + large - x : -large - x, chemin = (gauche ? -1 : 1) * (1440 + 2 * large);
+  const style = { '--a': `${bord}px`, '--b': `${bord + chemin * 0.325}px`, '--c': `${bord + chemin * 0.675}px`, '--d': `${bord + chemin}px`,
+    '--v': `${duree}s`, '--s': `${-duree * deja}s`, '--p': `${0.34 + taille * 0.3}s` } as CSSProperties;
+  return <g className="marche" style={style}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={gauche} marche /></g>;
+}
+const Pose = ({ rythme, deja, ...p }: { typeId: number; x: number; y: number; taille: number; retourne?: boolean; rythme: number; deja: number }) =>
+  <g style={{ '--v': `${rythme}s`, '--s': `${-deja}s` } as CSSProperties}><Silhouette {...p} vit /></g>;
+
+/** Le lever du soleil sur la ferme. Chaque poulet a son rythme. Tout s'arrête quand la scène quitte l'écran. */
+export function Scene() {
+  const scene = useRef<SVGSVGElement>(null);
+  usePause(scene);
+  return (
+    <svg className="scene" ref={scene} viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g className="soleil"><circle cx="930" cy="250" r="170" fill="#ff8a24" /><circle cx="930" cy="250" r="126" fill="#ffa53c" /></g>
+      <path d="M0 372C240 318 480 352 760 330C1040 306 1240 330 1440 300V640H0Z" fill="#8fb96a" />
+      <Baobab x={1240} y={352} taille={1} couleur="#4f8a55" /><Baobab x={700} y={344} taille={0.42} couleur="#6fa15f" />
+      <path d="M0 430C300 372 640 420 900 398C1140 378 1300 396 1440 380V640H0Z" fill="#3f8a55" />
+      <g transform="translate(120 352) scale(.8)">
+        <path d="M0 0H190V96H0Z" fill="#fff3d6" /><path d="M118 0H190V96H118Z" fill="#f0d79f" /><path d="M-22 4L60-54L212 4Z" fill="#d3322a" /><path d="M60-54L212 4H98Z" fill="#a8231d" />
+        <path d="M26 96V42H66V96Z" fill="#0b4a32" /><path d="M84 36H104V60H84ZM136 36H168V62H136Z" fill="#0b4a32" />
+      </g>
+      <Marcheur typeId={1} x={300} y={356} taille={0.42} duree={96} deja={0.22} />
+      <Marcheur typeId={3} x={1330} y={318} taille={0.4} duree={84} deja={0.5} gauche />
+      <Marcheur typeId={1} x={860} y={350} taille={0.4} duree={104} deja={0.63} />
+      <path d="M0 520C360 452 760 512 1060 486C1240 470 1360 482 1440 470V640H0Z" fill="#17683f" />
+      <Marcheur typeId={2} x={160} y={416} taille={0.8} duree={70} deja={0.31} />
+      <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={58} deja={0.52} />
+      <Marcheur typeId={1} x={1040} y={404} taille={0.78} duree={78} deja={0.34} gauche />
+      <path d="M0 604C420 556 900 616 1440 566V640H0Z" fill="#0b4a32" />
+      <Pose typeId={1} x={400} y={336} taille={1.68} rythme={7} deja={1} /><Pose typeId={2} x={1200} y={380} taille={1.42} retourne rythme={9.4} deja={6.2} />
+      <path d="M0 632C420 598 900 646 1440 606V640H0Z" fill="#07281c" />
+    </svg>
+  );
+}
+
+// La troupe grandit avec le nombre demandé. Du fond vers l'avant, pour que chacun se place derrière le suivant.
+const TROUPE: readonly (readonly [seuil: number, typeId: number, x: number, y: number, taille: number, retourne?: boolean])[] = [
+  [300, 3, 60, 28, 0.6], [200, 1, 176, 20, 0.62], [300, 2, 330, 22, 0.62, true], [300, 4, 392, 26, 0.58], [100, 1, 20, 90, 0.8], [200, 3, 140, 70, 0.86], [50, 2, 270, 84, 0.84, true],
+  [50, 1, 330, 60, 0.95], [200, 2, 462, 112, 0.7, true], [100, 4, 110, 140, 0.7], [50, 1, 230, 120, 1], [300, 3, 400, 150, 0.78],
+];
+export function Troupe({ quantite }: { quantite: number }) {
+  const troupe = useRef<SVGSVGElement>(null);
+  usePause(troupe);
+  return (
+    <svg className="troupe" ref={troupe} viewBox="0 0 580 320" aria-hidden="true">
+      {TROUPE.map(([seuil, typeId, x, y, taille, retourne], i) => quantite >= seuil && (
+        <g className="venu" key={i} style={{ '--v': `${5.4 + i * 0.83}s`, '--s': `${-i * 1.7}s`, '--i': i % 5 } as CSSProperties}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={retourne} vit /></g>
+      ))}
+    </svg>
+  );
+}

@@ -1,0 +1,217 @@
+/* L'accueil. Point de départ : docs/maquette/index.html. Chaque partie a sa propre mise en page.
+   Les états cachés ou décalés sont toujours dans les animations, jamais dans le style de base : avec « réduire les animations », tout reste visible. */
+.site {
+  /* Ouverture */
+  .hero { position: relative; background: linear-gradient(#ffb52e, #ffd269 62%, #ffe6a8); height: max(680px, 100vh); height: max(680px, 100svh); max-height: 980px; overflow: hidden; isolation: isolate; }
+  .hero .scene { position: absolute; inset: auto 0 0; width: 100%; height: 72%; z-index: -1; }
+  .aube { position: absolute; inset: 0; z-index: -2; background: linear-gradient(#ff9a3c, #ff7a4a 70%); opacity: 0; animation: aube 2.6s ease-out var(--debut) backwards; }
+  .hero .txt { padding: clamp(92px, 12vh, 128px) var(--pad) 0; }
+  .hero h1 { font-size: clamp(40px, 7vw, 92px); font-weight: 800; max-width: 12.4em; line-height: 1; }
+  .mot { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+  .mot i { display: inline-block; font-style: normal; animation: mot .6s var(--ease) calc(var(--debut) + var(--i) * 40ms) backwards; }
+  .dispo { display: flex; align-items: center; gap: 22px; margin-top: 26px; flex-wrap: wrap; }
+  .dispo p { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.2; }
+  .compteur { display: flex; align-items: flex-start; font-size: clamp(38px, 5vw, 58px); font-weight: 800; height: 1.04em; overflow: hidden; }
+  .roue { display: block; transform: translateY(calc(var(--n) * -10%)); animation: roue 1.1s cubic-bezier(.16, .9, .2, 1) calc(var(--debut) + .25s + var(--i) * 80ms) backwards; }
+  .roue b { display: block; height: 1.04em; font-weight: inherit; }
+  --debut: .05s;
+
+  /* Les poulets vivants. --v : la durée d'un tour, --s : où il en est au départ. */
+  .soleil { animation: leve 2.4s var(--ease) var(--debut) backwards; }
+  .marche { animation: marche var(--v) linear var(--s) infinite; }
+  .elan { animation: elan var(--v) linear var(--s) infinite; opacity: 0; }
+  .pose { animation: pose var(--v) linear var(--s) infinite; }
+  .pas, .tete { transform-box: view-box; }
+  .pas { transform-origin: 98px 138px; animation: pas var(--p) ease-in-out infinite alternate; }
+  .pas.b { animation-direction: alternate-reverse; }
+  .tete { transform-origin: 126px 96px; animation: pique var(--v) ease-in-out var(--s) infinite; }
+  .marche .tete { animation-name: arret; animation-timing-function: ease-in-out; }
+  .hoche { animation: hoche var(--p) ease-in-out infinite alternate; }
+  .venu { animation: venu .45s var(--ease) calc(var(--i) * 45ms) backwards; }
+  .dort, .dort * { animation-play-state: paused !important; }
+
+  .encore { background: var(--orange); color: #210c00; padding: 14px var(--pad); }
+  .encore .wrap { display: flex; gap: 8px 24px; align-items: center; flex-wrap: wrap; }
+  .encore p { margin-right: auto; font-weight: 600; }
+  .encore .btn { min-height: 46px; }
+
+  /* Babacar : le trait vient de l'éleveur, entoure son nom et va chez le client */
+  .bab { background: var(--vert); color: #fff; position: relative; overflow: hidden; }
+  .chemin { position: relative; display: grid; }
+  .etape { display: flex; align-items: center; gap: 24px; position: relative; max-width: 460px; }
+  .etape.deux { margin-left: 46%; }
+  .rond { width: 132px; aspect-ratio: 1; border-radius: 50%; background: var(--vert2); display: grid; place-items: center; overflow: hidden; flex: none; transition: background .4s; }
+  .rond svg { width: 100%; height: 100%; }
+  .ok .rond { background: var(--mais); }
+  .etape h3 { font-size: 28px; margin-bottom: 4px; }
+  .etape p { color: #d5e8dc; }
+  .nom { position: relative; font-size: min(25.4vw, 338px); font-weight: 800; line-height: .8; letter-spacing: -.035em; margin: .19em 0 .23em -.045em; color: var(--vert2); transition: color .5s; white-space: nowrap; }
+  .nom.ok { color: var(--mais); }
+  .fil { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .fil path { fill: none; stroke: var(--vert2); stroke-width: 9; stroke-linecap: round; }
+  .fil .a { stroke: var(--orange); stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  .rencontre { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px clamp(32px, 6vw, 90px); align-items: end; margin-top: clamp(64px, 8vw, 112px); }
+  .dit ul { list-style: none; margin: 0 0 30px; padding: 0; font: 700 clamp(29px, 3.7vw, 48px)/1.12 var(--titres); letter-spacing: -.015em; display: grid; gap: .32em; text-wrap: balance; }
+  .dit .heure { font-size: 17px; margin: 24px 0; }
+  .bab .heure.la::before { background: #8fe06a; }
+  .quest { display: grid; gap: 12px; justify-items: end; text-align: right; }
+  .quest h3 { font-size: 24px; margin-bottom: 4px; }
+  .quest a { text-align: left; background: #dcf5c9; color: var(--nuit); border-radius: 22px 22px 5px; padding: 13px 20px; font-weight: 600; text-decoration: none; min-height: 48px; transition: transform .15s, background .2s; }
+  .quest a:hover { background: #fff; }
+  .quest a:active { transform: scale(.97); }
+  .visage { grid-template-columns: 1.02fr 1fr; align-items: center; }
+  .visage .quest { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; text-align: left; }
+  .visage .quest h3 { flex: 1 0 100%; }
+  .portrait { position: relative; aspect-ratio: 4/5; max-height: 760px; width: 100%; border-radius: 36px; background: var(--vert2); overflow: hidden; }
+  .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .autour { display: flex; gap: 20px; margin-top: 48px; align-items: flex-start; }
+  .autour img { flex: 1.5 1 0; min-width: 0; height: clamp(200px, 30vw, 400px); object-fit: cover; border-radius: 28px; background: var(--vert2); }
+  .autour img + img { flex-grow: 1; margin-top: 56px; }
+
+  /* Message vocal */
+  .voix { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
+  .voix button { display: flex; align-items: center; gap: 16px; background: #fff; color: var(--nuit); border-radius: 99px; padding: 8px 26px 8px 8px; font-weight: 700; min-height: 64px; }
+  .voix button > span:first-child { width: 48px; height: 48px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; flex: none; }
+  .voix svg { width: 22px; height: 22px; }
+  .onde { display: flex; gap: 3px; align-items: center; height: 30px; }
+  .onde i { width: 4px; height: 30px; border-radius: 4px; background: var(--vert); }
+  .joue .onde i { animation: onde .6s ease-in-out infinite alternate; }
+  .joue .onde i:nth-child(3n) { animation-delay: -.26s; }
+  .joue .onde i:nth-child(3n + 1) { animation-delay: -.44s; }
+  .voix p { font-size: 15px; color: #d5e8dc; max-width: 30em; }
+
+  /* L'étal du jour : une offre en grand, les autres en lignes */
+  .etal { display: grid; grid-template-columns: 1.08fr 1fr; gap: 28px clamp(32px, 5vw, 76px); margin-top: 40px; align-items: start; }
+  .etal > .offre .img { aspect-ratio: 5/5.4; border-radius: 36px; }
+  .etal .quoi { display: block; }
+  .etal > .offre .quoi { margin-top: 20px; }
+  .combien { display: block; font-weight: 600; color: var(--gris); }
+  .etal .combien .num { font-size: 34px; color: var(--nuit); }
+  .etal > .offre .combien { font-size: 20px; }
+  .etal > .offre .combien .num { font-size: clamp(64px, 8vw, 112px); letter-spacing: -.03em; line-height: .9; }
+  .etal > .offre h3 { font-size: clamp(28px, 3vw, 38px); margin-top: 8px; }
+  .etal .z { font-size: 16px; }
+  .lignes > .offre { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: center; padding: 22px 0; border-bottom: 2px solid var(--brume); }
+  .lignes > .offre:first-child { padding-top: 0; }
+  .lignes > .offre:last-child { border: 0; }
+  .lignes .img { border-radius: 22px; }
+  .lignes .illu { right: 6px; bottom: 6px; font-size: 11px; line-height: 1.3; padding: 2px 8px; }
+  .lignes h3 { font-size: 23px; margin-top: 2px; }
+  .lignes .link { margin-top: 14px; }
+  .etal .prix { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+  .bientot { color: #a63c00; }
+  .etal .jauge i { transform-origin: left; transition: transform .9s var(--ease) .1s; }
+  .etal:not(.vu) .jauge i { transform: scaleX(0); }
+  .seul { grid-template-columns: 1fr; }
+  .seul > .offre { display: grid; grid-template-columns: 1.08fr 1fr; gap: clamp(20px, 5vw, 76px); align-items: center; }
+
+  /* Vivant ou prêt à cuire */
+  .haut-duo { padding-block: 0 40px; }
+  .haut-duo p { margin-top: 14px; font-size: 18px; }
+  .duo { position: relative; height: clamp(460px, 64vw, 700px); overflow: hidden; background: var(--mais); touch-action: pan-y; }
+  .duo > div { position: absolute; inset: 0; }
+  .duo .p2 { background: var(--crete); color: #fff; clip-path: inset(0 0 0 var(--x)); }
+  .duo .g { position: absolute; bottom: -5%; height: 86%; width: auto; left: 27%; transform: translateX(-50%); }
+  .duo .p2 .g { left: 73%; height: 80%; bottom: -7%; }
+  .duo h2 { position: absolute; top: clamp(28px, 5vw, 64px); font-size: clamp(30px, 6vw, 76px); }
+  .duo p { position: absolute; top: calc(clamp(28px, 5vw, 64px) + clamp(44px, 7.6vw, 96px)); font-weight: 600; max-width: 13em; line-height: 1.3; z-index: 1; }
+  .duo .p1 h2, .duo .p1 p { left: var(--pad); }
+  .duo .p2 h2, .duo .p2 p { right: var(--pad); text-align: right; }
+  .duo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; touch-action: pan-y; }
+  .duo > .barre { inset: 0 auto 0 var(--x); width: 6px; margin-left: -3px; background: #fff; pointer-events: none; }
+  .barre b { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  .barre svg { width: 30px; }
+  .duo input:focus-visible ~ .barre b { outline: 4px solid var(--nuit); }
+
+  /* Livraison */
+  .livre { background: var(--brume); overflow: hidden; }
+  .livre .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
+  .carte { width: 100%; overflow: visible; }
+  .carte path { fill: #cfe4d4; stroke: var(--brume); stroke-width: 2; transition: fill .4s var(--k); }
+  .carte.vu path { fill: #7fb592; }
+  .carte .dk, .carte.vu .dk { fill: var(--orange); }
+  .carte text { font: 700 21px var(--titres); fill: var(--nuit); }
+  .carte circle { fill: none; stroke: var(--orange); stroke-width: 4; transform-box: fill-box; transform-origin: center; }
+  .carte.vu circle { animation: onde2 2.4s ease-out 4; }
+  .livre dl { margin: 32px 0 0; }
+  .livre dl div { padding: 20px 0; border-top: 2px solid #bcd9c3; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; }
+  .livre dt { font: 700 24px/1.1 var(--titres); }
+  .livre dd.r { justify-self: end; white-space: nowrap; font-weight: 700; background: var(--orange); color: #210c00; border-radius: 99px; padding: 5px 16px; }
+  .livre dd.r.p { background: #7fb592; color: var(--nuit); }
+  .livre dd.x { grid-column: 1/-1; color: var(--gris); }
+
+  /* Avis : le premier en grand, les autres à côté */
+  .avis h2 { margin-bottom: 14px; }
+  .avis .liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 48px; margin-top: 40px; }
+  .avis blockquote { font-size: 20px; line-height: 1.4; border-top: 4px solid var(--mais); padding-top: 18px; }
+  .avis blockquote:first-child { grid-column: 1/-1; font: 700 clamp(28px, 4vw, 50px)/1.15 var(--titres); border: 0; padding: 0; max-width: 20em; }
+  .avis cite { display: block; margin-top: 14px; font: 700 15px 'Figtree Variable', sans-serif; }
+
+  .fete { background: var(--crete); color: #fff; padding: 26px var(--pad); }
+  .fete .wrap { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; }
+  .fete h3 { font-size: 26px; }
+  .fete p { margin-right: auto; }
+  .fete .btn { background: #fff; color: var(--nuit); }
+
+  /* Grande quantité */
+  .gros { background: var(--mais); position: relative; overflow: hidden; }
+  .gros .wrap { position: relative; z-index: 1; }
+  .gros h2 { max-width: 15em; }
+  .nombres { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 3.4vw, 48px); margin: 22px 0 18px; }
+  .nombres button { font: 800 clamp(50px, 8.4vw, 118px)/1 var(--titres); letter-spacing: -.03em; color: rgba(7, 40, 28, .5); min-height: 60px; border-bottom: 7px solid transparent; transition: color .2s; }
+  .nombres button:hover { color: var(--nuit); }
+  .nombres [aria-pressed=true] { color: var(--nuit); border-color: var(--orange); }
+  .gros p { max-width: 26em; margin-bottom: 26px; font-size: 18px; }
+  .gros .troupe { position: absolute; right: -1%; bottom: -4%; width: min(46%, 600px); }
+
+  @media (max-width: 860px) {
+    .rencontre, .visage { grid-template-columns: 1fr; }
+    .portrait { aspect-ratio: 1; }
+    .etal, .seul > .offre { grid-template-columns: 1fr; }
+    .seul > .offre .quoi { margin-top: 0; }
+    .livre .wrap { grid-template-columns: 1fr; }
+    .livre .tx { order: -1; }
+    .gros { padding-bottom: 270px; }
+    .gros .troupe { width: min(104%, 460px); right: -4%; }
+  }
+  @media (max-width: 760px) {
+    .hero { height: max(660px, calc(100vh - 62px)); height: max(660px, calc(100svh - 62px)); }
+    .hero .scene { height: 60%; }
+    .etape { gap: 18px; }
+    .etape.deux { margin-left: 0; }
+    .rond { width: 104px; }
+    .etape h3 { font-size: 25px; }
+    .nom { margin-block: .42em .5em; }
+    .fil path { stroke-width: 7; }
+    .autour { gap: 12px; margin-top: 32px; }
+    .autour img { height: 44vw; border-radius: 20px; }
+    .autour img + img { margin-top: 28px; }
+    .lignes > .offre { grid-template-columns: 112px 1fr; gap: 18px; }
+    .duo h2 { font-size: min(6.2vw, 29px); }
+    .duo p { font-size: 15px; max-width: 9.5em; top: 70px; }
+    .duo .g { height: auto; width: 56vw; left: 25%; bottom: 12%; }
+    .duo .p2 .g { height: auto; width: 56vw; left: 75%; bottom: 10%; }
+    .barre b { top: 90%; }
+    .nombres { gap: 0 4vw; }
+    .nombres button { font-size: min(12vw, 72px); }
+  }
+}
+.site.premiere { --debut: .5s; }
+
+@keyframes aube { from { opacity: 1; } }
+@keyframes mot { from { transform: translateY(115%); } }
+@keyframes roue { from { transform: none; } }
+@keyframes leve { from { transform: translateY(190px); } }
+@keyframes venu { from { transform: translateX(160px); opacity: 0; } }
+@keyframes onde { to { transform: scaleY(1); } }
+@keyframes onde2 { from { transform: scale(.4); } to { transform: scale(2.1); opacity: 0; } }
+/* Un tour : il avance, s'arrête et picore, repart, s'arrête encore, puis sort de l'image. */
+@keyframes marche { 0% { transform: translateX(var(--a)); } 26%, 38% { transform: translateX(var(--b)); } 66%, 74% { transform: translateX(var(--c)); } 100% { transform: translateX(var(--d)); } }
+@keyframes elan { 0%, 26% { opacity: 1; } 26.2%, 37.8% { opacity: 0; } 38%, 66% { opacity: 1; } 66.2%, 73.8% { opacity: 0; } 74%, 100% { opacity: 1; } }
+@keyframes pose { 0%, 26% { opacity: 0; } 26.2%, 37.8% { opacity: 1; } 38%, 66% { opacity: 0; } 66.2%, 73.8% { opacity: 1; } 74%, 100% { opacity: 0; } }
+@keyframes arret { 0%, 27% { transform: none; } 28.2% { transform: rotate(62deg); } 29% { transform: rotate(48deg); } 29.8%, 31% { transform: rotate(62deg); } 32.4%, 34% { transform: rotate(-6deg); } 35.2% { transform: rotate(60deg); } 36.6%, 67% { transform: none; } 68.2% { transform: rotate(62deg); } 69% { transform: rotate(50deg); } 70% { transform: rotate(62deg); } 71.4%, 73% { transform: rotate(-5deg); } 74%, 100% { transform: none; } }
+@keyframes pas { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+@keyframes hoche { from { transform: translateX(-2px); } to { transform: translateX(3px); } }
+/* Sur place : il regarde, écoute, puis picore. */
+@keyframes pique { 0%, 14% { transform: none; } 18%, 27% { transform: rotate(-7deg); } 31%, 38% { transform: rotate(4deg); } 42%, 48% { transform: none; } 54% { transform: rotate(62deg); } 58% { transform: rotate(50deg); } 62%, 65% { transform: rotate(62deg); } 71% { transform: rotate(-5deg); } 76%, 100% { transform: none; } }

@@ -64,6 +64,10 @@
 | Effacer un client | `npm run effacer-client` : retire nom, numéro et lieu partout, garde quantités et montants. Refusé avec une commande en cours ou de l'argent à régler | Le client peut le demander, les comptes restent justes |
 | Lien partagé | Titre, phrase et image `partage.jpg`, sans chiffre | Un stock écrit dans l'image serait vite faux |
 | Espace de Babacar | Un petit lien « Admin » vers `/espace`, le même mot en français et en wolof : en haut sur ordinateur, dans le menu du bas sur téléphone. Pas dans le pied de page. Le site public ne charge rien de l'espace et ne dit pas si quelqu'un est connecté. `/espace` reste hors de Google | Demandé par Fallou : Babacar entre depuis le site, sans retenir l'adresse |
+| Accueil (étape 5, à valider par Fallou) | Babacar vient juste après l'ouverture. « Éleveur, Babacar, vous » et « L'expert » ne font plus qu'une section : le trait part de l'éleveur, entoure son nom et arrive chez le client | Fallou trouvait le site générique et veut Babacar au centre |
+| Offres de l'accueil | Une en grand (celle qui a une photo, sinon la plus grande), quatre au plus en lignes, puis le lien vers toutes les offres | Éviter une rangée de cartes identiques |
+| Photos de Babacar | Trois places dans les réglages : visage, au travail, en livraison. Une photo ou un vocal absent ne laisse aucun cadre, aucune silhouette, aucun bouton | Rien de faux en ligne |
+| Transitions | Toutes sous une seconde. Le rideau de la maquette (2,2 s) est raccourci. Au retour : un glissement court | Demande de Fallou |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

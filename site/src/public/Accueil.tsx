@@ -1,38 +1,54 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import './accueil.css';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { lienWhatsApp } from '../../../partage/metier.ts';
+import type { OffrePublique } from '../../../partage/modeles.ts';
 import { nomGenre, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
-import { Poulet } from '../Poulet.tsx';
-import { Attente, Carte } from './Carte.tsx';
-import { Assiette, Icone, Scene, Telephone, Troupe } from './Dessins.tsx';
+import { fondPoulet } from '../Poulet.tsx';
+import { Babacar } from './Babacar.tsx';
+import { Attente, Image, Jauge, mentionOffre } from './Carte.tsx';
+import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { useFeuille } from './Feuille.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
-import { listeMoyens, nombre, nomType, repond } from './mots.ts';
+import { enPoids, listeMoyens, nombre, nomType } from './mots.ts';
+import { useVu } from './mouvement.ts';
+import { Scene, Troupe } from './Scene.tsx';
 import { useTitre } from './titre.ts';
-import { Voix } from './Voix.tsx';
 
 export function Accueil() {
   const { t } = useLangue();
   useTitre(t('titre'));
-  return <><Ouverture /><Encore /><Lien /><Offres /><Duo /><Expert /><Livraison /><Avis /><Fete /><Gros /></>;
+  return <><Ouverture /><Encore /><Babacar /><Offres /><Duo /><Livraison /><Avis /><Fete /><Gros /></>;
+}
+
+/** Les mots montent l'un après l'autre. */
+const Mots = ({ texte }: { texte: string }) => texte.split(' ').map((m, i) => <Fragment key={i}>{i > 0 && ' '}<span className="mot"><i style={{ '--i': i } as CSSProperties}>{m}</i></span></Fragment>);
+
+/** Le nombre de poulets, comme un compteur qui tourne. */
+function Compteur({ n }: { n: number }) {
+  const ecrit = nombre(n);
+  return (
+    <span className="num compteur" role="img" aria-label={ecrit}>
+      {[...ecrit].map((c, i) => (/\d/.test(c) ? <span className="roue" key={i} style={{ '--n': c, '--i': i } as CSSProperties}>{Array.from({ length: 10 }, (_, k) => <b key={k}>{k}</b>)}</span> : <span key={i}>{c}</span>))}
+    </span>
+  );
 }
 
 function Ouverture() {
-  const { t } = useLangue();
+  const { langue, t } = useLangue();
   const { contenu } = useContenu();
   const total = contenu?.accueil.disponibles ?? 0, arrivages = contenu?.offres.some((o) => o.disponibleLe && o.stock > 0);
   const { ouvrir } = useFeuille();
   return (
     <div className="hero">
-      <Scene />
+      <div className="aube" /><Scene />
       <div className="txt"><div className="wrap">
-        <h1>{t('titre')}</h1>
+        <h1><Mots key={langue} texte={t('une_h')} /></h1>
         <div className="dispo">
           {/* Sans aucun poulet à montrer, « Grande quantité » passe devant. */}
           {contenu && !total && !arrivages ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button> : <Link className="btn" to="/poulets">{t('voir')}</Link>}
-          {total > 0 && <p><span className="num">{nombre(total)}</span><span>{t('dispo_jour')}</span></p>}
+          {total > 0 && <p><Compteur n={total} /><span>{t('dispo_jour')}</span></p>}
         </div>
       </div></div>
     </div>
@@ -63,110 +79,56 @@ function Encore() {
   );
 }
 
-/** Le trait qui passe par le centre des trois ronds. Il se dessinera au défilement à l'étape 5. */
-function useFil(liste: RefObject<HTMLOListElement | null>): string {
-  const [d, setD] = useState('');
-  useLayoutEffect(() => {
-    const ol = liste.current;
-    if (!ol) return;
-    const tracer = () => {
-      const b = ol.getBoundingClientRect(), debout = innerWidth <= 760;
-      const p = [...ol.querySelectorAll('.rond')].map((r) => { const q = r.getBoundingClientRect(); return [q.left - b.left + q.width / 2, q.top - b.top + q.height / 2] as const; });
-      if (!b.width || p.length < 3) return;
-      const [x0, y0] = p[0]!;
-      let trait = debout ? `M${x0} -34L${x0} ${y0}` : `M${-innerWidth * 0.2} ${y0 + 60}Q${x0 - 80} ${y0 + 70} ${x0} ${y0}`;
-      for (let i = 1; i < 3; i++) {
-        const [ax, ay] = p[i - 1]!, [cx, cy] = p[i]!;
-        trait += debout ? `C${ax} ${ay + 110} ${cx} ${cy - 110} ${cx} ${cy}` : `C${ax + (cx - ax) * 0.6} ${ay - 70} ${ax + (cx - ax) * 0.4} ${cy + 70} ${cx} ${cy}`;
-      }
-      setD(trait);
-    };
-    const veille = new ResizeObserver(tracer);
-    veille.observe(ol);
-    return () => veille.disconnect();
-  }, [liste]);
-  return d;
-}
-
-function Lien() {
-  const { t } = useLangue();
-  const { contenu } = useContenu();
-  const liste = useRef<HTMLOListElement>(null);
-  const d = useFil(liste);
-  // Les zones viennent des offres visibles, jamais d'une liste écrite d'avance.
-  const zones = [...new Set(contenu?.offres.filter((o) => o.stock > 0).map((o) => o.zone))];
-  return (
-    <div className="lien band"><div className="wrap">
-      <h2>{t('lien_h')}</h2>
-      <ol ref={liste}>
-        <li><div className="rond"><Poulet typeId={1} /></div><div><h3>{t('e1_h')}</h3><p>{zones.length ? remplir(t('e1_p'), { zones: zones.join(', ') }) : t('e1_vide')}</p></div></li>
-        <li><div className="rond"><Telephone /></div><div><h3>{t('e2_h')}</h3><p>{t('e2_p')}</p></div></li>
-        <li><div className="rond"><Assiette /></div><div><h3>{t('e3_h')}</h3><p>{t('e3_p')}</p></div></li>
-        <li className="fil" aria-hidden="true"><svg><path d={d} /></svg></li>
-      </ol>
-    </div></div>
-  );
-}
-
+/** Une offre en grand, les autres en lignes : l'étal du jour. La première est celle qui a une photo, sinon la plus grande. */
 function Offres() {
   const { t } = useLangue();
   const { contenu } = useContenu();
-  const rail = useRef<HTMLDivElement>(null);
+  const etal = useRef<HTMLDivElement>(null), vu = useVu(etal);
   const presentes = contenu?.offres.filter((o) => !o.disponibleLe && o.stock > 0) ?? [], arrivages = contenu?.offres.filter((o) => o.disponibleLe && o.stock > 0) ?? [];
-  const offres = presentes.length ? presentes : arrivages;
-  const pousser = (sens: number) => {
-    const largeur = rail.current?.querySelector<HTMLElement>('.offre')?.offsetWidth ?? 0;
-    rail.current?.scrollBy({ left: sens * largeur * 1.05, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  };
+  const offres = [...(presentes.length ? presentes : arrivages)].sort((a, b) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)) || b.stock - a.stock), autres = offres.slice(1, 5);
   if (contenu && !offres.length) return <div className="band"><div className="wrap"><h2>{t('offres_h')}</h2><p className="grand">{t('aucun')}</p></div></div>;
   return (
     <div className="band"><div className="wrap">
-      <div className="tetiere">
-        <h2>{t(contenu && !presentes.length ? 'arr_h' : 'offres_h')}</h2>
-        {offres.length > 3 && <div className="fl"><button type="button" aria-label={t('a_avant')} onClick={() => pousser(-1)}><Icone nom="avant" epaisseur={2.6} /></button><button type="button" aria-label={t('a_apres')} onClick={() => pousser(1)}><Icone nom="apres" epaisseur={2.6} /></button></div>}
+      <h2>{t(contenu && !presentes.length ? 'arr_h' : 'offres_h')}</h2>
+      <div className={`etal${autres.length ? '' : ' seul'}${vu ? ' vu' : ''}`} ref={etal}>
+        {offres[0] ? <Etal offre={offres[0]} /> : <Attente nombre={1} />}
+        {autres.length > 0 && <div className="lignes">{autres.map((o) => <Etal key={o.id} offre={o} />)}{offres.length > 5 && <Link className="link" to="/poulets">{t('voir')}</Link>}</div>}
       </div>
-      <div className="rail" ref={rail} tabIndex={0} role="region" aria-label={t('n_poulets')}>{contenu ? offres.map((o) => <Carte key={o.id} offre={o} />) : <Attente />}</div>
     </div></div>
   );
 }
+function Etal({ offre: o }: { offre: OffrePublique }) {
+  const { langue, t } = useLangue();
+  const mention = mentionOffre(o, langue, t);
+  return (
+    <Link className="offre" to={`/offre/${o.id}`}>
+      <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} />{o.photoUrl && o.photoIllustration && <small className="illu">{t('illu')}</small>}</span>
+      <span className="quoi">
+        <span className="combien"><span className="num">{nombre(o.stock)}</span> {t(o.stock > 1 ? 'poulets' : 'poulet')}</span>
+        <h3>{nomType(o, langue)}</h3>
+        <span className="z">{o.zone}{o.poids && `, ${enPoids(o.poids)}`}</span>
+        <Jauge offre={o} />
+        <span className="prix">{mention && <span className="bientot">{mention}</span>}{t('prix')}</span>
+      </span>
+    </Link>
+  );
+}
 
+/** On fait glisser la limite : le poulet vivant d'un côté, prêt à cuire de l'autre. */
 function Duo() {
   const { t } = useLangue();
+  const [part, setPart] = useState(50);
   return (
     <>
       <div className="band haut-duo"><div className="wrap"><h2>{t('duo_h')}</h2><p>{t('duo_p')}</p></div></div>
-      <div className="duo">
+      <div className="duo" style={{ '--x': `${part}%` } as CSSProperties}>
         <div className="p1"><h2>{t('vivant')}</h2><p>{t('vivant_p')}</p><img className="g" src="/images/vivant.webp" width="1024" height="1024" loading="lazy" alt={t('a_vivant')} /></div>
         <div className="p2"><h2>{t('pret')}</h2><p>{t('pret_p')}</p><img className="g" src="/images/pret.webp" width="1024" height="1024" loading="lazy" alt={t('a_pret')} /><small className="illu">{t('illu')}</small></div>
-        <div className="barre" />
+        <input type="range" min="6" max="94" value={part} aria-label={t('a_duo')} onChange={(e) => setPart(Number(e.target.value))} />
+        <div className="barre"><b><svg viewBox="0 0 30 20" fill="none" stroke="#07281c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3L2 10l7 7M21 3l7 7-7 7" /></svg></b></div>
       </div>
     </>
   );
-}
-
-export function Heure() {
-  const { t } = useLangue();
-  const { contenu } = useContenu();
-  if (!contenu) return null;
-  const { heureDebut: a, heureFin: b } = contenu.accueil, la = repond(contenu.accueil);
-  return <p className={la ? 'heure la' : 'heure'}>{remplir(t(la ? 'h_la' : 'h_non'), { a, b })}</p>;
-}
-
-function Expert() {
-  const { t } = useLangue();
-  const { contenu } = useContenu();
-  const a = contenu?.accueil;
-  return (
-    <div className="expert band"><div className={a?.photoUrl ? 'wrap' : 'wrap sans'}>
-      {a?.photoUrl && <div className="portrait"><img src={a.photoUrl} alt="Babacar" loading="lazy" /></div>}
-      <div className="tx"><h2>{t('ex_h')}</h2><p>{t('ex_p')}</p>{a?.vocalUrl && <Voix url={a.vocalUrl} />}<Heure />{a?.photoUrl && <Questions whatsapp={a.whatsapp} />}</div>
-      {a && !a.photoUrl && <div className="cote"><Questions whatsapp={a.whatsapp} /></div>}
-    </div></div>
-  );
-}
-function Questions({ whatsapp }: { whatsapp: string }) {
-  const { t } = useLangue();
-  return <><h3>{t('ex_q')}</h3><div className="quest">{t('ex_qs').map((q) => <a key={q} href={lienWhatsApp(whatsapp, `${t('bonjour')} ${q}`)} target="_blank" rel="noopener noreferrer">{q}</a>)}</div></>;
 }
 
 interface RegionDessinee { n: string; d: string; c: [number, number] }
@@ -181,10 +143,13 @@ function Livraison() {
     return () => arret.abort();
   }, []);
   const dakar = regions.find((r) => r.n === 'Dakar'), a = contenu?.accueil;
+  const carte = useRef<SVGSVGElement>(null), vu = useVu(carte, '0px 0px -25% 0px');
+  // Les régions se colorent en partant de Dakar, la plus proche d'abord.
+  const loin = (r: RegionDessinee): number => (dakar ? Math.round(Math.hypot(r.c[0] - dakar.c[0], r.c[1] - dakar.c[1])) : 0);
   return (
     <div className="livre band"><div className="wrap">
-      <svg className="carte" viewBox="0 0 500 365" role="img" aria-label={t('a_carte')}>
-        {regions.map((r) => <path key={r.n} d={r.d} className={r === dakar ? 'dk' : undefined} />)}
+      <svg className={vu && dakar ? 'carte vu' : 'carte'} ref={carte} viewBox="0 0 500 365" role="img" aria-label={t('a_carte')}>
+        {regions.map((r) => <path key={r.n} d={r.d} className={r === dakar ? 'dk' : undefined} style={{ '--k': `${loin(r) * 2}ms` } as CSSProperties} />)}
         {dakar && <><circle cx={dakar.c[0]} cy={dakar.c[1]} r="20" /><text x={dakar.c[0] + 4} y={dakar.c[1] - 24} textAnchor="middle">Dakar</text></>}
       </svg>
       <div className="tx"><h2>{t('livre_h')}</h2>
@@ -219,11 +184,17 @@ function Fete() {
   return <div className="fete"><div className="wrap"><h3>{titre}</h3><p>{texte}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div></div>;
 }
 
+/** On choisit un nombre et la troupe grandit. Le formulaire s'ouvre avec ce nombre, et le client peut encore le changer. */
 function Gros() {
   const { t } = useLangue();
   const { ouvrir } = useFeuille();
+  const [n, setN] = useState(100);
   return (
-    <div className="gros band"><div className="wrap"><h2>{t('gros_h')}</h2><p>{t('gros_p')}</p>
-      <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button></div><Troupe /></div>
+    <div className="gros band"><div className="wrap">
+      <h2>{t('gros_h')}</h2>
+      <div className="nombres" role="group" aria-label={t('combien')}>{[50, 100, 200, 300].map((q) => <button type="button" key={q} aria-pressed={n === q} onClick={() => setN(q)}>{q}</button>)}</div>
+      <p>{t('gros_p')}</p>
+      <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: n })}>{remplir(t('gros_n'), { n })}</button>
+    </div><Troupe quantite={n} /></div>
   );
 }

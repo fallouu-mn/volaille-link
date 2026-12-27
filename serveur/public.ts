@@ -57,7 +57,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
     const [reglages, avis] = await Promise.all([
       base.query<Omit<Accueil, 'avis' | 'moyensPaiement' | 'fete'> & { moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
-          moyens_paiement AS moyens, vocal_url AS "vocalUrl", babacar_photo_url AS "photoUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
+          moyens_paiement AS moyens, vocal_url AS "vocalUrl", babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
           fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, cl.genre FROM avis a JOIN commande c ON c.id = a.commande_id JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND NOT c.exemple ORDER BY a.recu_le DESC, a.id DESC LIMIT 6`),

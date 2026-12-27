@@ -4,11 +4,11 @@ import { devinerRegion, jourDakar, normaliserNumeroClient } from '../../../parta
 import type { CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../../../partage/modeles.ts';
 import { GENRES, nomGenre, remplir, type CleTexte } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
-import { Heure } from './Accueil.tsx';
 import { Icone, Relie } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille, type Demande } from './Feuille.tsx';
+import { Heure } from './Heure.tsx';
 import { garder, lire, type Client } from './memoire.ts';
 import { enDate, nombre, nomType } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
