@@ -1,0 +1,46 @@
+import { Link } from 'react-router';
+import { etatOffre, jourDakar } from '../../../partage/metier.ts';
+import type { CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles.ts';
+import { appeler } from './api.ts';
+import { LigneCommande } from './Commandes.tsx';
+import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
+import { ditJour, enMois, francs, quoi } from './mots.ts';
+import { Vignette } from './Stocks.tsx';
+
+const Bloc = ({ titre, commandes, vide }: { titre: string; commandes: CommandeEspace[]; vide?: string }) => (commandes.length > 0 || vide) && (
+  <><h2>{titre}</h2><div className="bloc">{commandes.map((c) => <LigneCommande key={c.id} commande={c} />)}{!commandes.length && <p className="vide-e">{vide}</p>}</div></>
+);
+
+export function Aujourdhui() {
+  const { donnees, ouvrir, faire, dire } = useDonnees();
+  const heure = new Date().getUTCHours(); // l'heure de Dakar
+  const salut = <div className="tt"><h1>{heure < 18 ? 'Bonjour' : 'Bonsoir'} Babacar</h1></div>;
+  if (!donnees) return <>{salut}<Attente /></>;
+  const { demandes: [premiere, ...autres], aConfirmer, aLivrer, aRendre, gagneCeMois, resteAEncaisser } = donnees.aujourdhui;
+  const etat = (o: OffreEspace) => etatOffre(o.disponibleLe, o.stockVerifieLe).etat;
+  const aVerifier = donnees.offres.filter((o) => etat(o) === 'ARRIVEE_A_CONFIRMER' || (etat(o) === 'A_VERIFIER' && o.stock > 0));
+  const bon = (o: OffreEspace) => { faire('Stock vérifié', () => appeler<Fait>(`/espace/offres/${o.id}/verifier`, 'POST')).catch((e: unknown) => dire(phraseErreur(e))); };
+  return (
+    <>
+      {salut}
+      {premiere ? (
+        <div className="une"><div><h2>{premiere.nom} attend votre prix</h2><p>{quoi(premiere)}, livraison à {premiere.lieu}, {ditJour(premiere.dateSouhaitee)}</p></div>
+          <button type="button" className="btn" onClick={() => ouvrir(premiere.id)}>Donner le prix</button></div>
+      ) : <div className="une"><div><h2>Toutes les demandes ont une réponse</h2><p>La prochaine demande s’affichera ici.</p></div></div>}
+      <Bloc titre="Argent à rendre" commandes={aRendre} />
+      <Bloc titre="Avance reçue, il manque des poulets" commandes={aConfirmer} />
+      <Bloc titre="Autres demandes" commandes={autres} />
+      <Bloc titre="À livrer aujourd’hui" commandes={aLivrer} vide="Aucune livraison prévue aujourd’hui." />
+      <h2>Ces stocks sont-ils toujours bons ?</h2>
+      <div className="bloc">
+        {aVerifier.map((o) => (
+          <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />Ils devaient arriver : à confirmer</>}</small></span>
+            <span className="act">{!o.disponibleLe && <button type="button" className="ok" onClick={() => bon(o)}>Toujours bon</button>}<Link to="/espace/stocks">Changer</Link></span></div>
+        ))}
+        {!aVerifier.length && <p className="vide-e">Tous les stocks sont vérifiés.</p>}
+      </div>
+      <h2>Bénéfice de {enMois(jourDakar().slice(0, 7))}</h2>
+      <div className="bloc gain"><p className={gagneCeMois < 0 ? 'gros-n perte' : 'gros-n'}>{francs(gagneCeMois)}</p><p className="note">Commandes livrées ce mois-ci, transport déduit.{resteAEncaisser > 0 && <><br /><b>Reste à encaisser : {francs(resteAEncaisser)}</b></>}</p><Link className="link" to="/espace/benefices">Voir le détail</Link></div>
+    </>
+  );
+}

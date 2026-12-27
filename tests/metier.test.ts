@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculer, devinerRegion, francs, lienWhatsApp, messageClient, messagePrix, normaliserNumero, peutPasserA, repartir, stockRetire, type Commande, etatOffre } from '../partage/metier.ts';
+import { calculer, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, peutPasserA, repartir, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
 import { TEXTES } from '../partage/textes.ts';
 
 const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
@@ -69,4 +69,46 @@ test('un arrivage dont la date est là attend une confirmation, il ne devient pa
   assert.deepEqual([etat('2027-01-11'), etat('2027-01-10'), etat('2027-01-02')], ['ARRIVAGE', 'ARRIVEE_A_CONFIRMER', 'ARRIVEE_A_CONFIRMER']);
   assert.deepEqual([etat(null), etat(null, hier)], ['DISPONIBLE', 'A_VERIFIER']);
   assert.equal(etatOffre(null, '2027-01-07T08:00:00Z', midi).joursSansVerifier, 3);
+});
+test('numéro d’un client : mobile, fixe ou étranger, et une seule forme par numéro', () => {
+  const memes: Record<string, string[]> = {
+    '+221774836390': ['77 483 63 90', '+221 77 483 63 90', '00221774836390', '221774836390', '77-483-63-90', '77.483.63.90', '\u202a+221\u00a077\u202f483 63 90\u202c', '77‑483‑63‑90'],
+    '+221338234567': ['33 823 45 67', '+221 33 823 45 67', '00 221 33 823 45 67', '221338234567'],
+    '+33612345678': ['+33 6 12 34 56 78', '0033612345678', '+33 (0)6 12 34 56 78', '+33 06 12 34 56 78'],
+    '+2250712345678': ['+225 07 12 34 56 78', '002250712345678'],
+    '+12125550123': ['+1 (212) 555-0123', '001 212 555 0123'],
+  };
+  for (const [attendu, ecrits] of Object.entries(memes)) for (const n of ecrits) assert.equal(normaliserNumeroClient(n), attendu, n);
+  // Sans + ni 00, un numéro est sénégalais : un numéro étranger sans indicatif clair est refusé, pas deviné.
+  for (const n of ['33612345678', '0612345678', '88 123 45 67', '+221 88 123 45 67', '+221 77 483 63', '+33', '+0612345678', '+1234567890123456', '77 483 63 9a', '+', '']) assert.equal(normaliserNumeroClient(n), null, n);
+  assert.ok(estFixe('+221338234567') && !estFixe('+221774836390') && !estFixe('+33612345678'));
+});
+test('la connexion de Babacar garde sa règle : un mobile sénégalais seulement', () => {
+  for (const n of ['33 823 45 67', '+221 33 823 45 67', '+33 6 12 34 56 78', '0033612345678']) assert.equal(normaliserNumero(n), null, n);
+});
+test('hors de Dakar : un montant ou « Offerte », jamais rien', () => {
+  const c = { prixVente: 3500, region: 'AUTRE_REGION', livraisonClient: 0, livraisonOfferte: false } as const;
+  assert.match(manquePourPrix(c)!, /Offerte/);
+  assert.equal(manquePourPrix({ ...c, livraisonOfferte: true }), null);
+  assert.equal(manquePourPrix({ ...c, livraisonClient: 40_000 }), null);
+  assert.equal(manquePourPrix({ ...c, region: 'DAKAR' }), null);
+  assert.match(manquePourPrix({ ...c, region: 'DAKAR', prixVente: null })!, /prix/);
+});
+test('retours en arrière : rouvrir avant l’avance, et Terminée redevient Livrée', () => {
+  assert.ok(peutPasserA('AVANCE_ATTENDUE', 'NOUVELLE') && peutPasserA('TERMINEE', 'LIVREE'));
+  assert.ok(!peutPasserA('CONFIRMEE', 'NOUVELLE') && !peutPasserA('CONFIRMEE', 'AVANCE_ATTENDUE') && !peutPasserA('LIVREE', 'CONFIRMEE') && !peutPasserA('TERMINEE', 'ANNULEE') && !peutPasserA('ANNULEE', 'NOUVELLE'));
+});
+test('paiement : une somme barrée ne compte plus, une avance se rend après une annulation', () => {
+  const k = calculer(simple(50)), s = (montant: number, barree = false) => ({ montant, barree });
+  assert.deepEqual(suivrePaiement(k, 'AVANCE_ATTENDUE', [s(50_000)], false), { recu: 50_000, reste: 125_000, avanceManquante: 37_500, aRendre: 0 });
+  assert.deepEqual(suivrePaiement(k, 'LIVREE', [s(87_500), s(87_500, true)], false), { recu: 87_500, reste: 87_500, avanceManquante: 0, aRendre: 0 });
+  assert.deepEqual(suivrePaiement(k, 'ANNULEE', [s(87_500)], false), { recu: 87_500, reste: 0, avanceManquante: 0, aRendre: 87_500 });
+  assert.equal(suivrePaiement(k, 'ANNULEE', [s(87_500)], true).aRendre, 0);
+});
+test('le bénéfice se partage entre éleveurs sans perdre un franc', () => {
+  const p = (...q: number[]) => q.map((quantite, i) => ({ offreId: i + 1, quantite, prixEleveur: 1 }));
+  assert.deepEqual(partagerMarge(20_000, p(50)), [20_000]);
+  assert.deepEqual(partagerMarge(100, p(1, 1, 1)), [34, 33, 33]);
+  assert.deepEqual(partagerMarge(-100, p(1, 1, 1)), [-34, -33, -33]);
+  assert.deepEqual(partagerMarge(0, p(2, 1)), [0, 0]);
 });

@@ -1,16 +1,17 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Eleveur, Fait, OffreEspace, TypePoulet } from '../../../partage/modeles.ts';
+import type { Aujourdhui, Eleveur, Fait, OffreEspace, TypePoulet } from '../../../partage/modeles.ts';
 import { appeler, ErreurApi } from './api.ts';
 
 interface Donnees {
   offres: OffreEspace[]; eleveurs: Eleveur[]; types: TypePoulet[];
   /** Faux tant que Cloudinary n'est pas réglé sur le serveur. */
   photos: boolean;
+  aujourdhui: Aujourdhui;
 }
 interface Valeur {
   donnees: Donnees | null; panne: string; charger: () => Promise<void>;
   /** Envoie un changement, met la liste à jour et propose « Annuler ». Une erreur est rendue à l'appelant. */
-  faire: <T extends Fait>(phrase: string, demande: () => Promise<T>) => Promise<T>;
+  faire: <T extends Fait>(phrase: string | ((r: T) => string), demande: () => Promise<T>) => Promise<T>;
   /** + et − : l'écran change aussitôt, les appuis rapides partent ensemble. */
   varier: (offreId: number, pas: number) => void;
   /** Le chiffre tapé remplace les appuis pas encore envoyés. */
@@ -18,6 +19,10 @@ interface Valeur {
   dire: (phrase: string) => void;
   /** Un panneau s'ouvre : le bandeau ne doit pas cacher son bouton. */
   taire: () => void;
+  /** Augmente à chaque rechargement : les écrans qui lisent autre chose relisent aussi. */
+  tour: number;
+  /** La commande ouverte dans le panneau, depuis n'importe quel écran. */
+  commande: number | null; ouvrir: (commandeId: number | null) => void;
 }
 const Contexte = createContext<Valeur | null>(null);
 export function useDonnees(): Valeur {
@@ -35,6 +40,8 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
   const [panne, setPanne] = useState('');
   const [enAttente, setEnAttente] = useState<Record<number, number>>({});
   const [bandeau, setBandeau] = useState<{ phrase: string; action: number | null } | null>(null);
+  const [tour, setTour] = useState(0);
+  const [commande, ouvrir] = useState<number | null>(null);
   const lot = useRef(new Map<number, { total: number; minuteur: number }>());
   const file = useRef<Promise<unknown>>(Promise.resolve());
   const minuteur = useRef(0);
@@ -57,18 +64,19 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
 
   const charger = useCallback(async () => {
     try {
-      const [offres, eleveurs, types, photos] = await Promise.all([appeler<OffreEspace[]>('/espace/offres'), appeler<Eleveur[]>('/espace/eleveurs'),
-        appeler<TypePoulet[]>('/espace/types'), appeler<{ disponibles: boolean }>('/espace/photos')]);
-      setDonnees({ offres, eleveurs, types, photos: photos.disponibles });
+      const [offres, eleveurs, types, photos, aujourdhui] = await Promise.all([appeler<OffreEspace[]>('/espace/offres'), appeler<Eleveur[]>('/espace/eleveurs'),
+        appeler<TypePoulet[]>('/espace/types'), appeler<{ disponibles: boolean }>('/espace/photos'), appeler<Aujourdhui>('/espace/aujourdhui')]);
+      setDonnees({ offres, eleveurs, types, photos: photos.disponibles, aujourdhui });
+      setTour((t) => t + 1);
       setPanne('');
     } catch (e) { setPanne(phraseErreur(e)); }
   }, []);
   useEffect(() => { void charger(); }, [charger]);
 
-  const faire = useCallback(<T extends Fait>(phrase: string, demande: () => Promise<T>) => aTour(async () => {
+  const faire = useCallback(<T extends Fait>(phrase: string | ((r: T) => string), demande: () => Promise<T>) => aTour(async () => {
     const r = await demande();
     await charger();
-    montrer(phrase, r.action);
+    montrer(typeof phrase === 'string' ? phrase : phrase(r), r.action);
     return r;
   }), [aTour, charger, montrer]);
 
@@ -107,12 +115,15 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
     await faire('Stock mis à jour sur le site', () => appeler<Fait>(`/espace/offres/${id}/stock`, 'POST', { stock }));
   }, [faire, oublier]);
 
-  // Le téléphone se verrouille ou la page se ferme : on n'attend pas la fin du délai.
+  // Le téléphone se verrouille ou la page se ferme : on n'attend pas la fin du délai. Au retour, on montre les nouvelles demandes.
   useEffect(() => {
-    const partir = () => { if (document.visibilityState === 'hidden') for (const id of [...lot.current.keys()]) envoyer(id); };
+    const partir = () => {
+      if (document.visibilityState === 'hidden') for (const id of [...lot.current.keys()]) envoyer(id);
+      else void aTour(charger);
+    };
     document.addEventListener('visibilitychange', partir);
     return () => document.removeEventListener('visibilitychange', partir);
-  }, [envoyer]);
+  }, [aTour, charger, envoyer]);
 
   const annuler = (action: number) => {
     setBandeau(null);
@@ -125,7 +136,7 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
     const stock = Math.max(0, o.stock + (enAttente[o.id] ?? 0));
     return stock === o.stock ? o : { ...o, stock, stockReference: Math.max(o.stockReference, stock) };
   }) }, [donnees, enAttente]);
-  const valeur = useMemo<Valeur>(() => ({ donnees: visibles, panne, charger, faire, varier, fixer, dire, taire }), [visibles, panne, charger, faire, varier, fixer, dire, taire]);
+  const valeur = useMemo<Valeur>(() => ({ donnees: visibles, panne, charger, faire, varier, fixer, dire, taire, tour, commande, ouvrir }), [visibles, panne, charger, faire, varier, fixer, dire, taire, tour, commande]);
 
   return (
     <Contexte value={valeur}>
@@ -138,9 +149,30 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
   );
 }
 
-/** Pendant le chargement : la forme des cartes. En panne : la phrase et « Réessayer ». */
-export function Attente() {
-  const { panne, charger } = useDonnees();
+/** Lit une adresse du serveur, et la relit après chaque changement. L'ancienne valeur reste à l'écran pendant ce temps. */
+export function useLecture<T>(chemin: string | null): { valeur: T | null; panne: string; relire: () => void } {
+  const { tour } = useDonnees();
+  const [lu, setLu] = useState<{ chemin: string; valeur: T } | null>(null);
+  const [panne, setPanne] = useState('');
+  const [essai, setEssai] = useState(0);
+  useEffect(() => {
+    if (chemin === null) return;
+    let actuel = true;
+    appeler<T>(chemin).then((valeur) => { if (actuel) { setLu({ chemin, valeur }); setPanne(''); } }).catch((e: unknown) => {
+      if (!actuel) return;
+      setPanne(phraseErreur(e));
+      // Elle n'existe plus : ne pas laisser l'ancienne à l'écran.
+      if (e instanceof ErreurApi && e.code === 404) setLu(null);
+    });
+    return () => { actuel = false; };
+  }, [chemin, tour, essai]);
+  return { valeur: lu && lu.chemin === chemin ? lu.valeur : null, panne, relire: useCallback(() => setEssai((n) => n + 1), []) };
+}
+
+/** Pendant le chargement : la forme des cartes. En panne : la phrase et « Réessayer ». Sans `lecture`, celle des données communes. */
+export function Attente({ lecture }: { lecture?: { panne: string; relire: () => void } }) {
+  const commun = useDonnees();
+  const panne = lecture ? lecture.panne : commun.panne, charger = lecture ? lecture.relire : commun.charger;
   if (panne) return <div className="bloc vide-e"><p role="alert">{panne}</p><button type="button" className="link" onClick={() => void charger()}>Réessayer</button></div>;
   return <div className="bloc" aria-busy="true" aria-label="Chargement">{[0, 1, 2].map((i) => <div key={i} className="rg ombre"><span className="vig" /><span className="m"><i /><i /></span></div>)}</div>;
 }

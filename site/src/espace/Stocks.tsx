@@ -1,16 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { etatOffre, francs, jourDakar } from '../../../partage/metier.ts';
+import { etatOffre, jourDakar } from '../../../partage/metier.ts';
 import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
+import { enDate, entier, francs } from './mots.ts';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
-const enDate = (j: string): string => new Date(`${j}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const demain = (): string => jourDakar(new Date(Date.now() + 86_400_000));
-const entier = (t: string): number | null => (/^\d{1,8}$/.test(t.trim()) ? Number(t) : null);
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
 type Ouvert = { quoi: 'ajout' } | { quoi: 'modifier' | 'arrivee'; offre: OffreEspace } | null;
@@ -44,7 +43,7 @@ export function Stocks() {
   );
 }
 
-const Vignette = ({ offre: o }: { offre: OffreEspace }) => (
+export const Vignette = ({ offre: o }: { offre: OffreEspace }) => (
   <span className="vig" style={{ background: fondPoulet(o.typeId, o.stock) }}>{o.photoUrl ? <img src={o.photoUrl} alt="" loading="lazy" /> : <Poulet typeId={o.typeId} />}</span>
 );
 
@@ -76,7 +75,8 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: 'modif
       <div>
         <b>{o.nomType}</b>
         <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
-        {(!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
+        {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}
+        {!o.exemple && (!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
         {etat === 'A_VERIFIER' && joursSansVerifier >= 3 && <small className="alerte">Pas vérifié depuis {joursSansVerifier} jours</small>}
         <span className={part < 0.3 ? 'jauge bas-stock' : 'jauge'}><i style={{ transform: `scaleX(${part})` }} /></span>
       </div>

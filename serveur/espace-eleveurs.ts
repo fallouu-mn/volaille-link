@@ -6,7 +6,7 @@ import { transaction, type Base } from './base.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 
 // « Poulets » : ce qui est disponible maintenant, sans les arrivages.
-const LISTE = `SELECT e.id, e.nom, e.telephone, e.adresse, e.zone, e.notes, e.actif,
+const LISTE = `SELECT e.id, e.nom, e.telephone, e.adresse, e.zone, e.notes, e.actif, e.exemple,
   coalesce((SELECT sum(o.stock) FROM offre o WHERE o.eleveur_id = e.id AND o.disponible_le IS NULL), 0)::int AS poulets FROM eleveur e`;
 
 const texte = (max: number) => ({ type: ['string', 'null'], maxLength: max });

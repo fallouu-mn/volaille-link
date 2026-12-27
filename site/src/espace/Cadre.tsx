@@ -1,8 +1,13 @@
-import type { ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
-import { FournisseurDonnees } from './Donnees.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { Aujourdhui } from './Aujourdhui.tsx';
+import { Commandes } from './Commandes.tsx';
+import { Detail } from './Detail.tsx';
+import { FournisseurDonnees, useDonnees } from './Donnees.tsx';
 import { Eleveurs } from './Eleveurs.tsx';
+import { Recherche } from './Recherche.tsx';
 import { Stocks } from './Stocks.tsx';
+import { Benefices, Clients } from './Suivi.tsx';
 
 // Les icônes et l'ordre du menu viennent de la maquette (docs/maquette/espace.js).
 const ICONES = {
@@ -18,16 +23,43 @@ const adresse = (e: Ecran): string => (e === 'jour' ? '/espace' : `/espace/${e}`
 const Icone = ({ nom }: { nom: Ecran }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={nom === 'plus' ? 4 : 2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONES[nom]} /></svg>
 );
-const Onglet = ({ ecran, titre }: { ecran: Ecran; titre: string }) => <NavLink to={adresse(ecran)} end={ecran === 'jour'}><Icone nom={ecran} />{titre}</NavLink>;
+const Onglet = ({ ecran, titre }: { ecran: Ecran; titre: string }) => <NavLink to={adresse(ecran)} end={ecran === 'jour'}><Icone nom={ecran} />{titre}{ecran === 'commandes' && <Pastille />}</NavLink>;
 
-/** Écran pas encore construit : il sera remplacé aux étapes 3 et 6. */
+/** Le nombre de demandes qui attendent un prix. */
+function Pastille() {
+  const n = useDonnees().donnees?.aujourdhui.demandes.length ?? 0;
+  return n > 0 && <span className="pt" aria-label={`${n} sans réponse`}>{n}</span>;
+}
+function CommandeOuverte() {
+  const { commande, ouvrir } = useDonnees();
+  return commande !== null && <Detail key={commande} id={commande} fermer={() => ouvrir(null)} />;
+}
+
+/** Babacar retrouve son dernier écran quand il rouvre son espace. */
+const DERNIER = 'vl-espace-ecran';
+const lireDernier = (): string | null => { try { return localStorage.getItem(DERNIER); } catch { return null; } };
+function useDernierEcran(): string | null {
+  const { pathname } = useLocation();
+  const net = pathname.replace(/\/+$/, '');
+  const [retour] = useState(() => { const d = lireDernier(); return net === '/espace' && ECRANS.some(([e]) => e !== 'jour' && adresse(e) === d) ? d : null; });
+  const [fait, setFait] = useState(retour === null);
+  useEffect(() => {
+    if (!fait) { if (net === retour) setFait(true); return; }
+    try { localStorage.setItem(DERNIER, net); } catch { /* navigation privée : on s'en passe */ }
+  }, [fait, net, retour]);
+  return fait ? null : retour;
+}
+
+/** Écran pas encore construit : il sera remplacé à l'étape 6. */
 const Vide = ({ titre }: { titre: string }) => <><div className="tt"><h1>{titre}</h1></div><div className="bloc"><p className="vide-e">Cet écran n’est pas encore prêt.</p></div></>;
 
-const PRETS: Partial<Record<Ecran, ReactNode>> = { stocks: <Stocks />, eleveurs: <Eleveurs /> };
+const PRETS: Partial<Record<Ecran, ReactNode>> = { jour: <Aujourdhui />, commandes: <Commandes />, stocks: <Stocks />, benefices: <Benefices />, eleveurs: <Eleveurs />, clients: <Clients /> };
 
 export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }) {
+  const retour = useDernierEcran();
   return (
     <FournisseurDonnees>
+    {retour && <Navigate to={retour} replace />}
     <div className="cadre">
       <nav className="cote" aria-label="Espace">
         <span className="logo">Volaille Link</span>
@@ -35,6 +67,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
         <div className="bas"><Link to="/">Voir le site des clients</Link><button type="button" onClick={sortir}>Se déconnecter</button></div>
       </nav>
       <main className="zone">
+        <Recherche />
         <p className="err" role="alert">{erreur}</p>
         <Routes>
           {ECRANS.map(([e, t]) => <Route key={e} path={e === 'jour' ? '/' : e} element={PRETS[e] ?? <Vide titre={t} />} />)}
@@ -53,6 +86,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
         <Onglet ecran="plus" titre="Plus" />
       </nav>
     </div>
+    <CommandeOuverte />
     </FournisseurDonnees>
   );
 }

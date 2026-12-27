@@ -9,8 +9,10 @@ import { routesActions } from './actions.ts';
 import { confiance } from './adresse.ts';
 import type { Base } from './base.ts';
 import { routesConnexion, sessionOuverte } from './connexion.ts';
+import { routesCommandes } from './espace-commandes.ts';
 import { routesEleveurs } from './espace-eleveurs.ts';
 import { routesOffres } from './espace-offres.ts';
+import { routesSuivi } from './espace-suivi.ts';
 import { routesPhotos, type Cloudinary } from './photos.ts';
 import { routesPubliques } from './public.ts';
 import { Refus } from './refus.ts';
@@ -62,6 +64,8 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   await app.register(async (espace) => {
     await espace.register(routesEleveurs, { base });
     await espace.register(routesOffres, { base, cloudinary });
+    await espace.register(routesCommandes, { base });
+    await espace.register(routesSuivi, { base });
     await espace.register(routesPhotos, { cloudinary });
     await espace.register(routesActions, { base });
   }, { prefix: '/api/espace' });

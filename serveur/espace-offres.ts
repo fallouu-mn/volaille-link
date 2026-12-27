@@ -10,7 +10,7 @@ import { varier } from './stock.ts';
 
 const LISTE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "nomType", o.eleveur_id AS "eleveurId", e.nom AS "nomEleveur", e.zone, e.actif AS "eleveurActif", o.poids, o.stock,
   o.stock_reference AS "stockReference", o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.photo_url AS "photoUrl", o.photo_illustration AS "photoIllustration",
-  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe"
+  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple
   FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id`;
 
 const id = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
@@ -55,8 +55,8 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     return rep.code(201).send(await transaction(base, async (c) => {
       if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
       if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
-      const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le)
-        VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, exemple)
+        SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
       [o.typeId, o.eleveurId, o.poids?.trim() || null, o.stock, o.prixEleveur, o.prixVente, o.photoUrl ?? null, Boolean(o.photoUrl && o.photoIllustration), o.disponibleLe ?? null])).rows[0]!.id;
       await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [offreId, o.stock]);
       return { action: await noter(c, 'AJOUT_OFFRE', offreId), offre: (await c.query<OffreEspace>(`${LISTE} WHERE o.id = $1`, [offreId])).rows[0]! };

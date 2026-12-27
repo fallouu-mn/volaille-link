@@ -1,11 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { transaction, type Base } from './base.ts';
+import { retirerAjout, revenirCommande, type Photo } from './commandes.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -41,6 +42,8 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     if (!a) throw new Refus(409, 'C’est trop tard pour annuler.');
     if (a.genre === 'OFFRE') await revenir(c, 'offre', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'COMMANDE') await revenirCommande(c, a.cible_id, a.avant as Photo, a.apres as Photo);
+    else if (a.genre === 'AJOUT_COMMANDE') await retirerAjout(c, a.cible_id, Number(a.apres.version), a.avant.nouveauClient as number | null);
     else {
       try {
         if (a.genre === 'AJOUT_OFFRE') await c.query('DELETE FROM mouvement_stock WHERE offre_id = $1', [a.cible_id]);

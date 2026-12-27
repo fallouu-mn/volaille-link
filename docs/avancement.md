@@ -3,7 +3,7 @@
 - [x] 0. Socle vérifié sur le PC : serveur, base et site se parlent
 - [x] 1. Connexion de Babacar
 - [x] 2. Éleveurs, stocks et photos (**envoi réel vers Cloudinary PAS ENCORE TESTÉ**)
-- [ ] 3. Commandes, prix, avance et bénéfices
+- [x] 3. Commandes, prix, avance et bénéfices
 - [ ] 4. Site public et commande WhatsApp
 - [ ] 5. Animations et finitions
 - [ ] 6. Notifications, rappel, partage, avis et fêtes
@@ -52,3 +52,19 @@
   - Étape 3 : écran « Aujourd'hui » et recherche. Une répartition ne doit jamais prendre dans une offre qui a encore une date (`disponible_le`). Le stock change par `varier` de `serveur/stock.ts`.
   - Étape 4 : le total de l'accueil compte seulement les offres sans date.
   - Étape 6 : « Partager » et « Prévenir ».
+
+### 27 décembre 2026, étape 3 : commandes, prix, avance et bénéfices
+- **Marche :** écrans Aujourd'hui, Commandes, Bénéfices, Clients, recherche (Ctrl + K). Détail d'une commande : parts par éleveur, « Répartir pour moi », prix et bénéfice en direct, message WhatsApp prêt, avance, livraison, reste, annulation. Commande ajoutée par Babacar. Dernier écran retrouvé.
+- **Règles ajoutées par Fallou :** avance à rendre, bénéfice au mois de la livraison, client reconnu par son numéro (fixes et étrangers compris), commande « Nouvelle » modifiable et réouverture sans somme reçue, somme barrée avec sa raison, livraison hors de Dakar avec un montant ou « Offerte ». Toutes sont dans `decisions.md`.
+- **Exemples :** `npm run demo` les ajoute, `npm run demo:enlever` les retire. Essayés sur la base `test`, pas sur `dev`.
+- **Corrigé :** après VL-9999, la référence aurait été coupée à quatre chiffres. Elle continue à VL-10000.
+- **Preuves :**
+  - `npm run verifier` : types sans erreur, 34 tests réussis sur 34, site construit.
+  - `npm run test:base` : 66 tests réussis sur 66.
+  - `npm run dev` : « Base mise à jour : 004_commandes.sql », « Serveur prêt sur http://localhost:8081 ».
+  - Navigateur, sur la base `test` : 57 contrôles réussis, aucune erreur JavaScript. Captures en 390 px et 1280 px, à côté de la maquette, dans `captures/etape-3` (hors de Git).
+- **Pas testé :** l'ouverture de WhatsApp sur un vrai téléphone. Seul le lien est contrôlé : bon numéro, bon message.
+- **Reste :**
+  - Étape 4 : la commande du site passe par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`. Le formulaire utilise `normaliserNumeroClient`.
+  - Étape 6 : seuil d'avance et moyens de paiement modifiables dans Réglages. L'écran des sommes propose pour l'instant les six moyens.
+  - Toujours à tester : l'envoi réel vers Cloudinary (voir étape 2).

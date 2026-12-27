@@ -2,13 +2,16 @@
 
 export const STATUTS = ['NOUVELLE', 'AVANCE_ATTENDUE', 'CONFIRMEE', 'LIVREE', 'TERMINEE', 'ANNULEE'] as const;
 export type Statut = (typeof STATUTS)[number];
+export const NOMS_STATUT: Record<Statut, string> = { NOUVELLE: 'Nouvelle', AVANCE_ATTENDUE: 'Avance attendue', CONFIRMEE: 'Confirmée', LIVREE: 'Livrée', TERMINEE: 'Terminée', ANNULEE: 'Annulée' };
 
 const SUIVANTS: Record<Statut, readonly Statut[]> = {
   NOUVELLE: ['AVANCE_ATTENDUE', 'CONFIRMEE', 'ANNULEE'],
-  AVANCE_ATTENDUE: ['CONFIRMEE', 'ANNULEE'],
+  // Retour à NOUVELLE : pour la corriger, et seulement si aucune somme n'est reçue.
+  AVANCE_ATTENDUE: ['CONFIRMEE', 'ANNULEE', 'NOUVELLE'],
   CONFIRMEE: ['LIVREE', 'ANNULEE'],
   LIVREE: ['TERMINEE'],
-  TERMINEE: [],
+  // Retour à LIVREE : une somme a été barrée et il manque de l'argent. Le stock ne bouge pas.
+  TERMINEE: ['LIVREE'],
   ANNULEE: [],
 };
 export const peutPasserA = (de: Statut, vers: Statut): boolean => SUIVANTS[de].includes(vers);
@@ -70,6 +73,34 @@ export function repartir(quantite: number, typeVoulu: number, stocks: readonly S
   return parts;
 }
 
+/**
+ * La part de chaque éleveur dans le bénéfice d'une commande, selon le nombre de poulets.
+ * Les francs qui restent vont aux premières parts : la somme est toujours exactement la marge.
+ */
+export function partagerMarge(marge: number, parts: readonly Part[]): number[] {
+  const total = parts.reduce((t, p) => t + p.quantite, 0);
+  const signe = marge < 0 ? -1 : 1, positif = Math.abs(marge);
+  const l = parts.map((p) => Math.floor((positif * p.quantite) / total));
+  let reste = positif - l.reduce((t, n) => t + n, 0);
+  return l.map((n) => signe * (reste-- > 0 ? n + 1 : n) || 0);
+}
+
+export interface Paiement {
+  /** Ce qui est vraiment reçu : les sommes barrées ne comptent pas. */
+  recu: number;
+  /** Ce que le client doit encore. 0 pour une commande annulée. */
+  reste: number;
+  /** Ce qui manque pour que l'avance soit complète. */
+  avanceManquante: number;
+  /** Commande annulée avec de l'argent reçu et pas encore rendu. */
+  aRendre: number;
+}
+export function suivrePaiement(compte: Pick<Compte, 'total' | 'avance'>, statut: Statut, sommes: readonly { montant: number; barree: boolean }[], rendue: boolean): Paiement {
+  const recu = sommes.reduce((t, s) => (s.barree ? t : t + s.montant), 0);
+  const annulee = statut === 'ANNULEE';
+  return { recu, reste: annulee ? 0 : Math.max(0, compte.total - recu), avanceManquante: annulee ? 0 : Math.max(0, compte.avance - recu), aRendre: annulee && !rendue ? recu : 0 };
+}
+
 export type Region = 'DAKAR' | 'AUTRE_REGION';
 const simplifier = (s: string): string =>
   s.toLowerCase().replaceAll('œ', 'oe').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -88,6 +119,41 @@ export function normaliserNumero(saisi: string): string | null {
   const n = saisi.replace(/[\s.()-]/g, '').replace(/^(\+|00)?221(?=\d{9}$)/, '');
   return /^7\d{8}$/.test(n) ? `+221${n}` : null;
 }
+
+// Les pays d'où écrivent souvent les clients et où le 0 du début disparaît après l'indicatif : +33 06… est +33 6…
+const ZERO_EN_TROP = /^(33|32|31|41|44|49|212|213|27)0+/;
+
+/**
+ * Le numéro d'un client sous une seule forme, ou null : mobile (7…) ou fixe (33…) sénégalais, ou numéro étranger écrit avec + ou 00.
+ * Sans indicatif, un numéro est sénégalais. C'est cette forme qui reconnaît un client : le même numéro écrit autrement ne crée pas de doublon.
+ * La connexion de Babacar garde `normaliserNumero`.
+ */
+export function normaliserNumeroClient(saisi: string): string | null {
+  // Un numéro copié depuis un contact peut contenir des tirets spéciaux et des signes invisibles.
+  const n = saisi.replace(/\(0\)/g, '').replace(/[\s.()/\-\u2010-\u2015\u200b-\u200f\u202a-\u202e\u2060-\u2069]/g, '');
+  const etranger = /^(?:\+|00)([1-9]\d*)$/.exec(n)?.[1];
+  if (etranger && !etranger.startsWith('221')) {
+    const net = etranger.replace(ZERO_EN_TROP, '$1');
+    return /^\d{8,15}$/.test(net) ? `+${net}` : null;
+  }
+  const local = (etranger ?? n).replace(/^221(?=\d{9}$)/, '');
+  return /^(7\d{8}|33\d{7})$/.test(local) ? `+221${local}` : null;
+}
+/** Un fixe sénégalais : WhatsApp n'y est en général pas. */
+export const estFixe = (numero: string): boolean => /^\+22133\d{7}$/.test(numero);
+
+/** Hors de Dakar, Babacar met un montant ou choisit « Offerte ». Sans choix, le message dirait « gratuite » par erreur. */
+export const livraisonDecidee = (region: Region, livraisonClient: number, offerte: boolean): boolean => region === 'DAKAR' || livraisonClient > 0 || offerte;
+
+/** Ce qui manque avant de donner le prix au client, en une phrase, ou null si tout est prêt. */
+export function manquePourPrix(c: { prixVente: number | null; region: Region; livraisonClient: number; livraisonOfferte: boolean }): string | null {
+  if (!c.prixVente) return 'Mettez le prix par poulet.';
+  return livraisonDecidee(c.region, c.livraisonClient, c.livraisonOfferte) ? null : 'Mettez le montant de la livraison, ou choisissez « Offerte ».';
+}
+const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
+/** L'état de la répartition, en une phrase. */
+export const phraseRepartition = (quantite: number, repartie: number): string =>
+  repartie === quantite ? `${poulets(quantite)} chez vos éleveurs, c’est bon` : repartie < quantite ? `Il manque ${poulets(quantite - repartie)}` : `${poulets(repartie - quantite)} en trop`;
 
 /** 1210000 devient « 1 210 000 F ». */
 export const francs = (n: number): string => `${String(n).replace(/(?<=\d)(?=(\d{3})+$)/g, ' ')} F`;

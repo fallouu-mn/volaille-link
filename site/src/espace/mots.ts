@@ -1,0 +1,45 @@
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { francs as enFrancs, jourDakar } from '../../../partage/metier.ts';
+import type { CommandeEspace, GenreClient, Moyen } from '../../../partage/modeles.ts';
+
+export const GENRES: [GenreClient, string][] = [['PARTICULIER', 'Particulier'], ['RESTAURANT', 'Restaurant'], ['HOTEL', 'Hôtel'], ['TRAITEUR', 'Traiteur']];
+export const nomGenre = (g: GenreClient): string => GENRES.find(([k]) => k === g)![1];
+export const MOYENS: [Moyen, string, string][] = [['ESPECES', 'Espèces', 'en espèces'], ['WAVE', 'Wave', 'par Wave'], ['ORANGE_MONEY', 'Orange Money', 'par Orange Money'], ['MIXX', 'Mixx by Yas', 'par Mixx by Yas'], ['CARTE', 'Carte bancaire', 'par carte'], ['CHEQUE', 'Chèque', 'par chèque']];
+export const parMoyen = (m: Moyen): string => MOYENS.find(([k]) => k === m)![2];
+export const ORIGINES = { SITE: 'Depuis le site', TELEPHONE: 'Reçue par téléphone', VISITE: 'Reçue en personne' } as const;
+
+/** « 420 », ou null si ce n'est pas un nombre entier. */
+export const entier = (t: string): number | null => (/^\d{1,8}$/.test(t.trim()) ? Number(t) : null);
+/** À l'écran, un montant ne se coupe jamais en deux lignes. */
+export const francs = (n: number): string => enFrancs(n).replaceAll(' ', '\u00a0');
+export const sansCoupure = (texte: string): string => texte.replace(/(?<=\d) (?=\d{3}|F\b)/g, '\u00a0');
+export const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
+
+const dateLongue = (d: Date, plus: Intl.DateTimeFormatOptions = {}): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC', ...plus }).replace(/\b1 (?=\p{L})/u, '1er ');
+export const enDate = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`));
+/** Un moment du serveur, au jour de Dakar. */
+export const leJour = (moment: string): string => enDate(jourDakar(new Date(moment)));
+export const enMois = (mois: string): string => new Date(`${mois}-15T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+export function ditJour(j: string | null): string {
+  if (!j) return 'date à préciser';
+  const ecart = Math.round((Date.parse(j) - Date.parse(jourDakar())) / 86_400_000);
+  return ecart === 0 ? 'aujourd’hui' : ecart === 1 ? 'demain' : ecart === -1 ? 'hier' : dateLongue(new Date(`${j}T12:00:00Z`), { weekday: 'long' });
+}
+
+/** Un numéro facile à lire. À l'étranger, l'indicatif reste devant. */
+export const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
+export const quoi = (c: Pick<CommandeEspace, 'quantite' | 'nomType'>): string => (c.nomType ? `${c.quantite} × ${c.nomType}` : poulets(c.quantite));
+
+/** La recherche envoie vers un écran avec la fiche à ouvrir. */
+export function useAOuvrir<T extends { id: number }>(liste: readonly T[] | undefined | null, ouvrir: (x: T) => void): void {
+  const { state, pathname } = useLocation() as { state: { ouvrir?: number } | null; pathname: string };
+  const aller = useNavigate();
+  const id = state?.ouvrir;
+  useEffect(() => {
+    if (!id || !liste) return;
+    const x = liste.find((e) => e.id === id);
+    if (x) ouvrir(x);
+    void aller(pathname, { replace: true, state: null });
+  }, [aller, id, liste, ouvrir, pathname]);
+}

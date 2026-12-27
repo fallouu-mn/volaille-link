@@ -31,6 +31,20 @@
 | « Annuler » un stock | Le serveur applique la variation inverse, pas l'ancien chiffre | Une vente faite entre-temps n'est pas effacée |
 | Photos | `sharp` les réécrit sur le serveur : 1600 px, sans position GPS. Dossier `volaille-link`. Sans `CLOUDINARY_URL`, tout marche sans photo | Réduire dans le navigateur ne suffit pas à protéger l'adresse des éleveurs |
 | Données reçues | Le serveur ne convertit rien et refuse un champ inconnu | Une valeur vide deviendrait un stock à zéro |
+| Avance d'une commande annulée | Elle reste due : « Avance à rendre » avec le montant, dans « Aujourd'hui » jusqu'à « C'est rendu ». La somme et la date restent dans l'historique | L'argent reçu ne disparaît jamais |
+| Bénéfice | Une commande compte à partir de sa livraison, dans le mois de la livraison à Dakar. Le reste à encaisser est à part, tous les mois ensemble | Une vieille dette ne disparaît pas quand le mois change |
+| Commande ajoutée par Babacar | Par téléphone ou en personne. Même fonction que le site : `creerCommande` de `serveur/commandes.ts` | Exactement les mêmes règles |
+| Client | Reconnu par son numéro, sous une seule forme. La fiche garde son nom, chaque commande garde le nom donné | Pas de doublon, et personne ne renomme un client depuis le site |
+| Numéro d'un client | Mobile (7…) ou fixe (33…) sénégalais, ou étranger avec + ou 00. Sans indicatif, il est sénégalais. Règle : `normaliserNumeroClient`. La connexion de Babacar et les éleveurs gardent `normaliserNumero`, mobile sénégalais seulement | Hôtels avec un fixe, clients de l'étranger |
+| Modifier une commande | « Nouvelle » : nombre, type, vivant ou prêt à cuire, lieu, date, prix. Si le nombre ou le type change, l'avance et les parts sont refaites ; si le type change, son prix est reproposé | Le client change souvent d'avis avant d'accepter |
+| Rouvrir une commande | « Avance attendue » redevient « Nouvelle » seulement sans somme reçue. Une somme barrée ne compte pas comme reçue. Sinon : annuler et en créer une autre | Le prix promis ne change plus quand le client a payé |
+| Parts des éleveurs | Elles changent jusqu'à la confirmation, puis plus rien ne change | Un éleveur peut vendre ses poulets pendant qu'on attend l'avance |
+| Avance reçue, mais poulets partis | La somme est notée quand même. La commande reste en « Avance attendue » et apparaît dans « Aujourd'hui » | L'argent est vraiment reçu |
+| Somme notée par erreur | Barrée avec la date et une raison, jamais effacée. Le reste à payer est recalculé, « Terminée » redevient « Livrée » s'il manque de l'argent. Le stock ne bouge pas | Garder la trace de chaque somme |
+| Livraison hors de Dakar | Babacar met un montant ou choisit « Offerte ». Sans choix, il ne peut ni envoyer le prix ni accepter. La base le refuse aussi | Le message dirait « gratuite » par erreur |
+| Prix d'une commande trop bas | Averti, pas refusé, même au prix de l'éleveur ou en dessous. Le refus reste pour les offres | Cahier des charges : Babacar peut baisser son prix pour un gros client |
+| Appui volontaire | Confirmer et noter une somme : deux appuis, le deuxième bouton s'active après une demi-seconde. Chaque action porte la version vue à l'écran | Un double appui ou deux téléphones ne comptent pas deux fois |
+| Exemples | `npm run demo` et `npm run demo:enlever`. Chaque ligne est marquée `exemple`, numéros EX-. Jamais sur le site, jamais mélangés aux vraies commandes. L'ajout est refusé en ligne | Les enlever sans toucher aux vraies données |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

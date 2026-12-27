@@ -26,7 +26,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/connexion` | `{ telephone, motDePasse }`, ouvre la session. 429 après 5 erreurs |
 | POST | `/api/deconnexion` | ferme la session |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
-| GET | `/api/espace/aujourdhui` | demandes, livraisons du jour, stocks à vérifier, bénéfice |
+| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, argent à rendre, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
 | GET, POST | `/api/espace/types` | types de poulet. Un nom déjà connu redonne le même type |
@@ -37,15 +37,21 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/offres/{id}/arriver` | `{ "stock": 380 }`, « Ils sont arrivés » : la seule façon de rendre un arrivage disponible |
 | GET | `/api/espace/photos` | `{ "disponibles": false }` tant que Cloudinary n'est pas réglé |
 | POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), renvoie `{ photoUrl }`. 503 sans Cloudinary |
-| GET | `/api/espace/commandes?statut=` | liste |
-| GET, PATCH | `/api/espace/commandes/{id}` | détail avec total, marge, avance, message ; changer prix, transport, parts |
-| POST | `/api/espace/commandes/{id}/repartir` | proposition de `repartir` |
+| GET | `/api/espace/commandes?statut=&client=` | `ListeCommandes` : les 200 plus récentes, et le nombre par statut |
+| POST | `/api/espace/commandes` | `AjoutCommande` : reçue par téléphone ou en personne |
+| GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, et les stocks où prendre |
+| PATCH | `/api/espace/commandes/{id}` | `ChangementCommande`. « Avance attendue » : seulement `parts` |
+| POST | `/api/espace/commandes/{id}/repartir` | refait et enregistre la répartition |
 | POST | `/api/espace/commandes/{id}/accepter` | vers AVANCE_ATTENDUE ou CONFIRMEE |
-| POST | `/api/espace/commandes/{id}/encaisser` | `{ montant, moyen }` : avance ou solde |
-| POST | `/api/espace/commandes/{id}/livrer`, `/annuler` | statuts |
+| POST | `/api/espace/commandes/{id}/encaisser` | `{ montant, moyen }`. L'avance complète confirme et retire le stock |
+| POST | `/api/espace/commandes/{id}/confirmer` | avance complète, mais les poulets manquaient |
+| POST | `/api/espace/commandes/{id}/rouvrir` | AVANCE_ATTENDUE vers NOUVELLE, sans somme reçue |
+| POST | `/api/espace/commandes/{id}/livrer`, `/annuler` | statuts. Livrer une commande déjà payée la termine |
+| POST | `/api/espace/commandes/{id}/rendre` | « C'est rendu » |
+| POST | `/api/espace/commandes/{id}/sommes/{somme}/barrer` | `{ raison }` |
 | POST | `/api/espace/actions/{id}/annuler` | annuler la dernière action, dans les 30 secondes |
-| GET | `/api/espace/benefices?mois=AAAA-MM` | total, par éleveur, par commande |
-| GET | `/api/espace/clients` | clients et historique |
+| GET | `/api/espace/benefices?mois=AAAA-MM` | `Benefices` du mois de livraison, et le reste à encaisser de tous les mois |
+| GET | `/api/espace/clients` | clients avec leurs totaux. Leurs commandes : `commandes?client=` |
 | GET, POST, PATCH | `/api/espace/avis` | avis reçus |
 | GET | `/api/espace/offres/{id}/attentes` | clients à prévenir |
 | GET, PUT | `/api/espace/reglages` | réglages |
@@ -53,5 +59,9 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |
 
 Chaque changement renvoie `action`, un numéro à donner à `/api/espace/actions/{id}/annuler`, ou `null` si rien n'a changé.
+
+Les `POST` sur une commande envoient aussi `version`, celle vue à l'écran : si la commande a changé depuis, 409. Ils renvoient `CommandeChangee`. `probleme` est rempli quand la somme est notée mais que les poulets manquent.
+
+Pour créer une commande, `/api/public/commandes` (étape 4) doit passer par `creerCommande` de `serveur/commandes.ts`, avec l'origine `SITE`.
 
 Pour changer un stock, le serveur passe toujours par `varier` de `serveur/stock.ts`.

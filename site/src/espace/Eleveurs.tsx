@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react';
 import type { Eleveur, Fait } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
+import { numero, useAOuvrir } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
-const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
 
 export function Eleveurs() {
   const { donnees } = useDonnees();
   const [ouvert, setOuvert] = useState<Eleveur | 'nouveau' | null>(null);
+  useAOuvrir(donnees?.eleveurs, setOuvert);
   return (
     <>
       <div className="tt"><h1>Éleveurs</h1><button type="button" className="btn or" onClick={() => setOuvert('nouveau')}>Ajouter un éleveur</button></div>
@@ -16,8 +17,8 @@ export function Eleveurs() {
         <div className="bloc">
           {donnees.eleveurs.map((e) => (
             <button type="button" key={e.id} className="rg" onClick={() => setOuvert(e)}>
-              <span className="m"><b>{e.nom}</b><small>{e.telephone && <>{numero(e.telephone)}<br /></>}{e.adresse}</small></span>
-              <span className="dr"><b>{e.poulets} poulets</b><small>{e.actif ? `Sur le site : ${e.zone}` : 'Caché du site'}</small></span>
+              <span className="m"><b>{e.nom}</b><small>{e.telephone && <>{numero(e.telephone)}<br /></>}{e.adresse}</small>{e.exemple && <small className="alerte">Exemple, jamais sur le site</small>}</span>
+              <span className="dr"><b>{e.poulets} poulets</b><small>{e.exemple ? e.zone : e.actif ? `Sur le site : ${e.zone}` : 'Caché du site'}</small></span>
             </button>
           ))}
           {!donnees.eleveurs.length && <p className="vide-e">Aucun éleveur pour le moment. Ajoutez le premier pour mettre ses poulets sur le site.</p>}

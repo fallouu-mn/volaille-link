@@ -12,8 +12,10 @@
     "start": "node serveur/index.ts",
     "types": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
-    "test:base": "node --env-file=.env --test \"tests/base/*.test.ts\"",
+    "test:base": "node --env-file=.env --test --test-concurrency=5 \"tests/base/*.test.ts\"",
     "mot-de-passe": "node --env-file-if-exists=.env serveur/mot-de-passe.ts",
+    "demo": "node --env-file=.env serveur/demo.ts",
+    "demo:enlever": "node --env-file-if-exists=.env serveur/demo.ts enlever",
     "verifier": "npm run types && npm test && npm run build"
   },
   "dependencies": {
