@@ -55,6 +55,7 @@
 | Exemples | `npm run demo` et `npm run demo:enlever`. Chaque ligne est marquée `exemple`, numéros EX-. Jamais sur le site, jamais mélangés aux vraies commandes. L'ajout est refusé en ligne | Les enlever sans toucher aux vraies données |
 | Offre épuisée | « Épuisé pour le moment », à la place de « Bientôt de retour » du cahier des charges | On ne promet pas un retour qui n'est pas prévu |
 | Parties vides du site | Sans photo, avis, vocal ou fête, la partie n'apparaît pas. Une fête sans titre en wolof ne s'affiche pas en wolof | Rien de provisoire en ligne |
+| Parcours de Babacar | Licence en agro-industrie et 5 ans d'expérience dans la volaille, rien d'autre : ni école, ni année, ni « certifié », ni « ingénieur ». Phrase entière sur l'accueil, deux repères sur l'accueil et la page de l'expert. Le « 5 » est écrit dans `partage/textes.ts` : à changer chaque année | Vraies informations données par Fallou le 27 décembre 2026 |
 | Zones de l'accueil | Seulement celles des offres visibles avec du stock | Aucune zone promise sans poulet |
 | Réglages du site | Heures, seuil, moyens de paiement et numéro WhatsApp viennent de la base, jamais du code | Babacar pourra les changer (étape 6) |
 | Limite d'envois | 30 par heure et par adresse, 5 par heure et par numéro | Beaucoup de clients partagent la même adresse sur le réseau mobile |

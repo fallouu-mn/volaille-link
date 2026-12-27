@@ -43,7 +43,7 @@
   .rond { width: 132px; aspect-ratio: 1; border-radius: 50%; background: var(--vert2); display: grid; place-items: center; overflow: hidden; flex: none; transition: background .4s; }
   .rond svg { width: 100%; height: 100%; }
   .ok .rond { background: var(--mais); }
-  .etape h3 { font-size: 28px; margin-bottom: 4px; }
+  .etape strong { display: block; font: 700 28px/1.04 var(--titres); letter-spacing: -.015em; margin-bottom: 4px; }
   .etape p { color: #d5e8dc; }
   .nom { position: relative; font-size: min(25.4vw, 338px); font-weight: 800; line-height: .8; letter-spacing: -.035em; margin: .19em 0 .23em -.045em; color: var(--vert2); transition: color .5s; white-space: nowrap; }
   .nom.ok { color: var(--mais); }
@@ -52,7 +52,7 @@
   .fil .a { stroke: var(--orange); stroke-dasharray: 1; stroke-dashoffset: 1; }
 
   .rencontre { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px clamp(32px, 6vw, 90px); align-items: end; margin-top: clamp(64px, 8vw, 112px); }
-  .dit ul { list-style: none; margin: 0 0 30px; padding: 0; font: 700 clamp(29px, 3.7vw, 48px)/1.12 var(--titres); letter-spacing: -.015em; display: grid; gap: .32em; text-wrap: balance; }
+  .dit .qui { font: 700 clamp(26px, 3vw, 40px)/1.18 var(--titres); letter-spacing: -.015em; text-wrap: pretty; }
   .dit .heure { font-size: 17px; margin: 24px 0; }
   .bab .heure.la::before { background: #8fe06a; }
   .quest { display: grid; gap: 12px; justify-items: end; text-align: right; }
@@ -159,7 +159,7 @@
   .gros .wrap { position: relative; z-index: 1; }
   .gros h2 { max-width: 15em; }
   .nombres { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 3.4vw, 48px); margin: 22px 0 18px; }
-  .nombres button { font: 800 clamp(50px, 8.4vw, 118px)/1 var(--titres); letter-spacing: -.03em; color: rgba(7, 40, 28, .5); min-height: 60px; border-bottom: 7px solid transparent; transition: color .2s; }
+  .nombres button { font: 800 clamp(50px, 8.4vw, 118px)/1 var(--titres); letter-spacing: -.03em; color: rgba(7, 40, 28, .66); min-height: 60px; border-bottom: 7px solid transparent; transition: color .2s; }
   .nombres button:hover { color: var(--nuit); }
   .nombres [aria-pressed=true] { color: var(--nuit); border-color: var(--orange); }
   .gros p { max-width: 26em; margin-bottom: 26px; font-size: 18px; }
@@ -181,7 +181,7 @@
     .etape { gap: 18px; }
     .etape.deux { margin-left: 0; }
     .rond { width: 104px; }
-    .etape h3 { font-size: 25px; }
+    .etape strong { font-size: 25px; }
     .nom { margin-block: .42em .5em; }
     .fil path { stroke-width: 7; }
     .autour { gap: 12px; margin-top: 32px; }

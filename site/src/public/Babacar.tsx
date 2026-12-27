@@ -45,6 +45,12 @@ function useFil() {
   return chemin;
 }
 
+/** Sa licence et son expérience, en deux mots. */
+export function Reperes() {
+  const { t } = useLangue();
+  return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{r}</li>)}</ul>;
+}
+
 /** Babacar, au centre. Ses photos et son vocal prennent leur place quand ils existent ; sans eux, son nom porte la page. */
 export function Babacar() {
   const { t } = useLangue();
@@ -57,14 +63,15 @@ export function Babacar() {
     <div className="bab band"><div className="wrap">
       <div className="chemin" ref={chemin}>
         <svg className="fil" aria-hidden="true"><path /><path className="a" pathLength={1} /></svg>
-        <div className="etape un"><div className="rond"><Poulet typeId={1} /></div><div><h3>{t('e1_h')}</h3><p>{zones.length ? remplir(t('e1_p'), { zones: zones.join(', ') }) : t('e1_vide')}</p></div></div>
+        <div className="etape un"><div className="rond"><Poulet typeId={1} /></div><div><strong>{t('e1_h')}</strong><p>{zones.length ? remplir(t('e1_p'), { zones: zones.join(', ') }) : t('e1_vide')}</p></div></div>
         <h2 className="nom">{t('e2_h')}</h2>
-        <div className="etape deux"><div className="rond"><Assiette /></div><div><h3>{t('e3_h')}</h3><p>{t('e3_p')}</p></div></div>
+        <div className="etape deux"><div className="rond"><Assiette /></div><div><strong>{t('e3_h')}</strong><p>{t('e3_p')}</p></div></div>
       </div>
       <div className={a?.photoUrl ? 'rencontre visage' : 'rencontre'}>
         {a?.photoUrl && <div className="portrait"><img src={a.photoUrl} alt="Babacar" loading="lazy" /></div>}
         <div className="dit">
-          <ul>{t('bab_l').map((l) => <li key={l}>{l}</li>)}</ul>
+          <p className="qui">{t('bab_p')}</p>
+          <Reperes />
           {a?.vocalUrl && <Voix url={a.vocalUrl} />}
           <Heure />
           <Ecrire />

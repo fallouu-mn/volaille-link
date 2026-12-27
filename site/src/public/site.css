@@ -131,9 +131,10 @@ html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
   .retour svg { width: 20px; }
 
   /* L'expert et les pages simples */
+  .reperes { list-style: none; margin: 24px 0 30px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 28px; font-weight: 600; }
+  .reperes li { border-left: 3px solid var(--mais); padding-left: 12px; line-height: 1.3; }
   .apropos { background: var(--vert); color: #fff; padding-top: clamp(120px, 15vw, 180px); }
   .apropos p { font-size: 20px; max-width: 34em; margin-top: 22px; color: #d5e8dc; }
-  .apropos .btn { margin-top: 30px; }
   .qr { max-width: 860px; }
   .qr h2 { margin-bottom: 28px; }
   .qr details { border-top: 2px solid var(--brume); }

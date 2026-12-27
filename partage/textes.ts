@@ -15,10 +15,13 @@ export const TEXTES = {
   encore_t: ["Votre dernière commande : ", "Sa komaand bu mujj: "],
   e1_h: ["L’éleveur", "Baykat bi"],
   e2_h: ["Babacar", "Babacar"],
-  bab_l: [
-    ["Les éleveurs lui donnent leur stock.", "Il vous donne le prix.", "Il s’occupe de la livraison."],
-    ["Baykat yi dañu koy wax li ñu am.", "Mooy la wax njëg li.", "Mooy yóbbu."],
+  // `\u2060` empêche de couper « agro-industrie » en fin de ligne.
+  // Son vrai parcours, donné par Fallou le 27 décembre 2026. Ne rien y ajouter : ni école, ni année, ni autre titre.
+  bab_p: [
+    "Diplômé d’une licence en agro-\u2060industrie, il a 5 ans d’expérience dans la volaille. Il connaît les éleveurs, il connaît le marché, et c’est à lui que vous parlez.",
+    "Am na lisaas ci agro-\u2060industrie, te am na 5 at ci liggéeyu ginaar. Xam na baykat yi, xam na marse bi, te moom ngay waxal.",
   ],
+  bab_r: [["Licence en agro-industrie", "5 ans d’expérience"], ["Lisaas ci agro-industrie", "5 at ci liggéeyu ginaar"]],
   e3_h: ["Vous", "Yow"],
   e3_p: ["Vous commandez sur WhatsApp, sans créer de compte.", "Dangay komaande ci WhatsApp, soxlawul nga ubbi kont."],
   ecouter: ["Écouter en wolof", "Déglul ci wolof"],

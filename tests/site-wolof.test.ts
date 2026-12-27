@@ -125,7 +125,11 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
     assert.ok(section > 0 && section < offres, 'sa section vient avant les offres');
     assert.ok(vus.includes(TEXTES.ecrire[rang]) && /class="heure/.test(html), 'WhatsApp et heures de réponse');
-    for (const phrase of TEXTES.bab_l[rang]) assert.ok(vus.includes(phrase), phrase);
+    for (const phrase of [TEXTES.bab_p[rang], ...TEXTES.bab_r[rang]]) assert.ok(vus.includes(phrase), phrase);
+    // La page de l'expert dit la même chose, sans répéter toute la phrase.
+    const expert = lisible(dessiner(langue, '/babacar', { accueil, offres: OFFRES }));
+    for (const phrase of TEXTES.bab_r[rang]) assert.ok(expert.includes(phrase), phrase);
+    assert.ok(!expert.includes(TEXTES.bab_p[rang]), 'la phrase entière reste sur l’accueil');
     const bab = html.slice(html.indexOf('class="bab'), offres), pleine = accueil === PLEIN;
     assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 3 : 0, 'aucune image à la place d’une photo absente');
     assert.equal(/<audio|class="voix"/.test(bab), pleine, 'aucun bouton vocal vide');
