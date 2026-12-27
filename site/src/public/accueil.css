@@ -127,6 +127,23 @@
   /* Livraison */
   .livre { background: var(--brume); overflow: hidden; }
   .livre .wrap { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
+  /* La vraie carte se pose sur le dessin. La place est la même : rien ne bouge quand elle arrive. */
+  .geo { position: relative; aspect-ratio: 1.2; display: grid; place-items: center; }
+  .geo .boite { position: absolute; inset: 0; border-radius: 28px; overflow: hidden; opacity: 0; transition: opacity .4s; font: inherit; }
+  .geo.vraie .boite { opacity: 1; }
+  .geo:not(.vraie) .boite { visibility: hidden; }
+  .geo.vraie .carte { visibility: hidden; }
+  .geo .maplibregl-canvas:focus-visible { outline: 3px solid var(--nuit); outline-offset: -3px; border-radius: 28px; }
+  .geo .maplibregl-ctrl-group { border-radius: 16px; overflow: hidden; box-shadow: none; }
+  .geo .maplibregl-ctrl-group button { width: 46px; height: 46px; }
+  .geo .maplibregl-cooperative-gesture-screen { background: rgba(7, 40, 28, .78); font: 600 18px/1.3 'Figtree Variable', sans-serif; padding: 20px; }
+  .vues { position: absolute; top: 12px; left: 12px; display: flex; gap: 4px; background: #fff; border-radius: 99px; padding: 4px; }
+  .vues button { min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 700; white-space: nowrap; }
+  .vues [aria-pressed=true] { background: var(--nuit); color: #fff; }
+  .geo .merci { position: absolute; left: 12px; bottom: 10px; background: rgba(255, 255, 255, .88); border-radius: 10px; padding: 0 4px; font-size: 12px; line-height: 26px; }
+  .geo .merci a { display: inline-block; padding: 0 4px; text-decoration: none; }
+  .geo .merci a:hover { text-decoration: underline; }
+  .geo .ouvrir { position: absolute; left: 0; bottom: 0; }
   .carte { width: 100%; overflow: visible; }
   .carte path { fill: #cfe4d4; stroke: var(--brume); stroke-width: 2; transition: fill .4s var(--k); }
   .carte.vu path { fill: #7fb592; }
@@ -172,9 +189,11 @@
     .seul > .offre .quoi { margin-top: 0; }
     .livre .wrap { grid-template-columns: 1fr; }
     .livre .tx { order: -1; }
+    .geo { aspect-ratio: .96; }
     .gros { padding-bottom: 270px; }
     .gros .troupe { width: min(104%, 460px); right: -4%; }
   }
+  @media (max-width: 355px) { .geo .maplibregl-ctrl-top-right { top: 58px; } }
   @media (max-width: 760px) {
     .hero { height: max(660px, calc(100vh - 62px)); height: max(660px, calc(100svh - 62px)); }
     .hero .scene { height: 60%; }

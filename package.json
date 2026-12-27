@@ -27,6 +27,7 @@
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource-variable/gabarito": "^6.0.0",
     "fastify": "^5.12.10",
+    "maplibre-gl": "^6.23.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

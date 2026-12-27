@@ -27,3 +27,8 @@ export function useVu(partie: RefObject<Element | null>, marge = '0px 0px -20% 0
   }, [partie, vu, marge]);
   return vu;
 }
+
+/** Vrai si le téléphone économise les données ou si le réseau est lent : la carte attend alors qu'on la demande. */
+export function economise(reseau = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection): boolean {
+  return Boolean(reseau?.saveData) || /2g|3g/.test(reseau?.effectiveType ?? '');
+}

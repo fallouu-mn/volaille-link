@@ -113,7 +113,7 @@ Travail fait dans `C:\volaille-link-temp`, branche `etape-4-en-cours`, parce que
 ## Étape 5 : design et animations (en cours)
 Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Seul l'accueil est fait. Il attend la validation de Fallou avant les autres pages.**
 
-- **Marche :** nouveau titre. Scène vivante, en pause hors de l'écran. Section de Babacar avec le trait qui se dessine, sa licence et ses 5 ans d'expérience (les deux repères sont aussi sur la page de l'expert). Offres en étal. Poignée « vivant ou prêt à cuire ». Régions qui se colorent. Troupe qui grandit avec le nombre demandé.
+- **Marche :** nouveau titre. Scène vivante, en pause hors de l'écran. Section de Babacar avec le trait qui se dessine, sa licence et ses 5 ans d'expérience (les deux repères sont aussi sur la page de l'expert). Offres en étal. Poignée « vivant ou prêt à cuire ». Vraie carte de la livraison, avec « Dakar » et « Tout le Sénégal », et la carte dessinée en secours. Troupe qui grandit avec le nombre demandé.
 - **Transitions :** rideau, tracé vert, dépliage, zoom de la photo, pile de couleurs. Un appui pendant une transition la remplace.
 - **Base :** `007_photos_babacar.sql` ajoute deux photos aux réglages. Elle passera sur `dev` au prochain `npm run dev`.
 - **Preuves :**
@@ -121,9 +121,16 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Seul l'accueil est fai
   - Tests avec la base `test`, en cinq groupes : 14, 24, 16, 27 et 33, donc 114 sur 114.
   - Navigateur : 13 contrôles réussis, de 320 à 1280 px, en français et en wolof. Transitions entre 570 et 800 ms, retour en 300 ms environ. 60 images par seconde avec un processeur ralenti quatre fois.
   - Captures dans `C:\volaille-link-temp\captures\etape5` (hors de Git).
-- **Pas mesuré :** Lighthouse, et un vrai téléphone Android ou iPhone.
+- **Carte de livraison :**
+  - `npm run verifier` : 53 tests réussis sur 53, site construit. Tests avec la base `test` refaits : 16, 54 et 44, donc 114 sur 114.
+  - Navigateur : 12 contrôles réussis (un doigt et la molette font défiler la page, deux doigts et Ctrl + molette bougent la carte, clavier, wolof, 320 px, rien de chargé à l'ouverture), puis 3 pannes du service simulées : le dessin reste, sans message.
+  - Captures dans `C:\volaille-link-temp\captures\etape5\carte` (hors de Git).
+- **Lighthouse mobile, accueil construit, 3 mesures :** performance 81, 76 et 77 (75, 76 et 72 avant la carte). Accessibilité 97, bonnes pratiques 100, référencement 100. Premier affichage 0,9 à 1,0 s, blocage 620 à 830 ms, décalage 0,089 à 0,11, poids 575 Kio.
+  - **Objectif de 90 pas atteint.** Ce qui bloque : le navigateur met environ 2 secondes à calculer la mise en page, surtout pour la scène animée du haut, et la ligne du nombre de poulets bouge un peu quand les données arrivent.
+  - Mesuré avec un relais qui retire l'en-tête `Cross-Origin-Opener-Policy`, sinon Lighthouse échoue. Le site, lui, garde cet en-tête.
+- **Pas mesuré :** un vrai téléphone Android ou iPhone, et la carte sur un vrai réseau lent.
 - **Reste :**
   - Valider l'accueil, puis faire les autres pages, le rideau à l'entrée de l'espace et le bouton qui devient une coche.
-  - Carte interactive de la livraison : proposition faite, à valider avant de coder.
+  - Rapprocher Lighthouse de 90 : alléger la scène au départ et réserver la place du nombre de poulets.
   - Recevoir de Babacar : 3 photos, un vocal, et de vraies photos des poulets.
-  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo` dans `partage/textes.ts`.
+  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`) dans `partage/textes.ts`.

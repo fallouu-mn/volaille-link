@@ -31,7 +31,8 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   await app.register(helmet, { contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", 'data:'],
     imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'], mediaSrc: ["'self'", 'https://res.cloudinary.com'],
-    connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: enLigne ? [] : null,
+    // Seul service extérieur : les morceaux de la carte de livraison (`site/src/public/fond.ts`).
+    connectSrc: ["'self'", 'https://tiles.openfreemap.org'], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: enLigne ? [] : null,
   } } });
   await app.register(cookie);
   // Beaucoup de téléphones partagent la même adresse : les fichiers du site (images, polices, pages) ne comptent pas, seulement les demandes à l'API.

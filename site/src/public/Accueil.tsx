@@ -7,6 +7,7 @@ import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Babacar } from './Babacar.tsx';
 import { Attente, Image, Jauge, mentionOffre } from './Carte.tsx';
+import { CarteLivraison } from './CarteLivraison.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { useFeuille } from './Feuille.tsx';
@@ -131,27 +132,13 @@ function Duo() {
   );
 }
 
-interface RegionDessinee { n: string; d: string; c: [number, number] }
 function Livraison() {
   const { langue, t } = useLangue();
   const { contenu } = useContenu();
-  const [regions, setRegions] = useState<RegionDessinee[]>([]);
-  useEffect(() => {
-    const arret = new AbortController();
-    // Sans la carte, le texte dit déjà tout : une panne ici ne dérange personne.
-    fetch('/images/regions-senegal.json', { signal: arret.signal }).then((r) => (r.ok ? r.json() : [])).then(setRegions).catch(() => {});
-    return () => arret.abort();
-  }, []);
-  const dakar = regions.find((r) => r.n === 'Dakar'), a = contenu?.accueil;
-  const carte = useRef<SVGSVGElement>(null), vu = useVu(carte, '0px 0px -25% 0px');
-  // Les régions se colorent en partant de Dakar, la plus proche d'abord.
-  const loin = (r: RegionDessinee): number => (dakar ? Math.round(Math.hypot(r.c[0] - dakar.c[0], r.c[1] - dakar.c[1])) : 0);
+  const a = contenu?.accueil;
   return (
     <div className="livre band"><div className="wrap">
-      <svg className={vu && dakar ? 'carte vu' : 'carte'} ref={carte} viewBox="0 0 500 365" role="img" aria-label={t('a_carte')}>
-        {regions.map((r) => <path key={r.n} d={r.d} className={r === dakar ? 'dk' : undefined} style={{ '--k': `${loin(r) * 2}ms` } as CSSProperties} />)}
-        {dakar && <><circle cx={dakar.c[0]} cy={dakar.c[1]} r="20" /><text x={dakar.c[0] + 4} y={dakar.c[1] - 24} textAnchor="middle">Dakar</text></>}
-      </svg>
+      <CarteLivraison />
       <div className="tx"><h2>{t('livre_h')}</h2>
         <dl>
           <div><dt>Dakar</dt><dd className="r">{t('gratuite')}</dd><dd className="x">{t('dk_p')}</dd></div>
