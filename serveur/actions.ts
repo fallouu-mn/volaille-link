@@ -1,12 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
-import { transaction, type Base } from './base.ts';
+import { unParUn, type Base } from './base.ts';
 import { retirerAjout, revenirCommande, type Photo } from './commandes.ts';
 import { parId, Refus, type ParId } from './refus.ts';
+import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -16,7 +17,7 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 
 // Ce qu'une annulation remet. Les noms viennent d'ici, jamais de la demande.
 const CHAMPS = {
-  offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration'],
+  offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
@@ -36,13 +37,26 @@ async function revenir(c: pg.PoolClient, table: keyof typeof CHAMPS, id: number,
 }
 
 export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
-  app.post<ParId>('/actions/:id/annuler', { schema: { params: parId } }, async (req) => transaction(base, async (c) => {
+  app.post<ParId>('/actions/:id/annuler', { schema: { params: parId } }, async (req) => unParUn(base, async (c) => {
     const a = (await c.query<{ genre: Genre; cible_id: number; avant: Ligne; apres: Ligne }>(
       `UPDATE action_annulable SET annulee_le = now() WHERE id = $1 AND annulee_le IS NULL AND faite_le > now() - interval '30 seconds' RETURNING genre, cible_id, avant, apres`, [req.params.id])).rows[0];
     if (!a) throw new Refus(409, 'C’est trop tard pour annuler.');
-    if (a.genre === 'OFFRE') await revenir(c, 'offre', a.cible_id, a.avant, a.apres);
+    if (a.genre === 'OFFRE') {
+      await revenir(c, 'offre', a.cible_id, a.avant, a.apres);
+      await suivreArrivage(c, a.cible_id);
+    }
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
-    else if (a.genre === 'COMMANDE') await revenirCommande(c, a.cible_id, a.avant as Photo, a.apres as Photo);
+    else if (a.genre === 'COMMANDE') {
+      const avant = a.avant as Photo, apres = a.apres as Photo;
+      await revenirCommande(c, a.cible_id, avant, apres);
+      for (const arrivage of new Set([avant.commande.reservee_sur_id, apres.commande.reservee_sur_id])) if (arrivage) await suivreArrivage(c, arrivage);
+    } else if (a.genre === 'ARRIVAGE') {
+      // L'arrivée et les commandes confirmées avec elle reviennent ensemble, ou pas du tout.
+      const avant = a.avant as { offre: Ligne; commandes: Photo[] }, apres = a.apres as { offre: Ligne; commandes: Photo[] };
+      for (const [i, photo] of avant.commandes.entries()) await revenirCommande(c, photo.commande.id, photo, apres.commandes[i]!);
+      await revenir(c, 'offre', a.cible_id, avant.offre, apres.offre);
+      await suivreArrivage(c, a.cible_id);
+    }
     else if (a.genre === 'AJOUT_COMMANDE') await retirerAjout(c, a.cible_id, Number(a.apres.version), a.avant.nouveauClient as number | null);
     else {
       try {

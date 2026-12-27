@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { calculer, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, peutPasserA, repartir, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
+import { calculer, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
 import { TEXTES } from '../partage/textes.ts';
 
 const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
@@ -100,12 +100,24 @@ test('retours en arrière : rouvrir avant l’avance, et Terminée redevient Liv
   assert.ok(peutPasserA('AVANCE_ATTENDUE', 'NOUVELLE') && peutPasserA('TERMINEE', 'LIVREE'));
   assert.ok(!peutPasserA('CONFIRMEE', 'NOUVELLE') && !peutPasserA('CONFIRMEE', 'AVANCE_ATTENDUE') && !peutPasserA('LIVREE', 'CONFIRMEE') && !peutPasserA('TERMINEE', 'ANNULEE') && !peutPasserA('ANNULEE', 'NOUVELLE'));
 });
-test('paiement : une somme barrée ne compte plus, une avance se rend après une annulation', () => {
+test('paiement : une somme barrée ne compte plus, une avance se règle après une annulation', () => {
   const k = calculer(simple(50)), s = (montant: number, barree = false) => ({ montant, barree });
-  assert.deepEqual(suivrePaiement(k, 'AVANCE_ATTENDUE', [s(50_000)], false), { recu: 50_000, reste: 125_000, avanceManquante: 37_500, aRendre: 0 });
-  assert.deepEqual(suivrePaiement(k, 'LIVREE', [s(87_500), s(87_500, true)], false), { recu: 87_500, reste: 87_500, avanceManquante: 0, aRendre: 0 });
-  assert.deepEqual(suivrePaiement(k, 'ANNULEE', [s(87_500)], false), { recu: 87_500, reste: 0, avanceManquante: 0, aRendre: 87_500 });
-  assert.equal(suivrePaiement(k, 'ANNULEE', [s(87_500)], true).aRendre, 0);
+  assert.deepEqual(suivrePaiement(k, 'AVANCE_ATTENDUE', [s(50_000)], 0), { recu: 50_000, reste: 125_000, avanceManquante: 37_500, aRegler: 0 });
+  assert.deepEqual(suivrePaiement(k, 'LIVREE', [s(87_500), s(87_500, true)], 0), { recu: 87_500, reste: 87_500, avanceManquante: 0, aRegler: 0 });
+  assert.deepEqual(suivrePaiement(k, 'ANNULEE', [s(87_500)], 0), { recu: 87_500, reste: 0, avanceManquante: 0, aRegler: 87_500 });
+  assert.equal(suivrePaiement(k, 'ANNULEE', [s(87_500)], 87_500).aRegler, 0);
+});
+test('réservée : gardée sur un arrivage, sans toucher au stock', () => {
+  assert.ok(peutPasserA('NOUVELLE', 'RESERVEE') && peutPasserA('AVANCE_ATTENDUE', 'RESERVEE') && peutPasserA('RESERVEE', 'CONFIRMEE') && peutPasserA('RESERVEE', 'AVANCE_ATTENDUE') && peutPasserA('RESERVEE', 'ANNULEE') && peutPasserA('RESERVEE', 'NOUVELLE'));
+  assert.ok(!peutPasserA('RESERVEE', 'LIVREE') && !peutPasserA('CONFIRMEE', 'RESERVEE') && !peutPasserA('ANNULEE', 'RESERVEE') && !stockRetire('RESERVEE'));
+  assert.deepEqual([resteAReserver(400, 120), resteAReserver(400, 400), resteAReserver(100, 150)], [280, 0, 0]);
+});
+test('trop payé : ce qui dépasse le total est à régler, et ce qui est réglé ne compte plus', () => {
+  const s = (montant: number, barree = false) => ({ montant, barree }), k = calculer(simple(20)); // 70 000 F, sous 50 poulets : pas d'avance
+  assert.deepEqual(suivrePaiement(k, 'RESERVEE', [s(87_500)], 0), { recu: 87_500, reste: 0, avanceManquante: 0, aRegler: 17_500 });
+  assert.deepEqual(suivrePaiement(k, 'CONFIRMEE', [s(87_500)], 17_500), { recu: 87_500, reste: 0, avanceManquante: 0, aRegler: 0 });
+  assert.equal(suivrePaiement(k, 'ANNULEE', [s(87_500)], 17_500).aRegler, 70_000, 'annulée ensuite : le reste de l’argent est à régler aussi');
+  assert.equal(suivrePaiement(k, 'LIVREE', [s(87_500, true)], 17_500).reste, 87_500, 'la somme est barrée après avoir rendu 17 500 F : le client les doit');
 });
 test('le bénéfice se partage entre éleveurs sans perdre un franc', () => {
   const p = (...q: number[]) => q.map((quantite, i) => ({ offreId: i + 1, quantite, prixEleveur: 1 }));

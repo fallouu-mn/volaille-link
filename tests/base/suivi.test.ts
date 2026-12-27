@@ -9,27 +9,27 @@ import { ouvrirEspace } from './espace.ts';
 const { base, app, eleveurs, appeler, demander, nouveauType, offre, saisie, commander, agir, changer, stock, annuler, payer, fermer } = await ouvrirEspace('suivi');
 after(fermer);
 
-test('avance à rendre : visible dans « Aujourd’hui » jusqu’à « C’est rendu »', async () => {
+test('argent à régler : visible dans « Aujourd’hui » jusqu’à « C’est réglé »', async () => {
   const t = await nouveauType(), o = await offre(t, 60);
-  const aRendre = async () => (await demander('GET', '/aujourdhui')).aRendre.map((x: CommandeEspace) => [x.id, x.aRendre]);
+  const aRegler = async () => (await demander('GET', '/aujourdhui')).aRegler.map((x: CommandeEspace) => [x.id, x.aRegler]);
   let c = (await agir(await commander(t, 60), 'accepter')).commande;
   c = (await payer(c, c.avance)).commande;
-  await agir(c, 'rendre', {}, 409);
+  await agir(c, 'regler', {}, 409);
   c = (await agir(c, 'annuler')).commande;
-  assert.deepEqual([c.statut, c.aRendre, await stock(o)], ['ANNULEE', 105_000, 60]);
-  assert.deepEqual(await aRendre(), [[c.id, 105_000]]);
-  const { commande, action } = await agir(c, 'rendre');
-  assert.deepEqual([commande.aRendre, commande.recu, commande.sommes.length], [0, 105_000, 1], 'la somme reste dans l’historique');
-  assert.ok(commande.avanceRendueLe);
-  assert.deepEqual(await aRendre(), []);
-  await agir(commande, 'rendre', {}, 409);
+  assert.deepEqual([c.statut, c.aRegler, await stock(o)], ['ANNULEE', 105_000, 60]);
+  assert.deepEqual(await aRegler(), [[c.id, 105_000]]);
+  const { commande, action } = await agir(c, 'regler');
+  assert.deepEqual([commande.aRegler, commande.recu, commande.sommes.length], [0, 105_000, 1], 'la somme reste dans l’historique');
+  assert.deepEqual(commande.reglements.map((r) => [r.montant, r.note]), [[105_000, null]]);
+  assert.deepEqual(await aRegler(), []);
+  await agir(commande, 'regler', {}, 409);
   await demander('POST', `/commandes/${c.id}/sommes/${commande.sommes[0]!.id}/barrer`, { version: commande.version, raison: 'Erreur' }, 409);
   await annuler(action);
-  assert.equal((await aRendre()).length, 1, '« Annuler » la remet');
+  assert.equal((await aRegler()).length, 1, '« Annuler » la remet');
   // Une annulation sans argent reçu n'a rien à rendre.
   const vide = (await agir(await commander(t, 60), 'annuler')).commande;
-  assert.equal(vide.aRendre, 0);
-  assert.equal((await aRendre()).length, 1);
+  assert.equal(vide.aRegler, 0);
+  assert.equal((await aRegler()).length, 1);
 });
 
 test('bénéfice : à partir de la livraison, dans son mois à Dakar, avec le reste à encaisser à part', async () => {

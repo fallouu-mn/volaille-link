@@ -30,6 +30,15 @@ export async function transaction<T>(base: Base, travail: (c: pg.PoolClient) => 
   }
 }
 
+/**
+ * Pour tout ce que Babacar change dans les commandes et les stocks : un changement à la fois, dans l'ordre d'arrivée.
+ * Une arrivée touche beaucoup de commandes et un stock : sans cet ordre, deux gestes en même temps pourraient se bloquer l'un l'autre.
+ */
+export const unParUn = <T>(base: Base, travail: (c: pg.PoolClient) => Promise<T>): Promise<T> => transaction(base, async (c) => {
+  await c.query('SELECT pg_advisory_xact_lock(774839)');
+  return travail(c);
+});
+
 const DOSSIER = new URL('./migrations/', import.meta.url);
 
 /** Applique les fichiers SQL pas encore passés, dans l'ordre de leur nom. */

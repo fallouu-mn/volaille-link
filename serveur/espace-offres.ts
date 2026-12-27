@@ -1,20 +1,24 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { jourDakar } from '../partage/metier.ts';
-import type { ChangementOffre, NouvelleOffre, OffreEspace } from '../partage/modeles.ts';
+import type { Arrivee, ChangementOffre, NouvelleOffre, OffreEspace, ReservationsArrivage } from '../partage/modeles.ts';
 import { noter } from './actions.ts';
-import { transaction, type Base } from './base.ts';
+import { unParUn, type Base } from './base.ts';
+import { lireCommandes, photographier } from './commandes.ts';
 import { photoDuDossier, type Cloudinary } from './photos.ts';
 import { parId, Refus, type ParId } from './refus.ts';
+import { confirmerPayees, mettreEnVente, suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
-const LISTE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "nomType", o.eleveur_id AS "eleveurId", e.nom AS "nomEleveur", e.zone, e.actif AS "eleveurActif", o.poids, o.stock,
+export const OFFRES_ESPACE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "nomType", o.eleveur_id AS "eleveurId", e.nom AS "nomEleveur", e.zone, e.actif AS "eleveurActif", o.poids, o.stock,
   o.stock_reference AS "stockReference", o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.photo_url AS "photoUrl", o.photo_illustration AS "photoIllustration",
   o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple,
-  -- Ce que les clients attendent de cet arrivage : les poulets déjà trouvés chez d'autres éleveurs ne comptent plus.
+  o.compte_le AS "compteLe", o.prevus, o.arrives, g.gardes, g.reservations,
+  -- Ce que les clients demandent encore sur cet arrivage : ni les réservations acceptées, ni les poulets trouvés chez d'autres éleveurs.
   CASE WHEN o.disponible_le IS NULL THEN 0 ELSE (SELECT coalesce(sum(greatest(0, c.quantite - coalesce((SELECT sum(p.quantite) FROM commande_part p WHERE p.commande_id = c.id), 0))), 0)::int
-    FROM commande c WHERE c.offre_demandee_id = o.id AND c.type_id = o.type_id AND c.statut IN ('NOUVELLE','AVANCE_ATTENDUE')) END AS demandes
-  FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id`;
+    FROM commande c WHERE c.offre_demandee_id = o.id AND c.type_id = o.type_id AND c.reservee_sur_id IS NULL AND c.statut IN ('NOUVELLE','AVANCE_ATTENDUE')) END AS demandes
+  FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id
+  CROSS JOIN LATERAL (SELECT coalesce(sum(c.quantite), 0)::int AS gardes, count(*)::int AS reservations FROM commande c WHERE c.reservee_sur_id = o.id) g`;
 
 const id = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
 const prix = { type: 'integer', minimum: 1, maximum: 10_000_000 };
@@ -37,17 +41,21 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     if (url && !photoDuDossier(cloudinary, url)) throw new Refus(400, 'Cette photo ne vient pas de votre espace. Choisissez-la de nouveau.');
   };
 
+  const lire = async (c: pg.PoolClient, offreId: number): Promise<Ligne> => {
+    const l = (await c.query<{ l: Ligne }>('SELECT to_jsonb(o) AS l FROM offre o WHERE id = $1 FOR UPDATE', [offreId])).rows[0]?.l;
+    if (!l) throw new Refus(404, 'Cette offre n’existe plus.');
+    return l;
+  };
   /** Verrouille l'offre, la change, puis note de quoi revenir en arrière. */
-  const changer = (offreId: number, travail: (c: pg.PoolClient, avant: Ligne) => Promise<void>) => transaction(base, async (c) => {
-    const lire = async (): Promise<Ligne | undefined> => (await c.query<{ l: Ligne }>('SELECT to_jsonb(o) AS l FROM offre o WHERE id = $1 FOR UPDATE', [offreId])).rows[0]?.l;
-    const avant = await lire();
-    if (!avant) throw new Refus(404, 'Cette offre n’existe plus.');
+  const changer = (offreId: number, travail: (c: pg.PoolClient, avant: Ligne) => Promise<void>) => unParUn(base, async (c) => {
+    const avant = await lire(c, offreId);
     await travail(c, avant);
-    const action = await noter(c, 'OFFRE', offreId, avant, (await lire())!);
-    return { action, offre: (await c.query<OffreEspace>(`${LISTE} WHERE o.id = $1`, [offreId])).rows[0]! };
+    if (avant.disponible_le) await suivreArrivage(c, offreId);
+    const action = await noter(c, 'OFFRE', offreId, avant, await lire(c, offreId));
+    return { action, offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]! };
   });
 
-  app.get('/offres', async () => (await base.query<OffreEspace>(`${LISTE} ORDER BY o.disponible_le NULLS FIRST, o.id DESC`)).rows);
+  app.get('/offres', async () => (await base.query<OffreEspace>(`${OFFRES_ESPACE} ORDER BY o.disponible_le NULLS FIRST, o.id DESC`)).rows);
 
   app.post<{ Body: NouvelleOffre }>('/offres', { schema: { body: corps(['typeId', 'eleveurId', 'stock', 'prixEleveur', 'prixVente'],
     { typeId: id, eleveurId: id, stock: stock(1), prixEleveur: prix, prixVente: prix, ...details }) } }, async (req, rep) => {
@@ -55,14 +63,14 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     if (o.prixVente <= o.prixEleveur) throw new Refus(400, PRIX);
     if (o.disponibleLe) verifierJour(o.disponibleLe);
     verifierPhoto(o.photoUrl);
-    return rep.code(201).send(await transaction(base, async (c) => {
+    return rep.code(201).send(await unParUn(base, async (c) => {
       if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
       if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
       const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, exemple)
         SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
       [o.typeId, o.eleveurId, o.poids?.trim() || null, o.stock, o.prixEleveur, o.prixVente, o.photoUrl ?? null, Boolean(o.photoUrl && o.photoIllustration), o.disponibleLe ?? null])).rows[0]!.id;
       await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [offreId, o.stock]);
-      return { action: await noter(c, 'AJOUT_OFFRE', offreId), offre: (await c.query<OffreEspace>(`${LISTE} WHERE o.id = $1`, [offreId])).rows[0]! };
+      return { action: await noter(c, 'AJOUT_OFFRE', offreId), offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]! };
     }));
   });
 
@@ -73,6 +81,12 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     return changer(Number(req.params.id), async (c, avant) => {
       if (o.disponibleLe && !avant.disponible_le) throw new Refus(409, 'Ces poulets sont déjà disponibles. Pour un arrivage, ajoutez une nouvelle offre.');
       if ((o.prixVente ?? Number(avant.prix_vente)) <= (o.prixEleveur ?? Number(avant.prix_eleveur))) throw new Refus(400, PRIX);
+      if (o.disponibleLe && avant.compte_le) {
+        // Rien n'est arrivé : la nouvelle date remet l'arrivage en attente, avec le nombre annoncé. Les réservations restent.
+        if (avant.arrives) throw new Refus(409, 'Des poulets de cet arrivage sont déjà là. Réglez les réservations, puis ajoutez un nouvel arrivage.');
+        if (avant.prevus) await varier(c, Number(avant.id), Number(avant.prevus), 'CORRECTION');
+        await c.query('UPDATE offre SET compte_le = NULL, prevus = NULL, prevus_le = NULL, arrives = NULL WHERE id = $1', [avant.id]);
+      }
       const photo = o.photoUrl === undefined ? avant.photo_url : o.photoUrl;
       await c.query('UPDATE offre SET prix_eleveur = $2, prix_vente = $3, poids = $4, visible = $5, disponible_le = $6, photo_url = $7, photo_illustration = $8, version = version + 1 WHERE id = $1',
         [avant.id, o.prixEleveur ?? avant.prix_eleveur, o.prixVente ?? avant.prix_vente, o.poids === undefined ? avant.poids : o.poids?.trim() || null, o.visible ?? avant.visible,
@@ -85,7 +99,8 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
       const actuel = Number(avant.stock), variation = req.body.variation ?? req.body.stock! - actuel;
       if (actuel + variation > 1_000_000) throw new Refus(400, 'Ce nombre est trop grand.');
       if (variation) await varier(c, Number(avant.id), variation, 'CORRECTION');
-      await c.query('UPDATE offre SET stock_verifie_le = now() WHERE id = $1', [avant.id]);
+      // Un arrivage recompté pendant le règlement : le nombre d'arrivés suit.
+      await c.query('UPDATE offre SET stock_verifie_le = now(), arrives = CASE WHEN disponible_le IS NOT NULL THEN arrives + $2 ELSE arrives END WHERE id = $1', [avant.id, variation]);
     }));
 
   app.post<ParId>('/offres/:id/verifier', { schema: { params: parId } }, async (req) => changer(Number(req.params.id), async (c, avant) => {
@@ -93,11 +108,35 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     await c.query('UPDATE offre SET stock_verifie_le = now() WHERE id = $1', [avant.id]);
   }));
 
-  // « Ils sont arrivés » : la seule façon de rendre un arrivage disponible, avec le nombre compté par Babacar.
-  app.post<ParId & { Body: { stock: number } }>('/offres/:id/arriver', { schema: { params: parId, body: corps(['stock'], { stock: stock(1) }) } }, async (req) => changer(Number(req.params.id), async (c, avant) => {
-    if (!avant.disponible_le) throw new Refus(409, 'Cet arrivage est déjà confirmé.');
-    const variation = req.body.stock - Number(avant.stock);
-    if (variation) await varier(c, Number(avant.id), variation, 'CORRECTION');
-    await c.query('UPDATE offre SET disponible_le = NULL, stock_verifie_le = now(), version = version + 1 WHERE id = $1', [avant.id]);
+  // « Ils sont arrivés » : Babacar compte. 0 veut dire que rien n'est venu. L'arrivée et les commandes qu'elle confirme s'annulent ensemble.
+  app.post<ParId & { Body: { stock: number } }>('/offres/:id/arriver', { schema: { params: parId, body: corps(['stock'], { stock: stock(0) }) } }, async (req): Promise<Arrivee> => unParUn(base, async (c) => {
+    const offreId = Number(req.params.id), arrives = req.body.stock, avant = await lire(c, offreId);
+    if (!avant.disponible_le || avant.compte_le) throw new Refus(409, 'Cet arrivage est déjà confirmé.');
+    const reservations = (await c.query<{ id: number; statut: string }>('SELECT id, statut FROM commande WHERE reservee_sur_id = $1 ORDER BY id', [offreId])).rows;
+    const variation = arrives - Number(avant.stock);
+    if (variation) await varier(c, offreId, variation, 'CORRECTION');
+    await c.query('UPDATE offre SET compte_le = now(), prevus = $2, prevus_le = disponible_le, arrives = $3, stock_verifie_le = now(), version = version + 1 WHERE id = $1', [offreId, avant.stock, arrives]);
+    const payees = reservations.filter((r) => r.statut === 'RESERVEE').map((r) => r.id), photos = await photographier(c, payees);
+    const confirmees = await confirmerPayees(c, offreId, payees);
+    await suivreArrivage(c, offreId);
+    // Le stock noté est celui du comptage : « Annuler » remet d'abord les poulets des commandes, puis le nombre annoncé.
+    const action = await noter(c, 'ARRIVAGE', offreId, { offre: avant, commandes: confirmees ? photos : [] }, { offre: { ...await lire(c, offreId), stock: arrives }, commandes: confirmees ? await photographier(c, payees) : [] });
+    return { action, offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]!, confirmees, aDecider: reservations.length - confirmees };
   }));
+
+  // Rien n'est arrivé et il n'y aura pas de nouvelle date. Seulement quand chaque réservation est réglée.
+  app.post<ParId>('/offres/:id/terminer', { schema: { params: parId } }, async (req) => changer(Number(req.params.id), async (c, avant) => {
+    if (!avant.disponible_le || !avant.compte_le) throw new Refus(409, 'Il n’y a pas d’arrivage à terminer ici.');
+    if ((await c.query('SELECT 1 FROM commande WHERE reservee_sur_id = $1 LIMIT 1', [avant.id])).rowCount) throw new Refus(409, 'Il reste des réservations à régler.');
+    await mettreEnVente(c, Number(avant.id));
+  }));
+
+  app.get<ParId>('/offres/:id/reservations', { schema: { params: parId } }, async (req): Promise<ReservationsArrivage> => {
+    const [offre, commandes] = await Promise.all([
+      base.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [req.params.id]),
+      lireCommandes(base, `WHERE c.reservee_sur_id = $1 OR c.statut = 'NOUVELLE' AND c.offre_demandee_id = $1 AND c.type_id = (SELECT type_id FROM offre WHERE id = $1) ORDER BY c.cree_le, c.id`, [req.params.id]),
+    ]);
+    if (!offre.rows[0]) throw new Refus(404, 'Cette offre n’existe plus.');
+    return { offre: offre.rows[0], reservations: commandes.filter((x) => x.reserveeSurId !== null), demandes: commandes.filter((x) => x.reserveeSurId === null) };
+  });
 };

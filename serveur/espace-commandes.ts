@@ -1,11 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { devinerRegion, francs, NOMS_STATUT, STATUTS, type Statut } from '../partage/metier.ts';
-import type { AjoutCommande, ChangementCommande, CommandeChangee, CommandeEspace, DetailCommande, ListeCommandes, Moyen, OffrePossible } from '../partage/modeles.ts';
+import type { AjoutCommande, ChangementCommande, CommandeChangee, CommandeEspace, DetailCommande, ListeCommandes, Moyen, OffreEspace, OffrePossible } from '../partage/modeles.ts';
 import { noter } from './actions.ts';
-import { transaction, type Base } from './base.ts';
-import { accepter, confirmer, creerCommande, deplacer, ecrireParts, lireCommande, lireCommandes, passer, photographier, POSSIBLES, proposer, verifierDate, verifierPassage } from './commandes.ts';
+import { unParUn, type Base } from './base.ts';
+import { confirmer, creerCommande, deplacer, ecrireParts, lireCommande, lireCommandes, passer, photographier, POSSIBLES, proposer, verifierDate, verifierPassage } from './commandes.ts';
+import { OFFRES_ESPACE } from './espace-offres.ts';
 import { parId, Refus, type ParId } from './refus.ts';
+import { accepter, avanceComplete, completer, momentRecu, nePlusGarder, reduire, servir, suivreArrivage } from './reservations.ts';
 
 const LIMITE = 200;
 const id = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
@@ -17,29 +19,33 @@ const jour = { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 const corps = (required: string[], properties: object) => ({ type: 'object', additionalProperties: false, required, properties });
 const version = { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER };
 
+const parts = { type: 'array', maxItems: 50, items: corps(['offreId', 'quantite'], { offreId: id, quantite: { ...quantite, minimum: 0 } }) };
+
 const NOUVELLE = corps(['typeId', 'quantite', 'pretACuire', 'nom', 'telephone', 'genre', 'lieu', 'dateSouhaitee', 'origine'], {
   typeId: { ...id, type: ['integer', 'null'] }, quantite, pretACuire: { type: 'boolean' }, nom: texte(120), telephone: { type: 'string', maxLength: 40 },
   genre: { enum: ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'] }, lieu: texte(160), dateSouhaitee: jour, origine: { enum: ['TELEPHONE', 'VISITE'] } });
 const CHANGEMENT = { ...corps([], { quantite, typeId: id, pretACuire: { type: 'boolean' }, lieu: texte(160), region: { enum: ['DAKAR', 'AUTRE_REGION'] }, dateSouhaitee: jour,
   prixVente: prix, livraisonClient: montant(0), livraisonOfferte: { type: 'boolean' }, fraisTransport: montant(0),
-  parts: { type: 'array', maxItems: 50, items: corps(['offreId', 'quantite'], { offreId: id, quantite: { ...quantite, minimum: 0 } }) } }), minProperties: 1 };
+  parts }), minProperties: 1 };
 
 type Avec<T = object> = { Body: { version: number } & T };
 
 export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
   /** Verrouille la commande, la change, puis note de quoi revenir en arrière. `vue` : la version que Babacar avait sous les yeux. */
-  const changer = (commandeId: number, vue: number | null, travail: (c: pg.PoolClient, commande: CommandeEspace) => Promise<string | null | void>): Promise<CommandeChangee> => transaction(base, async (c) => {
-    const avant = await photographier(c, commandeId);
+  const changer = (commandeId: number, vue: number | null, travail: (c: pg.PoolClient, commande: CommandeEspace) => Promise<string | null | void>): Promise<CommandeChangee> => unParUn(base, async (c) => {
+    const [avant] = await photographier(c, [commandeId]);
     if (!avant) throw new Refus(404, 'Cette commande n’existe plus.');
     if (vue !== null && avant.commande.version !== vue) throw new Refus(409, 'Cette commande vient de changer. Regardez-la, puis recommencez.');
     const probleme = (await travail(c, (await lireCommande(c, commandeId))!)) ?? null;
     await c.query('UPDATE commande SET version = version + 1 WHERE id = $1', [commandeId]);
-    const action = await noter(c, 'COMMANDE', commandeId, avant, await photographier(c, commandeId));
+    const [apres] = await photographier(c, [commandeId]);
+    for (const arrivage of new Set([avant.commande.reservee_sur_id, apres!.commande.reservee_sur_id])) if (arrivage) await suivreArrivage(c, arrivage);
+    const action = await noter(c, 'COMMANDE', commandeId, avant, apres);
     return { action, commande: (await lireCommande(c, commandeId))!, probleme };
   });
-  /** Une action simple : `POST /commandes/12/livrer` avec la version vue. */
-  const action = <T = object>(nom: string, champs: Record<string, object>, travail: (c: pg.PoolClient, commande: CommandeEspace, b: T) => Promise<string | null | void>): void => {
-    app.post<ParId & Avec<T>>(`/commandes/:id/${nom}`, { schema: { params: parId, body: corps(['version', ...Object.keys(champs)], { version, ...champs }) } },
+  /** Une action simple : `POST /commandes/12/livrer` avec la version vue. `libres` : ce qu'on peut ne pas envoyer. */
+  const action = <T = object>(nom: string, champs: Record<string, object>, travail: (c: pg.PoolClient, commande: CommandeEspace, b: T) => Promise<string | null | void>, libres: Record<string, object> = {}): void => {
+    app.post<ParId & Avec<T>>(`/commandes/:id/${nom}`, { schema: { params: parId, body: corps(['version', ...Object.keys(champs)], { version, ...champs, ...libres }) } },
       async (req) => {
         const b = req.body as { version: number } & T;
         return changer(Number(req.params.id), b.version, (c, commande) => travail(c, commande, b));
@@ -56,7 +62,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     return { commandes, comptes, total: statut ? comptes[statut] : Object.values(comptes).reduce((t, n) => t + n, 0) };
   });
 
-  app.post<{ Body: AjoutCommande }>('/commandes', { schema: { body: NOUVELLE } }, async (req, rep) => rep.code(201).send(await transaction(base, async (c): Promise<CommandeChangee> => {
+  app.post<{ Body: AjoutCommande }>('/commandes', { schema: { body: NOUVELLE } }, async (req, rep) => rep.code(201).send(await unParUn(base, async (c): Promise<CommandeChangee> => {
     const { origine, ...s } = req.body;
     const { id: commandeId, nouveauClient } = await creerCommande(c, { ...s, offreId: null, langue: 'fr' }, origine);
     return { action: await noter(c, 'AJOUT_COMMANDE', commandeId, { nouveauClient }, { version: 0 }), commande: (await lireCommande(c, commandeId))!, probleme: null };
@@ -68,7 +74,9 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     const offres = (await base.query<OffrePossible>(`SELECT o.id AS "offreId", o.type_id AS "typeId", t.nom_fr AS "nomType", e.nom AS "nomEleveur", e.zone, o.stock, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente"
       FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id WHERE (${POSSIBLES}) OR o.id = ANY($2::bigint[])
       ORDER BY (o.type_id = $3::bigint) DESC NULLS LAST, o.prix_eleveur, o.id`, [commande.exemple, commande.parts.map((p) => p.offreId), commande.typeId])).rows;
-    return { commande, offres };
+    const arrivage = (await base.query<OffreEspace>(`${OFFRES_ESPACE} JOIN commande c ON c.offre_demandee_id = o.id AND c.type_id = o.type_id
+      WHERE c.id = $1 AND o.disponible_le IS NOT NULL AND (c.reservee_sur_id IS NOT NULL OR c.statut = 'NOUVELLE')`, [commande.id])).rows[0] ?? null;
+    return { commande, offres, arrivage };
   });
 
   // Nouvelle : tout se corrige. Avance attendue : le prix est promis au client, seules les parts changent encore.
@@ -77,6 +85,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     const seulementParts = Object.keys(d).every((k) => k === 'parts');
     if (commande.statut === 'AVANCE_ATTENDUE' && !seulementParts) throw new Refus(409, commande.recu ? 'Une somme est déjà reçue : annulez cette commande et créez-en une autre.' : 'Rouvrez d’abord la commande pour la corriger.');
     if (commande.statut !== 'NOUVELLE' && commande.statut !== 'AVANCE_ATTENDUE') throw new Refus(409, `Cette commande est « ${NOMS_STATUT[commande.statut]} » : elle ne se change plus.`);
+    if (commande.reserveeSurId) throw new Refus(409, 'Les poulets de cette réservation sont gardés sur son arrivage.');
     if (seulementParts) { await ecrireParts(c, commande, d.parts!); return; }
 
     const voulu = { quantite: d.quantite ?? commande.quantite, typeId: d.typeId ?? commande.typeId };
@@ -106,6 +115,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
 
   action('repartir', {}, async (c, commande) => {
     if (commande.statut !== 'NOUVELLE' && commande.statut !== 'AVANCE_ATTENDUE') throw new Refus(409, `Cette commande est « ${NOMS_STATUT[commande.statut]} » : elle ne se change plus.`);
+    if (commande.reserveeSurId) throw new Refus(409, 'Les poulets de cette réservation sont gardés sur son arrivage.');
     if (commande.typeId === null) throw new Refus(400, 'Choisissez d’abord le type de poulet, avec « Modifier ».');
     const { parts, prix: propose } = await proposer(c, { ...commande, offreId: null }, false);
     if (!parts.length) throw new Refus(409, 'Aucun poulet disponible pour le moment.');
@@ -126,17 +136,20 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
   action('rouvrir', {}, async (c, commande) => {
     if (commande.recu) throw new Refus(409, 'Une somme est déjà reçue : annulez cette commande et créez-en une autre.');
     await passer(c, commande, 'NOUVELLE');
+    // Une demande pas encore acceptée ne garde rien sur l'arrivage.
+    if (commande.reserveeSurId) await ecrireParts(c, commande, []);
   });
 
-  action<{ montant: number; moyen: Moyen }>('encaisser', { montant: montant(1), moyen: { enum: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] } }, async (c, commande, b) => {
-    if (!['AVANCE_ATTENDUE', 'CONFIRMEE', 'LIVREE'].includes(commande.statut)) throw new Refus(409, commande.statut === 'NOUVELLE' ? 'Le client doit d’abord accepter le prix.' : `Cette commande est « ${NOMS_STATUT[commande.statut]} » : il n’y a rien à encaisser.`);
+  // « jour » : quand l'argent a été reçu. Sans lui, c'est maintenant.
+  action<{ montant: number; moyen: Moyen; jour?: string }>('encaisser', { montant: montant(1), moyen: { enum: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] } }, async (c, commande, b) => {
+    if (!['AVANCE_ATTENDUE', 'RESERVEE', 'CONFIRMEE', 'LIVREE'].includes(commande.statut)) throw new Refus(409, commande.statut === 'NOUVELLE' ? 'Le client doit d’abord accepter le prix.' : `Cette commande est « ${NOMS_STATUT[commande.statut]} » : il n’y a rien à encaisser.`);
     if (b.montant > commande.reste) throw new Refus(400, commande.reste ? `C’est trop : il reste ${francs(commande.reste)} à payer.` : 'Cette commande est déjà payée.');
-    await c.query('INSERT INTO encaissement (commande_id, montant, nature, moyen) VALUES ($1, $2, $3, $4)', [commande.id, b.montant, commande.statut === 'LIVREE' ? 'SOLDE' : 'AVANCE', b.moyen]);
+    await c.query('INSERT INTO encaissement (commande_id, montant, nature, moyen, recu_le) VALUES ($1, $2, $3, $4, $5)', [commande.id, b.montant, commande.statut === 'LIVREE' ? 'SOLDE' : 'AVANCE', b.moyen, momentRecu(b.jour)]);
     if (commande.statut === 'LIVREE' && b.montant === commande.reste) await passer(c, commande, 'TERMINEE');
     // L'argent est reçu : il reste noté même si les poulets manquent.
-    if (commande.statut === 'AVANCE_ATTENDUE' && b.montant >= commande.avanceManquante) return confirmer(c, commande);
+    if (commande.statut === 'AVANCE_ATTENDUE' && b.montant >= commande.avanceManquante) return avanceComplete(c, commande);
     return null;
-  });
+  }, { jour: { ...jour, type: 'string' } });
 
   // Une erreur découverte plus tard. La somme reste dans l'historique, barrée. Le stock ne bouge pas.
   app.post<{ Params: { id: string; somme: string } } & Avec<{ raison: string }>>('/commandes/:id/sommes/:somme/barrer', { schema: {
@@ -145,9 +158,12 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     const s = commande.sommes.find((x) => x.id === Number(req.params.somme));
     if (!s) throw new Refus(404, 'Cette somme n’existe pas dans cette commande.');
     if (s.barreeLe) throw new Refus(409, 'Cette somme est déjà barrée.');
-    if (commande.avanceRendueLe) throw new Refus(409, 'L’argent est déjà rendu : les sommes ne changent plus.');
+    if (commande.statut === 'ANNULEE' && commande.reglements.length) throw new Refus(409, 'L’argent est déjà réglé avec le client : les sommes ne changent plus.');
     await c.query('UPDATE encaissement SET annule_le = now(), raison = $2 WHERE id = $1', [s.id, req.body.raison.trim()]);
-    if (commande.statut === 'TERMINEE' && commande.total > commande.recu - s.montant) await passer(c, commande, 'LIVREE');
+    const { reste, avanceManquante } = (await lireCommande(c, commande.id))!;
+    if (commande.statut === 'TERMINEE' && reste) await passer(c, commande, 'LIVREE');
+    // L'avance n'est plus complète. Les poulets restent gardés : Babacar décide s'il attend encore.
+    if (commande.statut === 'RESERVEE' && avanceManquante) await passer(c, commande, 'AVANCE_ATTENDUE');
   }));
 
   action('livrer', {}, async (c, commande) => {
@@ -164,8 +180,16 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     if (pris) await deplacer(c, commande.id, commande.parts, 1);
   });
 
-  action('rendre', {}, async (c, commande) => {
-    if (!commande.aRendre) throw new Refus(409, 'Il n’y a pas d’argent à rendre pour cette commande.');
-    await c.query('UPDATE commande SET avance_rendue_le = now() WHERE id = $1', [commande.id]);
-  });
+  // « C'est réglé » : l'argent est rendu, ou gardé d'accord avec le client. La note le dit, si Babacar l'écrit.
+  action<{ note?: string }>('regler', {}, async (c, commande, b) => {
+    if (!commande.aRegler) throw new Refus(409, 'Il n’y a rien à régler avec ce client pour cette commande.');
+    await c.query('INSERT INTO reglement_client (commande_id, montant, note) VALUES ($1, $2, $3)', [commande.id, commande.aRegler, b.note?.trim() || null]);
+  }, { note: { type: 'string', maxLength: 120 } });
+
+  // Une réservation dont l'arrivage est compté : c'est Babacar qui choisit. « Annuler » et « encaisser » sont les autres choix.
+  const relire = (c: pg.PoolClient, commande: CommandeEspace) => async (): Promise<CommandeEspace> => (await lireCommande(c, commande.id))!;
+  action('servir', {}, servir);
+  action<{ quantite: number }>('reduire', { quantite }, (c, commande, b) => reduire(c, commande, b.quantite, relire(c, commande)));
+  action<{ parts: { offreId: number; quantite: number }[] }>('completer', { parts }, (c, commande, b) => completer(c, commande, b.parts, relire(c, commande)));
+  action('attendre', {}, nePlusGarder);
 };

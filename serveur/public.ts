@@ -73,6 +73,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
       ?? rep.code(404).send({ message: 'Cette offre n’existe plus.' }));
 
   // Rien n'est retiré du stock, et une quantité plus grande que le stock est acceptée : Babacar peut réunir plusieurs éleveurs.
+  // Sauf pour un arrivage : une réservation tient sur un seul arrivage, dans ce qu'il reste à réserver.
   app.post<{ Body: NouvelleCommande }>('/commandes', { schema: { body: COMMANDE } }, async (req, rep) => {
     const { cle, site: _piege, offreId, ...s } = req.body;
     const numero = numeroValable(s.telephone);
@@ -84,8 +85,9 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
       if (deja) return deja;
       let typeId: number | null = null;
       if (offreId !== null) {
-        const offre = (await c.query<{ type: number }>('SELECT type_id AS type FROM offre_publique WHERE id = $1', [offreId])).rows[0];
+        const offre = (await c.query<{ type: number; reste: number; arrivage: boolean }>('SELECT type_id AS type, stock AS reste, disponible_le IS NOT NULL AS arrivage FROM offre_publique WHERE id = $1', [offreId])).rows[0];
         if (!offre) throw new Refus(404, 'Cette offre n’existe plus.');
+        if (offre.arrivage && s.quantite > offre.reste) throw new Refus(409, offre.reste ? `Il reste ${offre.reste} ${offre.reste > 1 ? 'poulets' : 'poulet'} à réserver sur cet arrivage.` : 'Cet arrivage est complet.', offre.reste);
         typeId = offre.type;
       }
       await verifierEnvois(c, req.ip, numero);

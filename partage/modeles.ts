@@ -75,8 +75,14 @@ export interface OffreEspace {
   stockVerifieLe: string;
   /** Ajoutée par « npm run demo » : jamais sur le site public, jamais dans une vraie commande. */
   exemple: boolean;
-  /** Poulets déjà demandés sur cet arrivage et pas encore trouvés ailleurs. 0 pour une offre disponible. */
+  /** Poulets demandés sur cet arrivage, pas encore acceptés ni trouvés ailleurs. 0 pour une offre disponible. */
   demandes: number;
+  /** Poulets déjà acceptés sur cet arrivage : ils sont gardés pour ces clients. `reservations` : le nombre de ces commandes. */
+  gardes: number; reservations: number;
+  /** Quand Babacar a compté les poulets arrivés. Avec `disponibleLe` encore rempli, il reste des réservations à régler. */
+  compteLe: string | null;
+  /** Annoncés avant l'arrivée, et vraiment arrivés. */
+  prevus: number | null; arrives: number | null;
 }
 export interface NouvelleOffre {
   typeId: number; eleveurId: number; stock: number; prixEleveur: number; prixVente: number;
@@ -86,6 +92,11 @@ export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVen
 
 /** Réponse à chaque changement. `action` sert à l'annuler pendant 30 secondes. */
 export interface Fait { action: number | null }
+
+/** « Ils sont arrivés » : ce qui a été confirmé tout seul, et ce qui attend une décision de Babacar. */
+export interface Arrivee extends Fait { offre: OffreEspace; confirmees: number; aDecider: number }
+/** Les clients d'un arrivage. `reservations` : acceptées, leurs poulets sont gardés. `demandes` : pas encore acceptées. */
+export interface ReservationsArrivage { offre: OffreEspace; reservations: CommandeEspace[]; demandes: CommandeEspace[] }
 
 export type Origine = 'SITE' | 'TELEPHONE' | 'VISITE';
 export type Moyen = 'ESPECES' | 'WAVE' | 'ORANGE_MONEY' | 'MIXX' | 'CARTE' | 'CHEQUE';
@@ -102,6 +113,8 @@ export type AjoutCommande = Omit<SaisieCommande, 'offreId' | 'langue'> & { origi
 
 export interface PartEspace extends Part { eleveurId: number; nomEleveur: string; zone: string; typeId: number; nomType: string }
 export interface Somme { id: number; montant: number; nature: 'AVANCE' | 'SOLDE'; moyen: Moyen; recuLe: string; barreeLe: string | null; raison: string | null }
+/** « C'est réglé » : l'argent rendu au client, ou gardé d'accord avec lui. */
+export interface Reglement { id: number; montant: number; note: string | null; faitLe: string }
 export interface CommandeEspace extends Compte, Paiement {
   id: number; reference: string; clientId: number;
   /** Le nom donné pour cette commande. `nomClient` est celui de sa fiche : ils peuvent être différents. */
@@ -112,14 +125,17 @@ export interface CommandeEspace extends Compte, Paiement {
   /** La date de l'arrivage réservé par le client, tant qu'il n'est pas confirmé. */
   arrivageLe: string | null;
   statut: Statut; prixVente: number | null; livraisonClient: number; livraisonOfferte: boolean; fraisTransport: number; seuilAvance: number;
-  creeLe: string; confirmeeLe: string | null; livreeLe: string | null; annuleeLe: string | null; avanceRendueLe: string | null;
+  creeLe: string; confirmeeLe: string | null; livreeLe: string | null; annuleeLe: string | null;
+  /** L'arrivage qui garde les poulets de cette commande, sinon null. */
+  reserveeSurId: number | null;
   /** Change à chaque modification : une action faite sur un écran dépassé est refusée. */
   version: number;
-  parts: PartEspace[]; sommes: Somme[];
+  parts: PartEspace[]; sommes: Somme[]; reglements: Reglement[];
 }
 /** Une offre où Babacar peut prendre des poulets pour cette commande. */
 export interface OffrePossible { offreId: number; typeId: number; nomType: string; nomEleveur: string; zone: string; stock: number; prixEleveur: number; prixVente: number }
-export interface DetailCommande { commande: CommandeEspace; offres: OffrePossible[] }
+/** `arrivage` : celui que le client a choisi, tant qu'il n'est pas réglé. Lui seul peut garder ses poulets. */
+export interface DetailCommande { commande: CommandeEspace; offres: OffrePossible[]; arrivage: OffreEspace | null }
 export type ChangementCommande = Partial<Pick<CommandeEspace, 'quantite' | 'typeId' | 'pretACuire' | 'lieu' | 'region' | 'dateSouhaitee' | 'livraisonClient' | 'livraisonOfferte' | 'fraisTransport'>>
   & { prixVente?: number; parts?: { offreId: number; quantite: number }[] };
 /** `probleme` : la somme est notée, mais la commande n'a pas pu être confirmée. */
@@ -127,7 +143,11 @@ export interface CommandeChangee extends Fait { commande: CommandeEspace; proble
 
 export interface ListeCommandes { commandes: CommandeEspace[]; comptes: Record<Statut, number>; total: number }
 export interface Aujourdhui {
-  demandes: CommandeEspace[]; aLivrer: CommandeEspace[]; aRendre: CommandeEspace[];
+  demandes: CommandeEspace[]; aLivrer: CommandeEspace[];
+  /** Annulées avec de l'argent reçu, ou payées plus que leur nouveau total. */
+  aRegler: CommandeEspace[];
+  /** Réservées, attendues aujourd'hui ou avant, mais leurs poulets ne sont pas encore arrivés. */
+  enAttente: CommandeEspace[];
   /** Avance reçue, mais il manque des poulets pour confirmer. */
   aConfirmer: CommandeEspace[];
   gagneCeMois: number; resteAEncaisser: number;

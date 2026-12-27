@@ -58,7 +58,7 @@ test('« Annuler » ne peut pas ramener un nom effacé', async () => {
   assert.deepEqual(await partout('REVENANT'), []);
 });
 
-test('refusé avec une commande en cours ou une avance à rendre', async () => {
+test('refusé avec une commande en cours ou de l’argent à régler', async () => {
   const t = await nouveauType(); await offre(t, 500);
   const refuse = async (telephone: string, phrase: RegExp) => {
     await assert.rejects(effacerClient(base, telephone), phrase);
@@ -77,8 +77,8 @@ test('refusé avec une commande en cours ou une avance à rendre', async () => {
   await refuse(autre, /Livrée/);
 
   c = (await agir(c, 'annuler')).commande;
-  await refuse(tel, /105 000 F d’avance à rendre/);
-  await agir(c, 'rendre');
+  await refuse(tel, /105 000 F à régler avec le client/);
+  await agir(c, 'regler');
   await effacerClient(base, tel);
   assert.equal((await relire(c)).recu, 105_000, 'la somme reste dans l’historique');
 });

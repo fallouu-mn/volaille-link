@@ -27,7 +27,7 @@ const lire = async (c: Pick<pg.PoolClient, 'query'>, saisi: string, verrou: bool
   return { clientId: client?.id ?? null, vu: {
     numero, avis, attentes: attentes.length, commandes: commandes.map((x) => x.reference),
     noms: [...new Set([...(client ? [client.nom] : []), ...commandes.map((x) => x.nom), ...attentes.map((x) => x.nom)])], lieux: [...new Set(commandes.map((x) => x.lieu))],
-    empechements: commandes.flatMap((x) => (x.aRendre ? [`${x.reference} est annulée, mais il reste ${francs(x.aRendre)} d’avance à rendre.`]
+    empechements: commandes.flatMap((x) => (x.aRegler ? [`${x.reference} : il reste ${francs(x.aRegler)} à régler avec le client.`]
       : x.statut === 'TERMINEE' || x.statut === 'ANNULEE' ? [] : [`${x.reference} est « ${NOMS_STATUT[x.statut]} » : elle n’est pas finie.`])),
   } };
 };
@@ -44,7 +44,10 @@ export async function effacerClient(base: Base, saisi: string): Promise<AEffacer
     await c.query('DELETE FROM envoi_public WHERE cle = $1', [`tel:${vu.numero}`]);
     if (clientId === null) return vu;
     // Les « Annuler » en attente contiennent encore l'ancien nom et l'ancien lieu.
-    await c.query(`DELETE FROM action_annulable WHERE genre IN ('COMMANDE','AJOUT_COMMANDE') AND cible_id IN (SELECT id FROM commande WHERE client_id = $1)`, [clientId]);
+    await c.query(`DELETE FROM action_annulable WHERE genre IN ('COMMANDE','AJOUT_COMMANDE') AND cible_id IN (SELECT id FROM commande WHERE client_id = $1)
+      OR genre = 'ARRIVAGE' AND EXISTS (SELECT 1 FROM jsonb_array_elements(avant->'commandes') x JOIN commande c ON c.id = (x->'commande'->>'id')::bigint WHERE c.client_id = $1)`, [clientId]);
+    // Une note écrite par Babacar peut contenir un nom ou un numéro.
+    await c.query('UPDATE reglement_client SET note = NULL WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
     await c.query(`UPDATE commande SET nom_donne = NULL, lieu = 'Lieu effacé', cle_envoi = NULL, version = version + 1 WHERE client_id = $1`, [clientId]);
     await c.query(`UPDATE client SET nom = 'Client effacé', telephone = NULL, efface_le = now() WHERE id = $1`, [clientId]);
     return vu;

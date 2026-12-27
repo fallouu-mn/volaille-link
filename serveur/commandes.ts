@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { calculer, devinerRegion, jourDakar, manquePourPrix, NOMS_STATUT, normaliserNumeroClient, peutPasserA, repartir, stockRetire, suivrePaiement, type Region, type Statut } from '../partage/metier.ts';
+import { calculer, devinerRegion, jourDakar, NOMS_STATUT, normaliserNumeroClient, peutPasserA, repartir, stockRetire, suivrePaiement, type Region, type Statut } from '../partage/metier.ts';
 import type { CommandeEspace, Origine, PartEspace, SaisieCommande, Somme } from '../partage/modeles.ts';
 import { Refus } from './refus.ts';
 import { varier } from './stock.ts';
@@ -7,26 +7,27 @@ import { varier } from './stock.ts';
 /** Une connexion simple ou une transaction : pour lire, les deux conviennent. */
 type Lecteur = Pick<pg.PoolClient, 'query'>;
 type Ligne = Record<string, unknown>;
-type CommandeLue = Omit<CommandeEspace, 'total' | 'coutEleveurs' | 'marge' | 'avance' | 'quantiteRepartie' | 'repartitionComplete' | 'recu' | 'reste' | 'avanceManquante' | 'aRendre'>;
+type CommandeLue = Omit<CommandeEspace, 'total' | 'coutEleveurs' | 'marge' | 'avance' | 'quantiteRepartie' | 'repartitionComplete' | 'recu' | 'reste' | 'avanceManquante' | 'aRegler'>;
 
 // Avant la confirmation, le prix de l'éleveur suit l'offre. Après, c'est celui copié dans la part.
 const LISTE = `SELECT c.id, c.reference, c.client_id AS "clientId", coalesce(c.nom_donne, cl.nom) AS nom, cl.nom AS "nomClient", cl.telephone, cl.genre, c.origine, c.exemple,
   c.type_id AS "typeId", t.nom_fr AS "nomType", c.quantite, c.pret_a_cuire AS "pretACuire", c.lieu, c.region, c.date_souhaitee AS "dateSouhaitee", c.statut,
   c.prix_vente AS "prixVente", c.livraison_client AS "livraisonClient", c.livraison_offerte AS "livraisonOfferte", c.frais_transport AS "fraisTransport", c.seuil_avance AS "seuilAvance",
   (SELECT o.disponible_le FROM offre o WHERE o.id = c.offre_demandee_id AND o.type_id = c.type_id) AS "arrivageLe",
-  c.cree_le AS "creeLe", c.confirmee_le AS "confirmeeLe", c.livree_le AS "livreeLe", c.annulee_le AS "annuleeLe", c.avance_rendue_le AS "avanceRendueLe", c.version,
-  coalesce((SELECT json_agg(json_build_object('offreId', p.offre_id, 'quantite', p.quantite, 'prixEleveur', CASE WHEN c.statut IN ('NOUVELLE','AVANCE_ATTENDUE') THEN o.prix_eleveur ELSE p.prix_eleveur END,
+  c.cree_le AS "creeLe", c.confirmee_le AS "confirmeeLe", c.livree_le AS "livreeLe", c.annulee_le AS "annuleeLe", c.reservee_sur_id AS "reserveeSurId", c.version,
+  coalesce((SELECT json_agg(json_build_object('offreId', p.offre_id, 'quantite', p.quantite, 'prixEleveur', CASE WHEN c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','RESERVEE') THEN o.prix_eleveur ELSE p.prix_eleveur END,
     'eleveurId', e.id, 'nomEleveur', e.nom, 'zone', e.zone, 'typeId', o.type_id, 'nomType', ot.nom_fr) ORDER BY p.quantite DESC, p.offre_id)
     FROM commande_part p JOIN offre o ON o.id = p.offre_id JOIN eleveur e ON e.id = o.eleveur_id JOIN type_poulet ot ON ot.id = o.type_id WHERE p.commande_id = c.id), '[]') AS parts,
   coalesce((SELECT json_agg(json_build_object('id', s.id, 'montant', s.montant, 'nature', s.nature, 'moyen', s.moyen, 'recuLe', s.recu_le, 'barreeLe', s.annule_le, 'raison', s.raison) ORDER BY s.id)
-    FROM encaissement s WHERE s.commande_id = c.id), '[]') AS sommes
+    FROM encaissement s WHERE s.commande_id = c.id), '[]') AS sommes,
+  coalesce((SELECT json_agg(json_build_object('id', r.id, 'montant', r.montant, 'note', r.note, 'faitLe', r.fait_le) ORDER BY r.id) FROM reglement_client r WHERE r.commande_id = c.id), '[]') AS reglements
   FROM commande c JOIN client cl ON cl.id = c.client_id LEFT JOIN type_poulet t ON t.id = c.type_id`;
 
 /** Lit des commandes avec leurs comptes. `suite` est une condition écrite ici, jamais reçue du navigateur. */
 export async function lireCommandes(c: Lecteur, suite: string, valeurs: unknown[] = []): Promise<CommandeEspace[]> {
   return (await c.query<CommandeLue>(`${LISTE} ${suite}`, valeurs)).rows.map((l) => {
     const compte = calculer({ ...l, prixVente: l.prixVente ?? 0 });
-    return { ...l, ...compte, ...suivrePaiement(compte, l.statut, l.sommes.map((s: Somme) => ({ montant: s.montant, barree: s.barreeLe !== null })), l.avanceRendueLe !== null) };
+    return { ...l, ...compte, ...suivrePaiement(compte, l.statut, l.sommes.map((s: Somme) => ({ montant: s.montant, barree: s.barreeLe !== null })), l.reglements.reduce((t, r) => t + r.montant, 0)) };
   });
 }
 export const lireCommande = async (c: Lecteur, id: number): Promise<CommandeEspace | undefined> => (await lireCommandes(c, 'WHERE c.id = $1', [id]))[0];
@@ -37,7 +38,8 @@ export function verifierPassage(commande: Pick<CommandeEspace, 'statut'>, vers: 
 }
 export async function passer(c: pg.PoolClient, commande: Pick<CommandeEspace, 'id' | 'statut'>, vers: Statut): Promise<void> {
   verifierPassage(commande, vers);
-  await c.query('UPDATE commande SET statut = $2 WHERE id = $1', [commande.id, vers]);
+  // Un arrivage ne garde plus rien pour une commande confirmée, annulée ou rouverte.
+  await c.query(`UPDATE commande SET statut = $2, reservee_sur_id = CASE WHEN $2 IN ('AVANCE_ATTENDUE','RESERVEE') THEN reservee_sur_id END WHERE id = $1`, [commande.id, vers]);
 }
 
 /** D'où viennent les poulets. Un arrivage pas encore confirmé n'est jamais proposé ; les exemples restent entre eux. */
@@ -59,13 +61,14 @@ export async function proposer(c: Lecteur, x: { quantite: number; typeId: number
   return { parts, prix: prix || null };
 }
 
-export async function ecrireParts(c: pg.PoolClient, commande: { id: number; exemple: boolean }, parts: readonly { offreId: number; quantite: number }[]): Promise<void> {
+/** `arrivageId` : l'arrivage qui garde les poulets de cette commande, le seul qu'une part peut prendre. */
+export async function ecrireParts(c: pg.PoolClient, commande: { id: number; exemple: boolean }, parts: readonly { offreId: number; quantite: number }[], arrivageId: number | null = null): Promise<void> {
   const voulues = parts.filter((p) => p.quantite > 0).sort((a, b) => a.offreId - b.offreId);
   if (new Set(voulues.map((p) => p.offreId)).size !== voulues.length) throw new Refus(400, 'Le même stock est choisi deux fois.');
   await c.query('DELETE FROM commande_part WHERE commande_id = $1', [commande.id]);
   for (const p of voulues) {
     const r = await c.query(`INSERT INTO commande_part (commande_id, offre_id, quantite, prix_eleveur)
-      SELECT $1, o.id, $3, o.prix_eleveur FROM offre o WHERE o.id = $2 AND o.disponible_le IS NULL AND o.exemple = $4`, [commande.id, p.offreId, p.quantite, commande.exemple]);
+      SELECT $1, o.id, $3, o.prix_eleveur FROM offre o WHERE o.id = $2 AND (o.disponible_le IS NULL OR o.id = $5) AND o.exemple = $4`, [commande.id, p.offreId, p.quantite, commande.exemple, arrivageId]);
     if (!r.rowCount) throw new Refus(409, 'Un des stocks choisis n’est plus disponible.');
   }
 }
@@ -105,10 +108,11 @@ export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine
 }
 
 /** Verrouille les stocks choisis, toujours dans le même ordre, et dit ce qui empêche de les retirer. */
-async function problemeDeStock(c: pg.PoolClient, commande: CommandeEspace): Promise<string | null> {
+export async function problemeDeStock(c: pg.PoolClient, commande: CommandeEspace): Promise<string | null> {
   if (!commande.repartitionComplete) return 'Répartissez d’abord tous les poulets entre les éleveurs.';
   const stocks = new Map((await c.query<{ id: number; stock: number; arrivage: boolean }>(
-    'SELECT id, stock, disponible_le IS NOT NULL AS arrivage FROM offre WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE', [commande.parts.map((p) => p.offreId)])).rows.map((o) => [o.id, o]));
+    // Un arrivage donne ses poulets seulement une fois comptés, et seulement à ceux qui y ont réservé.
+    'SELECT id, stock, disponible_le IS NOT NULL AND (compte_le IS NULL OR id IS DISTINCT FROM $2) AS arrivage FROM offre WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE', [commande.parts.map((p) => p.offreId), commande.reserveeSurId])).rows.map((o) => [o.id, o]));
   const manque = commande.parts.find((p: PartEspace) => { const o = stocks.get(p.offreId); return !o || o.arrivage || o.stock < p.quantite; });
   if (!manque) return null;
   const { stock = 0, arrivage = false } = stocks.get(manque.offreId) ?? {};
@@ -131,32 +135,26 @@ export async function deplacer(c: pg.PoolClient, commandeId: number, parts: read
   for (const p of [...parts].sort((a, b) => a.offreId - b.offreId)) await varier(c, p.offreId, sens * p.quantite, sens < 0 ? 'COMMANDE' : 'ANNULATION', commandeId);
 }
 
-/** « Le client accepte » : attend l'avance si elle est demandée, sinon confirme et retire le stock. */
-export async function accepter(c: pg.PoolClient, commande: CommandeEspace): Promise<void> {
-  const vers = commande.avance > 0 ? 'AVANCE_ATTENDUE' : 'CONFIRMEE';
-  if (commande.statut !== 'NOUVELLE') throw new Refus(409, `Cette commande est déjà « ${NOMS_STATUT[commande.statut]} ».`);
-  verifierPassage(commande, vers);
-  const probleme = manquePourPrix(commande) ?? (vers === 'CONFIRMEE' ? await confirmer(c, commande) : await problemeDeStock(c, commande));
-  if (probleme) throw new Refus(409, probleme);
-  if (vers === 'AVANCE_ATTENDUE') await passer(c, commande, vers);
-}
-
 /** Tout ce qu'une action peut changer dans une commande. Verrouille la commande. */
-export interface Photo extends Ligne { commande: Ligne & { version: number; statut: Statut; region: Region }; parts: { offre_id: number; quantite: number; prix_eleveur: number }[]; sommes: { id: number; annule_le: string | null; raison: string | null }[] }
-export async function photographier(c: pg.PoolClient, id: number): Promise<Photo | undefined> {
-  const commande = (await c.query<{ l: Photo['commande'] }>('SELECT to_jsonb(c) AS l FROM commande c WHERE id = $1 FOR UPDATE', [id])).rows[0]?.l;
-  if (!commande) return undefined;
-  const parts = (await c.query<Photo['parts'][number]>('SELECT offre_id, quantite, prix_eleveur FROM commande_part WHERE commande_id = $1 ORDER BY offre_id', [id])).rows;
-  const sommes = (await c.query<{ l: Photo['sommes'][number] }>(`SELECT jsonb_build_object('id', id, 'annule_le', annule_le, 'raison', raison) AS l FROM encaissement WHERE commande_id = $1 ORDER BY id`, [id])).rows.map((r) => r.l);
-  return { commande, parts, sommes };
+export interface Photo extends Ligne {
+  commande: Ligne & { id: number; version: number; statut: Statut; region: Region; reservee_sur_id: number | null };
+  parts: { offre_id: number; quantite: number; prix_eleveur: number }[]; sommes: { id: number; annule_le: string | null; raison: string | null }[]; reglements: number[];
+}
+export async function photographier(c: pg.PoolClient, ids: readonly number[]): Promise<Photo[]> {
+  await c.query('SELECT 1 FROM commande WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE', [ids]);
+  return (await c.query<Photo>(`SELECT to_jsonb(c) AS commande,
+    coalesce((SELECT jsonb_agg(jsonb_build_object('offre_id', p.offre_id, 'quantite', p.quantite, 'prix_eleveur', p.prix_eleveur) ORDER BY p.offre_id) FROM commande_part p WHERE p.commande_id = c.id), '[]') AS parts,
+    coalesce((SELECT jsonb_agg(jsonb_build_object('id', s.id, 'annule_le', s.annule_le, 'raison', s.raison) ORDER BY s.id) FROM encaissement s WHERE s.commande_id = c.id), '[]') AS sommes,
+    coalesce((SELECT jsonb_agg(r.id ORDER BY r.id) FROM reglement_client r WHERE r.commande_id = c.id), '[]') AS reglements
+    FROM commande c WHERE c.id = ANY($1::bigint[]) ORDER BY c.id`, [ids])).rows;
 }
 
 const CHAMPS = ['type_id', 'quantite', 'pret_a_cuire', 'lieu', 'region', 'date_souhaitee', 'statut', 'prix_vente', 'livraison_client', 'livraison_offerte', 'frais_transport',
-  'confirmee_le', 'livree_le', 'annulee_le', 'avance_rendue_le'] as const;
+  'confirmee_le', 'livree_le', 'annulee_le', 'reservee_sur_id'] as const;
 
 /** « Annuler » : remet la commande comme avant, avec le stock. Une somme notée est barrée, pas effacée. */
 export async function revenirCommande(c: pg.PoolClient, id: number, avant: Photo, apres: Photo): Promise<void> {
-  const actuel = await photographier(c, id);
+  const [actuel] = await photographier(c, [id]);
   if (!actuel || actuel.commande.version !== apres.commande.version) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
   const pris = stockRetire(apres.commande.statut), avantPris = stockRetire(avant.commande.statut);
   const enParts = (p: Photo): { offreId: number; quantite: number }[] => p.parts.map((x) => ({ offreId: x.offre_id, quantite: x.quantite }));
@@ -167,6 +165,7 @@ export async function revenirCommande(c: pg.PoolClient, id: number, avant: Photo
     if (!ancienne) await c.query(`UPDATE encaissement SET annule_le = now(), raison = 'Annulée juste après' WHERE id = $1`, [s.id]);
     else if (ancienne.annule_le !== s.annule_le) await c.query('UPDATE encaissement SET annule_le = $2, raison = $3 WHERE id = $1', [s.id, ancienne.annule_le, ancienne.raison]);
   }
+  await c.query('DELETE FROM reglement_client WHERE commande_id = $1 AND NOT id = ANY($2::bigint[])', [id, avant.reglements]);
   await c.query(`UPDATE commande SET ${CHAMPS.map((n, i) => `${n} = $${i + 2}`).join(', ')}, version = version + 1 WHERE id = $1`, [id, ...CHAMPS.map((n) => avant.commande[n])]);
   await c.query('DELETE FROM commande_part WHERE commande_id = $1', [id]);
   for (const p of avant.parts) await c.query('INSERT INTO commande_part (commande_id, offre_id, quantite, prix_eleveur) VALUES ($1, $2, $3, $4)', [id, p.offre_id, p.quantite, p.prix_eleveur]);

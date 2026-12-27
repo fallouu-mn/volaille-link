@@ -1,13 +1,15 @@
 /** Règles de Volaille Link, partagées par le site et le serveur. Montants en francs CFA, toujours entiers. */
 
-export const STATUTS = ['NOUVELLE', 'AVANCE_ATTENDUE', 'CONFIRMEE', 'LIVREE', 'TERMINEE', 'ANNULEE'] as const;
+export const STATUTS = ['NOUVELLE', 'AVANCE_ATTENDUE', 'RESERVEE', 'CONFIRMEE', 'LIVREE', 'TERMINEE', 'ANNULEE'] as const;
 export type Statut = (typeof STATUTS)[number];
-export const NOMS_STATUT: Record<Statut, string> = { NOUVELLE: 'Nouvelle', AVANCE_ATTENDUE: 'Avance attendue', CONFIRMEE: 'Confirmée', LIVREE: 'Livrée', TERMINEE: 'Terminée', ANNULEE: 'Annulée' };
+export const NOMS_STATUT: Record<Statut, string> = { NOUVELLE: 'Nouvelle', AVANCE_ATTENDUE: 'Avance attendue', RESERVEE: 'Réservée', CONFIRMEE: 'Confirmée', LIVREE: 'Livrée', TERMINEE: 'Terminée', ANNULEE: 'Annulée' };
 
 const SUIVANTS: Record<Statut, readonly Statut[]> = {
-  NOUVELLE: ['AVANCE_ATTENDUE', 'CONFIRMEE', 'ANNULEE'],
+  NOUVELLE: ['AVANCE_ATTENDUE', 'RESERVEE', 'CONFIRMEE', 'ANNULEE'],
   // Retour à NOUVELLE : pour la corriger, et seulement si aucune somme n'est reçue.
-  AVANCE_ATTENDUE: ['CONFIRMEE', 'ANNULEE', 'NOUVELLE'],
+  AVANCE_ATTENDUE: ['RESERVEE', 'CONFIRMEE', 'ANNULEE', 'NOUVELLE'],
+  // Gardée sur un arrivage, le stock n'a pas bougé. Retour à AVANCE_ATTENDUE : une somme barrée, l'avance n'est plus complète.
+  RESERVEE: ['CONFIRMEE', 'AVANCE_ATTENDUE', 'ANNULEE', 'NOUVELLE'],
   CONFIRMEE: ['LIVREE', 'ANNULEE'],
   LIVREE: ['TERMINEE'],
   // Retour à LIVREE : une somme a été barrée et il manque de l'argent. Le stock ne bouge pas.
@@ -92,14 +94,18 @@ export interface Paiement {
   reste: number;
   /** Ce qui manque pour que l'avance soit complète. */
   avanceManquante: number;
-  /** Commande annulée avec de l'argent reçu et pas encore rendu. */
-  aRendre: number;
+  /** « À régler avec le client » : tout l'argent d'une commande annulée, ou ce qui dépasse le total après une réduction. */
+  aRegler: number;
 }
-export function suivrePaiement(compte: Pick<Compte, 'total' | 'avance'>, statut: Statut, sommes: readonly { montant: number; barree: boolean }[], rendue: boolean): Paiement {
-  const recu = sommes.reduce((t, s) => (s.barree ? t : t + s.montant), 0);
-  const annulee = statut === 'ANNULEE';
-  return { recu, reste: annulee ? 0 : Math.max(0, compte.total - recu), avanceManquante: annulee ? 0 : Math.max(0, compte.avance - recu), aRendre: annulee && !rendue ? recu : 0 };
+/** `regle` : ce qui est déjà réglé avec le client. Cet argent ne compte plus pour la commande. */
+export function suivrePaiement(compte: Pick<Compte, 'total' | 'avance'>, statut: Statut, sommes: readonly { montant: number; barree: boolean }[], regle: number): Paiement {
+  const recu = sommes.reduce((t, s) => (s.barree ? t : t + s.montant), 0), garde = recu - regle;
+  if (statut === 'ANNULEE') return { recu, reste: 0, avanceManquante: 0, aRegler: Math.max(0, garde) };
+  return { recu, reste: Math.max(0, compte.total - garde), avanceManquante: Math.max(0, compte.avance - garde), aRegler: Math.max(0, garde - compte.total) };
 }
+
+/** Combien de poulets peuvent encore être réservés sur un arrivage. */
+export const resteAReserver = (annonces: number, gardes: number): number => Math.max(0, annonces - gardes);
 
 export type Region = 'DAKAR' | 'AUTRE_REGION';
 const simplifier = (s: string): string =>
@@ -217,6 +223,10 @@ export function messagePrix(reference: string, type: string, pretACuire: boolean
       : ['Vous payez après la livraison.']), '', 'Vous confirmez ?',
   ].join('\n');
 }
+
+/** L'arrivage a changé de date : Babacar prévient chaque client. */
+export const messageNouvelleDate = (reference: string, quantite: number, date: string): string =>
+  `Bonjour, l’arrivage de votre commande ${reference} (${poulets(quantite)}) a changé de date. Vos poulets sont maintenant prévus le ${date.split('-').reverse().join('/')}. Est-ce que cela vous convient ?`;
 
 export const lienWhatsApp = (numero: string, texte: string): string =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`;

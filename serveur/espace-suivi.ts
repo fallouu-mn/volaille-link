@@ -18,10 +18,12 @@ const net = (x: string): string => `translate(lower(${x}), 'àáâäãéèêëí
 export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
   app.get('/aujourdhui', async (): Promise<Aujourdhui> => {
     const aujourdhui = jourDakar();
-    const [ouvertes, annulees, livrees, resteAEncaisser] = await Promise.all([
+    const [ouvertes, aRegler, livrees, resteAEncaisser] = await Promise.all([
       // Celui qui attend depuis le plus longtemps est le premier.
-      lireCommandes(base, `WHERE c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','CONFIRMEE') ORDER BY c.cree_le, c.id`),
-      lireCommandes(base, `WHERE c.statut = 'ANNULEE' AND c.avance_rendue_le IS NULL AND EXISTS (SELECT 1 FROM encaissement s WHERE s.commande_id = c.id AND s.annule_le IS NULL) ORDER BY c.annulee_le, c.id`),
+      lireCommandes(base, `WHERE c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','RESERVEE','CONFIRMEE') ORDER BY c.cree_le, c.id`),
+      // Plus d'argent reçu que le total, moins ce qui est déjà réglé. Le compte exact est fait par `suivrePaiement`.
+      lireCommandes(base, `WHERE (SELECT coalesce(sum(s.montant), 0) FROM encaissement s WHERE s.commande_id = c.id AND s.annule_le IS NULL) > (SELECT coalesce(sum(r.montant), 0) FROM reglement_client r WHERE r.commande_id = c.id)
+        AND (c.statut = 'ANNULEE' OR (SELECT sum(s.montant) FROM encaissement s WHERE s.commande_id = c.id AND s.annule_le IS NULL) > c.prix_vente * c.quantite + c.livraison_client) ORDER BY coalesce(c.annulee_le, c.cree_le), c.id`),
       livreesEn(base, aujourdhui.slice(0, 7)), aEncaisser(base),
     ]);
     return {
@@ -29,7 +31,9 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
       aConfirmer: ouvertes.filter((c) => c.statut === 'AVANCE_ATTENDUE' && !c.avanceManquante),
       // Sans date, une commande confirmée reste visible : elle ne doit pas être oubliée.
       aLivrer: ouvertes.filter((c) => c.statut === 'CONFIRMEE' && (!c.dateSouhaitee || c.dateSouhaitee <= aujourdhui)),
-      aRendre: annulees, gagneCeMois: somme(livrees, 'marge'), resteAEncaisser,
+      aRegler: aRegler.filter((c) => c.aRegler > 0),
+      enAttente: ouvertes.filter((c) => c.statut === 'RESERVEE' && ((c.arrivageLe !== null && c.arrivageLe <= aujourdhui) || (c.dateSouhaitee !== null && c.dateSouhaitee <= aujourdhui))),
+      gagneCeMois: somme(livrees, 'marge'), resteAEncaisser,
     };
   });
 

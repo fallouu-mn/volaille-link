@@ -39,7 +39,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   await app.register(limite, { max: 600, timeWindow: '1 minute', keyGenerator: (req) => cleAdresse(req.ip), allowList: (req) => !versApi(req) });
 
   app.setErrorHandler((e: Error & { statusCode?: number }, _req, rep) => {
-    if (e instanceof Refus) return rep.code(e.statusCode).send({ message: e.message });
+    if (e instanceof Refus) return rep.code(e.statusCode).send({ message: e.message, ...(e.reste !== undefined && { reste: e.reste }) });
     const code = e.statusCode ?? 500;
     if (code >= 500) app.log.error({ err: e.message }, 'erreur');
     const message = code === 429 ? 'Trop de demandes. Réessayez dans un moment.' : code >= 500 ? 'Un problème est survenu. Réessayez dans un moment.'

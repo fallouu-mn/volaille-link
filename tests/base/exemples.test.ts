@@ -17,7 +17,7 @@ const demander = async (method: 'GET' | 'POST', url: string, payload?: object, a
   return r.json();
 };
 /** Tout le contenu des tables de travail, pour comparer avant et après. */
-const TABLES = ['eleveur', 'offre', 'client', 'commande', 'commande_part', 'encaissement', 'mouvement_stock', 'type_poulet', 'reglage'];
+const TABLES = ['eleveur', 'offre', 'client', 'commande', 'commande_part', 'encaissement', 'reglement_client', 'mouvement_stock', 'type_poulet', 'reglage'];
 const tout = async (): Promise<Record<string, unknown>> => Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, (await base.query(`SELECT to_jsonb(x) AS l FROM ${t} x ORDER BY to_jsonb(x)::text`)).rows.map((r) => r.l)])));
 const commande = (typeId: number, quantite: number, telephone: string) => demander('POST', '/commandes', { typeId, quantite, pretACuire: true, nom: 'Vrai Client', telephone, genre: 'HOTEL', lieu: 'Yoff', dateSouhaitee: null, origine: 'VISITE' }, 201);
 
@@ -37,12 +37,12 @@ test('les exemples s’enlèvent sans toucher aux vraies données', async () => 
   await demander('POST', `/commandes/${c.id}/encaisser`, { version: accepte.version, montant: accepte.avance, moyen: 'WAVE' });
   const avant = await tout();
 
-  assert.deepEqual(await ajouterExemples(base), { eleveurs: 6, offres: 8, commandes: 11 });
+  assert.deepEqual(await ajouterExemples(base), { eleveurs: 6, offres: 8, commandes: 12 });
   await assert.rejects(ajouterExemples(base), /déjà là/);
   const l = (await demander('GET', '/commandes')).commandes as CommandeEspace[];
-  assert.deepEqual([l.filter((x) => x.exemple).length, l.filter((x) => x.exemple).every((x) => x.reference.startsWith('EX-'))], [11, true]);
-  assert.equal(new Set(l.map((x) => x.statut)).size, 6, 'un exemple de chaque statut');
-  assert.equal((await demander('GET', '/aujourdhui')).aRendre.length, 1);
+  assert.deepEqual([l.filter((x) => x.exemple).length, l.filter((x) => x.exemple).every((x) => x.reference.startsWith('EX-'))], [12, true]);
+  assert.equal(new Set(l.map((x) => x.statut)).size, 7, 'un exemple de chaque statut');
+  assert.equal((await demander('GET', '/aujourdhui')).aRegler.length, 1);
 
   // Jamais sur le site, même visibles et disponibles.
   const publiques = (await app.inject('/api/public/offres')).json() as { id: number }[];
