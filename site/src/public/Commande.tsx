@@ -77,6 +77,8 @@ function Formulaire({ demande }: { demande: Demande }) {
   const [quantite, setQuantite] = useState(demande.quoi === 'prevenir' ? 1 : demande.quantite);
   const [pret, setPret] = useState(demande.quoi === 'prevenir' ? false : demande.pretACuire ?? false);
   const [erreur, setErreur] = useState<Erreur | null>(null);
+  // Ce qu'il reste à réserver, quand le serveur a refusé un nombre trop grand. 0 : l'arrivage est complet.
+  const [reste, setReste] = useState<number | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const formulaire = useRef<HTMLFormElement>(null), piege = useRef<HTMLInputElement>(null);
   const dernier = useRef({ corps: '', cle: '' });
@@ -112,6 +114,8 @@ function Formulaire({ demande }: { demande: Demande }) {
         r = await appeler('/api/public/commandes', { ...corps, cle: dernier.current.cle } satisfies NouvelleCommande);
       }
       if (!r.ok) {
+        const refus = r.status === 409 && !prevenir ? (await r.json().catch(() => ({})) as { reste?: number }).reste : undefined;
+        if (refus !== undefined) { setReste(refus); setErreur(refus ? 'err_reste' : 'err_complet'); charger(); return; }
         setErreur(r.status === 429 ? 'err_trop' : r.status === 404 ? 'err_offre' : r.status === 409 ? 'err_retour' : 'err_envoi');
         if (r.status === 404 || r.status === 409) charger();
         return;
@@ -130,7 +134,7 @@ function Formulaire({ demande }: { demande: Demande }) {
       <p className="recap">{gros ? t('gros_p') : prevenir ? `${t('prev_p')} ${nomType(offre!, langue)}, ${offre!.zone}` : <Recap offre={offre!} quantite={quantite} pret={pret} />}</p>
       <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
         {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
-        {(gros || (demande.quoi === 'offre' && demande.encore)) && <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={setQuantite} pas={gros ? 10 : 1} /></div>}
+        {(gros || reste || (demande.quoi === 'offre' && demande.encore)) && <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={(n) => { setQuantite(n); setErreur(null); }} pas={gros ? 10 : 1} {...(offre?.disponibleLe && { max: Math.max(1, reste ?? offre.stock) })} /></div>}
         <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
         <div className={prevenir ? undefined : 'deux'}>
           <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
@@ -146,8 +150,8 @@ function Formulaire({ demande }: { demande: Demande }) {
         <div className="piege" aria-hidden="true"><input ref={piege} name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></div>
         {!prevenir && client.lieu.trim() && <p className="frais">{t(devinerRegion(client.lieu) === 'DAKAR' ? 'fr_dk' : 'fr_reg')}</p>}
         {!prevenir && quantite >= seuil && <p className="moitie">{remplir(t('avance'), { seuil })}</p>}
-        <div role="alert">{erreur && <p className="err">{t(erreur)}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
-        <button className="btn or envoyer" disabled={envoi}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>
+        <div role="alert">{erreur && <p className="err">{remplir(t(erreur), { n: nombre(reste ?? 0) })}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
+        {reste === 0 ? <Link className="btn" to="/poulets">{t('voir')}</Link> : <button className="btn or envoyer" disabled={envoi}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>}
         <Link className="link vp-lien" to="/confidentialite">{t('vp_lien')}</Link>
       </form>
     </>

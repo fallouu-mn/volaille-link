@@ -38,8 +38,8 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
         <div className="d">
           <p>{t('eleveur')}, {o.zone}</p>
           <h1>{nomType(o, langue)}</h1>
-          <p className="num stk">{o.stock ? <>{nombre(o.stock)} <small>{t(o.stock > 1 ? 'poulets' : 'poulet')}</small></> : <small>{t('epuise')}</small>}</p>
-          {o.stock > 0 && o.disponibleLe && <p className="arrive">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</p>}
+          <p className="num stk">{o.stock ? <>{nombre(o.stock)} <small>{t(o.stock > 1 ? 'poulets' : 'poulet')}</small></> : <small>{t(o.disponibleLe ? 'complet' : 'epuise')}</small>}</p>
+          {o.disponibleLe && <p className="arrive">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}{!o.stock && <>. {t('complet_p')}</>}</p>}
           <dl className="faits">
             {o.poids && <div><dt>{t('poids')}</dt><dd>{enPoids(o.poids)}</dd></div>}
             <div><dt>{t('stock')}</dt><dd>{miseAJour(o.stockVerifieLe, langue)}</dd></div>

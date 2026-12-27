@@ -12,7 +12,7 @@ import { MOYENS, TEXTES } from '../partage/textes.ts';
 const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600,
   photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
-  poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' })];
+  poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
   fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
@@ -76,7 +76,7 @@ const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
 const ECRANS: [string, string, object | undefined, object?][] = [
   ['accueil', '/', COMPLET], ['accueil sans rien', '/', { accueil: VIDE, offres: [] }], ['accueil, arrivages seuls', '/', { accueil: VIDE, offres: [OFFRES[3]] }], ['chargement', '/', undefined],
   ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
-  ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche partie', '/offre/99', COMPLET],
+  ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
   ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['page inconnue', '/xyz', COMPLET],
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
   ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })],
@@ -114,6 +114,15 @@ test('une partie sans contenu n’apparaît pas, et rien ne mène à l’espace 
   // Une fête sans texte wolof ne montre pas du français.
   assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
   for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /\/espace|à venir|exemple d|maquette/i, nom);
+});
+
+test('un arrivage complet le dit dans les deux langues, sans bouton pour réserver', () => {
+  for (const [langue, complet, reserver, epuise] of [['fr', 'Complet', 'Réserver', 'Épuisé'], ['wo', 'Fees na', 'Reserwe', 'Jeex na']] as const) {
+    const fiche = lisible(dessiner(langue, '/offre/5', COMPLET)), liste = lisible(dessiner(langue, '/poulets', { accueil: PLEIN, offres: [OFFRES[4]] }));
+    for (const vus of [fiche, liste]) assert.ok(vus.includes(complet) && !vus.some((s) => s.startsWith(epuise)), langue);
+    assert.ok(!fiche.includes(reserver));
+    assert.ok(lisible(dessiner(langue, '/offre/4', COMPLET)).includes(reserver), 'le bouton existe quand il reste des poulets');
+  }
 });
 
 test('la date du jour sert de premier jour possible', () => {

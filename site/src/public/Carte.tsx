@@ -12,7 +12,7 @@ export const Image = ({ offre: o }: { offre: OffrePublique }) => (o.photoUrl ? <
 export function Carte({ offre: o }: { offre: OffrePublique }) {
   const { langue, t } = useLangue();
   const part = o.stock / o.stockReference, bas = o.stock > 0 && part < 0.3;
-  const mention = !o.stock ? t('epuise') : o.disponibleLe ? remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) }) : bas ? t('reste') : null;
+  const mention = !o.stock ? t(o.disponibleLe ? 'complet' : 'epuise') : o.disponibleLe ? remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) }) : bas ? t('reste') : null;
   return (
     <Link className="offre" to={`/offre/${o.id}`}>
       <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}>
