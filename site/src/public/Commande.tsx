@@ -1,0 +1,160 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { devinerRegion, jourDakar, normaliserNumeroClient } from '../../../partage/metier.ts';
+import type { CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../../../partage/modeles.ts';
+import { GENRES, nomGenre, remplir, type CleTexte } from '../../../partage/textes.ts';
+import { useLangue } from '../langue.tsx';
+import { Heure } from './Accueil.tsx';
+import { Icone, Relie } from './Dessins.tsx';
+import { useContenu } from './Donnees.tsx';
+import { Ecrire } from './Ecrire.tsx';
+import { useFeuille, type Demande } from './Feuille.tsx';
+import { garder, lire, type Client } from './memoire.ts';
+import { enDate, nombre, nomType } from './mots.ts';
+import { Choix, Quantite } from './Quantite.tsx';
+import { appeler, code } from './reseau.ts';
+
+/** Ce qui reste affiché après l'envoi. Gardé dans l'historique : au retour de WhatsApp, le bouton est toujours là. */
+type Fait = CommandeCreee | 'prevenu';
+type Champ = 'nom' | 'telephone' | 'lieu' | 'date';
+type Erreur = Extract<CleTexte, `err${string}`>;
+
+// Seulement la région de Dakar, où Babacar livre gratuitement. Le client écrit ce qu'il veut.
+const LIEUX = ['Almadies, Dakar', 'Plateau, Dakar', 'Mermoz, Dakar', 'Sacré-Cœur, Dakar', 'Médina, Dakar', 'Yoff, Dakar', 'Pikine', 'Guédiawaye', 'Rufisque', 'Keur Massar'];
+
+export function Commande() {
+  const { demande } = useFeuille();
+  const { key } = useLocation();
+  const fait = (useLocation().state as { fait?: Fait } | null)?.fait;
+  // Un formulaire neuf à chaque ouverture ; l'enregistrement remplace l'entrée de l'historique sans repartir de zéro.
+  return demande && <Fenetre titre={fait ? 'f_ok' : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
+}
+
+function Fenetre({ titre, children }: { titre: CleTexte & ('f_ok' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
+  const { t } = useLangue();
+  const { fermer } = useFeuille();
+  const boite = useRef<HTMLDialogElement>(null), corps = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const b = boite.current;
+    b?.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    // Fermer avant de disparaître : le téléphone remet le curseur sur le bouton qui avait ouvert la fenêtre.
+    return () => { b?.close(); document.documentElement.style.overflow = ''; };
+  }, []);
+  useEffect(() => { corps.current?.scrollTo(0, 0); }, [titre]);
+  return (
+    <dialog className="feuille" ref={boite} aria-labelledby="f-titre" onCancel={(e) => { e.preventDefault(); fermer(); }} onPointerDown={(e) => { if (e.target === boite.current) fermer(); }}>
+      <div className="corps" ref={corps}>
+        <div className="ft"><h2 id="f-titre">{t(titre)}</h2><button type="button" aria-label={t('a_fermer')} onClick={fermer}><Icone nom="fermer" epaisseur={3} /></button></div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function Merci({ fait }: { fait: Fait }) {
+  const { t } = useLangue();
+  const { fermer } = useFeuille();
+  if (fait === 'prevenu') return <div className="merci"><Relie vous={t('vous')} /><p role="status">{t('ok_prev')}</p><button type="button" className="btn" onClick={fermer}>{t('a_fermer')}</button></div>;
+  return (
+    <div className="merci">
+      <Relie vous={t('vous')} />
+      <p role="status"><b>{remplir(t('ok_ref'), { ref: fait.reference })}</b> {t('ok_p')}</p>
+      <a className="btn" href={fait.lienWhatsApp} target="_blank" rel="noopener noreferrer">{t('ouvrir')}</a>
+      <p className="bulle">{fait.message}</p>
+      <Heure />
+    </div>
+  );
+}
+
+function Formulaire({ demande }: { demande: Demande }) {
+  const { langue, t } = useLangue();
+  const { contenu, charger } = useContenu();
+  const { pathname } = useLocation();
+  const aller = useNavigate();
+  const gros = demande.quoi === 'gros', prevenir = demande.quoi === 'prevenir';
+  const [client, setClient] = useState<Client>(() => ({ nom: '', telephone: '', genre: 'PARTICULIER', lieu: '', date: '', ...lire('client') }));
+  const [quantite, setQuantite] = useState(demande.quoi === 'prevenir' ? 1 : demande.quantite);
+  const [pret, setPret] = useState(demande.quoi === 'prevenir' ? false : demande.pretACuire ?? false);
+  const [erreur, setErreur] = useState<Erreur | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const formulaire = useRef<HTMLFormElement>(null), piege = useRef<HTMLInputElement>(null);
+  const dernier = useRef({ corps: '', cle: '' });
+
+  const offre = 'offreId' in demande ? contenu?.offres.find((o) => o.id === demande.offreId) : undefined;
+  if (!contenu) return <p role="status" className="recap">{t('charge')}</p>;
+  if (!gros && !offre) return <div className="merci"><p role="alert">{t('err_offre')}</p><Link className="btn" to="/poulets">{t('voir')}</Link><Ecrire className="link" /></div>;
+  const seuil = contenu.accueil.seuilAvance;
+
+  const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
+  const refuser = (e: Erreur, champ: Champ) => { setErreur(e); (formulaire.current?.elements.namedItem(champ) as HTMLElement | null)?.focus(); };
+
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (envoi) return;
+    const nom = client.nom.trim(), lieu = client.lieu.trim(), manque = prevenir ? 'err_nom' : 'err';
+    if (!nom) return refuser(manque, 'nom');
+    if (!client.telephone.trim()) return refuser(manque, 'telephone');
+    if (!normaliserNumeroClient(client.telephone)) return refuser('err_tel', 'telephone');
+    if (!prevenir && !lieu) return refuser('err', 'lieu');
+    if (!prevenir && client.date && client.date < jourDakar()) return refuser('err_date', 'date');
+    setErreur(null);
+    setEnvoi(true);
+    const site = piege.current?.value ?? '';
+    try {
+      let r: Response;
+      if (prevenir) r = await appeler(`/api/public/offres/${demande.offreId}/attentes`, { nom, telephone: client.telephone, langue, site } satisfies NouvelleAttente);
+      else {
+        const corps = { offreId: offre?.id ?? null, quantite, pretACuire: pret, nom, telephone: client.telephone, genre: client.genre, lieu, dateSouhaitee: client.date || null, langue, site } satisfies Omit<NouvelleCommande, 'cle'>;
+        // Le même envoi, refait après une coupure, garde son code : la commande n'est pas enregistrée deux fois.
+        const texte = JSON.stringify(corps);
+        if (dernier.current.corps !== texte) dernier.current = { corps: texte, cle: code() };
+        r = await appeler('/api/public/commandes', { ...corps, cle: dernier.current.cle } satisfies NouvelleCommande);
+      }
+      if (!r.ok) {
+        setErreur(r.status === 429 ? 'err_trop' : r.status === 404 ? 'err_offre' : r.status === 409 ? 'err_retour' : 'err_envoi');
+        if (r.status === 404 || r.status === 409) charger();
+        return;
+      }
+      const fait: Fait = prevenir ? 'prevenu' : await r.json() as CommandeCreee;
+      if (!prevenir) garder('derniere', { offreId: offre?.id ?? null, typeId: offre?.typeId ?? null, nomFr: offre?.nomFr ?? '', nomWo: offre?.nomWo ?? '', zone: offre?.zone ?? '', quantite, pretACuire: pret });
+      void aller(pathname, { replace: true, state: { demande, fait } });
+      // Beaucoup de téléphones refusent cette ouverture automatique : le grand bouton reste affiché.
+      if (fait !== 'prevenu') window.open(fait.lienWhatsApp, '_blank', 'noopener');
+    } catch { setErreur('err_envoi'); } finally { setEnvoi(false); }
+  };
+
+  const faux = (c: Champ, ...e: Erreur[]) => (erreur && e.includes(erreur) && (erreur !== 'err' && erreur !== 'err_nom' || !client[c].trim()) ? true : undefined);
+  return (
+    <>
+      <p className="recap">{gros ? t('gros_p') : prevenir ? `${t('prev_p')} ${nomType(offre!, langue)}, ${offre!.zone}` : <Recap offre={offre!} quantite={quantite} pret={pret} />}</p>
+      <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
+        {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
+        {(gros || (demande.quoi === 'offre' && demande.encore)) && <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={setQuantite} pas={gros ? 10 : 1} /></div>}
+        <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
+        <div className={prevenir ? undefined : 'deux'}>
+          <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
+          {!prevenir && <label><span>{t('qui')}</span><select name="genre" value={client.genre} onChange={(e) => changer({ genre: e.target.value as GenreClient })}>{GENRES.map((g) => <option key={g} value={g}>{nomGenre(g, langue)}</option>)}</select></label>}
+        </div>
+        {!prevenir && (
+          <div className="deux">
+            <label><span>{t('lieu')}</span><input name="lieu" list="lieux" autoComplete="off" maxLength={160} value={client.lieu} aria-invalid={faux('lieu', 'err')} onChange={(e) => changer({ lieu: e.target.value })} /></label>
+            <datalist id="lieux">{LIEUX.map((l) => <option key={l} value={l} />)}</datalist>
+            <label><span>{t('date')}</span><input name="date" type="date" min={jourDakar()} value={client.date} aria-invalid={faux('date', 'err_date')} onChange={(e) => changer({ date: e.target.value })} /></label>
+          </div>
+        )}
+        <div className="piege" aria-hidden="true"><input ref={piege} name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></div>
+        {!prevenir && client.lieu.trim() && <p className="frais">{t(devinerRegion(client.lieu) === 'DAKAR' ? 'fr_dk' : 'fr_reg')}</p>}
+        {!prevenir && quantite >= seuil && <p className="moitie">{remplir(t('avance'), { seuil })}</p>}
+        <div role="alert">{erreur && <p className="err">{t(erreur)}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
+        <button className="btn or envoyer" disabled={envoi}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>
+        <Link className="link vp-lien" to="/confidentialite">{t('vp_lien')}</Link>
+      </form>
+    </>
+  );
+}
+
+function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite: number; pret: boolean }) {
+  const { langue, t } = useLangue();
+  return <>{nombre(quantite)} × {nomType(o, langue)}, {t(pret ? 'pret' : 'vivant').toLowerCase()}<br />{o.zone}{o.disponibleLe && `. ${remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}`}</>;
+}

@@ -1,0 +1,41 @@
+import { jourDakar, type Langue } from '../../../partage/metier.ts';
+import type { Accueil, Moyen, OffrePublique } from '../../../partage/modeles.ts';
+import { MOYENS, remplir, TEXTES } from '../../../partage/textes.ts';
+
+const rang = (l: Langue): 0 | 1 => (l === 'wo' ? 1 : 0);
+
+/** « 1 250 », avec une espace qui ne se coupe pas. */
+export const nombre = (n: number): string => String(n).replace(/(?<=\d)(?=(\d{3})+$)/g, '\u202f');
+
+/** « 10 janvier », dans la langue choisie. Les mois viennent de nos textes : tous les téléphones ne connaissent pas le wolof. */
+export function enDate(jour: string, langue: Langue): string {
+  const [, mois, j] = jour.split('-').map(Number) as [number, number, number];
+  return `${j === 1 && langue === 'fr' ? '1er' : j} ${TEXTES.mois[rang(langue)][mois - 1]}`;
+}
+
+/** La vraie date de mise à jour du stock. */
+export function miseAJour(moment: string, langue: Langue): string {
+  const jour = jourDakar(new Date(moment)), t = (c: 'maj_jour' | 'maj_hier' | 'maj_le'): string => TEXTES[c][rang(langue)];
+  if (jour >= jourDakar()) return t('maj_jour');
+  if (jour === jourDakar(new Date(Date.now() - 86_400_000))) return t('maj_hier');
+  return remplir(t('maj_le'), { date: enDate(jour, langue) });
+}
+
+/** « espèces, Wave ou chèque » */
+export function listeMoyens(moyens: readonly Moyen[], langue: Langue): string {
+  const l = moyens.map((m) => MOYENS[m][rang(langue)]);
+  return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} ${TEXTES.ou[rang(langue)]} ${l.at(-1)}`;
+}
+
+/** Le type du poulet dans la langue choisie, tel que Babacar l'a écrit. */
+export const nomType = (o: Pick<OffrePublique, 'nomFr' | 'nomWo'>, langue: Langue): string => (langue === 'wo' ? o.nomWo : o.nomFr);
+/** « 1,5 à 1,8 kg » devient « 1,5 – 1,8 kg » : se lit dans les deux langues. */
+export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, ' – ');
+/** Le numéro de Babacar, facile à lire : « +221 77 483 63 90 ». */
+export const enNumero = (n: string): string => n.replace(/^(\+221)(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5');
+
+/** Babacar répond-il maintenant ? L'heure de Dakar est l'heure universelle. */
+export const repond = (a: Pick<Accueil, 'heureDebut' | 'heureFin'>, maintenant: Date = new Date()): boolean => {
+  const h = maintenant.getUTCHours();
+  return h >= a.heureDebut && h < a.heureFin;
+};

@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createElement as e, type ComponentType } from 'react';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { createServer, type ViteDevServer } from 'vite';
+import { jourDakar, messageClient } from '../partage/metier.ts';
+import type { Accueil, OffrePublique } from '../partage/modeles.ts';
+import { MOYENS, TEXTES } from '../partage/textes.ts';
+
+// Chaque page et chaque fenêtre du site est dessinée en wolof, puis tout ce qu'un client peut lire ou entendre est contrôlé.
+const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600,
+  photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
+const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
+  poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' })];
+const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
+  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg',
+  avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
+const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, avis: [], moyensPaiement: [] };
+const COMPLET = { accueil: PLEIN, offres: OFFRES };
+const MESSAGE = (langue: 'fr' | 'wo'): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
+  genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true }, langue);
+
+// Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
+const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
+const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
+  .map((s) => new RegExp(`^${net(s).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+?)')}$`, 'u'));
+
+const connus = new Map<string, boolean>();
+/** Vrai si le texte est écrit dans nos textes wolof, ou fait seulement de morceaux qui le sont. */
+function enWolof(texte: string): boolean {
+  const s = net(texte);
+  let oui = connus.get(s);
+  if (oui === undefined) connus.set(s, oui = chercher(s));
+  return oui;
+}
+function chercher(s: string): boolean {
+  if (!/\p{L}/u.test(s) || PERMIS.has(s) || /^[\d,. –]+ kg$/.test(s)) return true;
+  // « 10 samwiyee », « 200 ginaar », « Lu tollook 50 »
+  const sansNombre = s.replace(/^\d+ | \d+$/g, '');
+  if (sansNombre !== s && enWolof(sansNombre)) return true;
+  for (const m of MODELES) { const r = m.exec(s); if (r && r.slice(1).every(enWolof)) return true; }
+  for (const entre of [' × ', '. ', ', ', ' – ', ' | ', ' : ', ': ', ' wala ']) {
+    // Le point ou les deux points peuvent appartenir à la phrase qu'ils terminent.
+    for (let i = s.indexOf(entre); i > 0; i = s.indexOf(entre, i + 1)) if ((enWolof(s.slice(0, i)) || enWolof(s.slice(0, i) + entre.trimEnd())) && enWolof(s.slice(i + entre.length))) return true;
+  }
+  return false;
+}
+const decoder = (s: string): string => s.replace(/&#x27;/g, '’').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** Tout ce qui se lit ou s'entend : les textes, les étiquettes, les images, les exemples, et les messages préparés pour WhatsApp. */
+function lisible(html: string): string[] {
+  const attributs = [...html.matchAll(/ (?:aria-label|alt|placeholder|title)="([^"]*)"/g)].map((m) => m[1]!);
+  const messages = [...html.matchAll(/href="https:\/\/wa\.me\/\d+\?text=([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!));
+  // Les quartiers proposés pendant la frappe sont des noms propres.
+  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
+  return [...attributs, ...messages, ...textes].map(decoder).filter((s) => s.trim());
+}
+
+let vite: ViteDevServer, dessiner: (langue: 'fr' | 'wo', ou: string, contenu: object | undefined, state?: object) => string;
+before(async () => {
+  const memoire = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (c: string) => memoire.get(c) ?? null, setItem: (c: string, v: string) => memoire.set(c, v), removeItem: (c: string) => memoire.delete(c) } });
+  vite = await createServer({ root: 'site', configFile: 'site/vite.config.ts', logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true } });
+  const { Site } = await vite.ssrLoadModule('/src/public/Site.tsx') as { Site: ComponentType<{ depart?: object }> };
+  const { FournisseurLangue } = await vite.ssrLoadModule('/src/langue.tsx') as { FournisseurLangue: ComponentType<object> };
+  dessiner = (langue, ou, contenu, state) => {
+    memoire.set('vl-langue', langue);
+    return renderToString(e(MemoryRouter, { initialEntries: [{ pathname: ou, state }] }, e(FournisseurLangue, null, e(Site, contenu ? { depart: contenu } : {}))));
+  };
+});
+after(() => vite.close());
+
+const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
+const ECRANS: [string, string, object | undefined, object?][] = [
+  ['accueil', '/', COMPLET], ['accueil sans rien', '/', { accueil: VIDE, offres: [] }], ['accueil, arrivages seuls', '/', { accueil: VIDE, offres: [OFFRES[3]] }], ['chargement', '/', undefined],
+  ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
+  ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche partie', '/offre/99', COMPLET],
+  ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['page inconnue', '/xyz', COMPLET],
+  ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
+  ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })],
+  ['prévenez-moi', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 })], ['offre partie pendant la commande', '/', COMPLET, demande({ quoi: 'offre', offreId: 99, quantite: 5, pretACuire: false })],
+  ['commande enregistrée', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true }, { reference: 'VL-0001', message: MESSAGE('wo'), lienWhatsApp: 'https://wa.me/221774836390' })],
+  ['demande notée', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
+];
+
+test('aucun texte français ne reste quand le wolof est choisi', () => {
+  for (const [nom, ou, contenu, state] of ECRANS) {
+    const vus = lisible(dessiner('wo', ou, contenu, state));
+    assert.ok(vus.length > 5, `${nom} : page vide`);
+    assert.deepEqual(vus.filter((s) => !enWolof(s)), [], `Texte français dans « ${nom} »`);
+  }
+});
+
+test('le contrôle du wolof voit bien le français', () => {
+  const trouves = lisible(dessiner('fr', '/', COMPLET)).filter((s) => !enWolof(s));
+  for (const s of ['Voir les poulets', 'Poulet vivant', 'Réserver', 'Restaurant', 'Prix sur WhatsApp']) assert.ok(trouves.includes(s), `« ${s} » n’a pas été vu`);
+  assert.equal(enWolof('Bonjour Babacar.'), false);
+});
+
+test('chaque texte a sa version en wolof', () => {
+  const pareils = Object.entries(TEXTES).filter(([, [fr, wo]]) => { const w = aplatir(wo); return aplatir(fr).length !== w.length || aplatir(fr).some((s, i) => s === w[i]); }).map(([cle]) => cle);
+  assert.deepEqual(pareils, ['e2_h'], 'Seul « Babacar » est pareil dans les deux langues');
+  assert.equal(MESSAGE('wo').split('\n').some((l) => l && MESSAGE('fr').split('\n').includes(l) && !/^(Tel|Tél)/.test(l)), false);
+});
+
+test('une partie sans contenu n’apparaît pas, et rien ne mène à l’espace de Babacar', () => {
+  const plein = dessiner('fr', '/', COMPLET), vide = dessiner('fr', '/', { accueil: VIDE, offres: OFFRES });
+  for (const [quoi, marque] of [['avis', 'Ce que disent les clients'], ['fête', 'La Korité approche'], ['vocal', 'Écouter en wolof'], ['photo', '/babacar.jpg'], ['compteur', 'poulets disponibles aujourd’hui']] as const) {
+    assert.ok(plein.includes(marque), `${quoi} absent quand il existe`);
+    assert.ok(!vide.includes(marque), `${quoi} visible sans contenu`);
+  }
+  // Une fête sans texte wolof ne montre pas du français.
+  assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
+  for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /\/espace|à venir|exemple d|maquette/i, nom);
+});
+
+test('la date du jour sert de premier jour possible', () => {
+  assert.ok(dessiner('fr', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })).includes(`min="${jourDakar()}"`));
+});
