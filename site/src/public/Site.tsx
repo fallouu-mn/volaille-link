@@ -10,6 +10,7 @@ import { Icone, Logo } from './Dessins.tsx';
 import { FournisseurContenu, useContenu, type Contenu } from './Donnees.tsx';
 import { Expert } from './Expert.tsx';
 import { Fiche } from './Fiche.tsx';
+import { Conditions, Mentions } from './Legal.tsx';
 import { Message } from './Message.tsx';
 import { Pied } from './Pied.tsx';
 import { Poulets } from './Poulets.tsx';
@@ -34,6 +35,8 @@ export function Site({ depart }: { depart?: Contenu }) {
             <Route path="/offre/:id" element={<Fiche />} />
             <Route path="/babacar" element={<Expert />} />
             <Route path="/confidentialite" element={<Confidentialite />} />
+            {__LEGAL__ && <Route path="/conditions" element={<Conditions />} />}
+            {__LEGAL__ && <Route path="/mentions-legales" element={<Mentions />} />}
             <Route path="*" element={<Message texte={t('introuvable')} />} />
           </Routes></Secours>
         </main>

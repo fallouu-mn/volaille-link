@@ -78,6 +78,9 @@
 | Barre « Commander 10 poulets » | Sur téléphone, après un choix du client. Elle s'en va quand le vrai bouton est visible ou dépassé. Si elle recouvre ce qu'il vient de toucher, la page monte un peu, 0,6 seconde après son dernier appui | Demandé par Fallou. Rien ne bouge sous le doigt |
 | « Photo d'illustration » | Seulement si Babacar a coché « Cette photo ne montre pas ces poulets-là ». Au pluriel seulement pour les deux images « vivant ou prêt à cuire », qui sont au site | Demandé par Fallou |
 | Contrôle des superpositions | Dans `tests/ecran`, avec le Chrome du PC et aucune dépendance de plus. Sans Chrome, il est sauté et le dit | Demandé par Fallou |
+| Pied de page | Appel à Babacar, puis logo, une phrase, six liens, l'année qui change seule et « Site réalisé par Fallou Mbacké Ndiaye » | Demandé par Fallou |
+| Pages légales | Conditions générales et mentions légales absentes du site construit tant qu'une information manque (`docs/pages-legales.md`). Seuil, moyens de paiement et numéro viennent des réglages. Le nom complet de Babacar n'est que dans ces deux pages | Demandé par Fallou. Rien d'inventé |
+| Langue des pages légales | En français pour tous. En wolof, le titre et une phrase le disent. Confidentialité existe dans les deux langues | Une règle mal traduite serait un risque. À valider par Fallou : le cahier des charges demande tout en wolof |
 | « Commander » sur la fiche | À sa place dans la page, plus collé en bas de l'écran | Collé, il cachait la zone et la livraison |
 | Images des poulets | La vraie photo d'abord. Le dessin si elle manque ou ne s'ouvre pas. Une silhouette pour chacun des 4 types, une autre, commune, pour les types ajoutés par Babacar | Demandé par Fallou : reconnaître le type sans la couleur |
 | Photos de Babacar | Trois places dans les réglages : visage, au travail, en livraison. Une photo ou un vocal absent ne laisse aucun cadre, aucune silhouette, aucun bouton | Rien de faux en ligne |

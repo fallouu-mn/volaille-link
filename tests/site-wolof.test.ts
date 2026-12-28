@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { createServer, type ViteDevServer } from 'vite';
 import { jourDakar, messageClient } from '../partage/metier.ts';
+import { manques, QUESTIONS } from '../partage/legal.ts';
 import type { Accueil, OffrePublique } from '../partage/modeles.ts';
 import { MOYENS, TEXTES } from '../partage/textes.ts';
 
@@ -78,7 +79,7 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['accueil', '/', COMPLET], ['accueil sans rien', '/', { accueil: VIDE, offres: [] }], ['accueil, arrivages seuls', '/', { accueil: VIDE, offres: [OFFRES[3]] }], ['chargement', '/', undefined],
   ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
   ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
-  ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['page inconnue', '/xyz', COMPLET],
+  ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET],
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
   ['réservation, trop demandé', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 421, pretACuire: false })], ['réservation, complet', '/offre/5', COMPLET, demande({ quoi: 'offre', offreId: 5, quantite: 1, pretACuire: false })],
   ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })],
@@ -167,6 +168,15 @@ test('le pied de page : ses liens, l’année qui change seule et l’auteur du 
   }
   t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'));
   assert.ok(pied('fr').includes('© 2027 Volaille Link'));
+});
+
+test('les pages légales : datées, et le nom complet de Babacar seulement là où il faut', () => {
+  for (const [nom, ou, contenu, state] of ECRANS) assert.equal(dessiner('fr', ou, contenu, state).includes('Jean Ndiaye'), ou === '/conditions' || ou === '/mentions-legales', nom);
+  for (const ou of ['/conditions', '/confidentialite', '/mentions-legales']) assert.match(dessiner('fr', ou, COMPLET), /Version du (1er|\d+) \S+ 20\d\d/, ou);
+  const absents = manques(), [conditions, mentions] = ['/conditions', '/mentions-legales'].map((ou) => dessiner('fr', ou, COMPLET).replace(/<!--.*?-->/g, '').replace(/\u00a0/g, ' ')) as [string, string];
+  assert.equal(conditions.includes('Brouillon'), absents.length > 0);
+  for (const c of absents) assert.ok((conditions + mentions).includes(`À compléter : ${QUESTIONS[c]}`), `${c} manque et ne se voit pas`);
+  assert.ok(conditions.includes('À partir de 50 poulets') && mentions.includes('+221 77 483 63 90'));
 });
 
 test('l’étal : une offre en grand, celle qui a une photo, puis les autres, sans les épuisées', () => {

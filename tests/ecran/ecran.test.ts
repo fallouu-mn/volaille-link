@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
-import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
+import { CHROME, construireApercu, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 import { superpositions } from './superpositions.ts';
 
 // Le site construit, dans un vrai navigateur, avec des données d'essai : ni base, ni internet. `npm run verifier` construit le site juste avant.
@@ -17,21 +17,22 @@ const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
 const ACHAT = { quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true };
 type Ecran = readonly [nom: string, ou: string, state?: object];
 const ECRANS: readonly Ecran[] = [
-  ['accueil', '/'], ['poulets', '/poulets'], ['fiche', '/offre/1'], ['fiche avec photo', '/offre/2'], ['fiche épuisée', '/offre/3'], ['fiche arrivage', '/offre/4'], ['fiche arrivage complet', '/offre/5'], ['expert', '/babacar'], ['vie privée', '/confidentialite'], ['page inconnue', '/xyz'],
+  ['accueil', '/'], ['poulets', '/poulets'], ['fiche', '/offre/1'], ['fiche avec photo', '/offre/2'], ['fiche épuisée', '/offre/3'], ['fiche arrivage', '/offre/4'], ['fiche arrivage complet', '/offre/5'], ['expert', '/babacar'], ['vie privée', '/confidentialite'], ['conditions générales', '/conditions'], ['mentions légales', '/mentions-legales'], ['page inconnue', '/xyz'],
   ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['grande quantité', '/', demande({ quoi: 'gros', quantite: 200 })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
   ['confirmation', '/offre/1', demande(ACHAT, { reference: 'VL-0001', message: 'Salaamaalekum Babacar.\n60 ginaar', lienWhatsApp: 'https://wa.me/221774836390' })], ['demande notée', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
 ];
 
 type Service = Awaited<ReturnType<typeof servir>>;
 // Une adresse par langue : le téléphone retient la langue pour chaque adresse.
-let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, nu: Record<'fr' | 'wo', Service>, plein: typeof nu;
+let apercu: Awaited<ReturnType<typeof construireApercu>>, nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, nu: Record<'fr' | 'wo', Service>, plein: typeof nu;
 before(async () => {
   if (sauter) return;
+  apercu = await construireApercu();
   const offres = { '/api/public/offres': OFFRES };
-  const deux = async (accueil: Accueil) => { const r = { '/api/public/accueil': accueil, ...offres }; return { fr: await servir(r), wo: await servir(r) }; };
+  const deux = async (accueil: Accueil) => { const r = { '/api/public/accueil': accueil, ...offres }; return { fr: await servir(r, apercu.dossier), wo: await servir(r, apercu.dossier) }; };
   [nav, nu, plein] = await Promise.all([ouvrirNavigateur(), deux(NU), deux(PLEIN)]);
 });
-after(async () => { for (const s of [nu, plein]) { s?.fr.fermer(); s?.wo.fermer(); } await nav?.fermer(); });
+after(async () => { for (const s of [nu, plein]) { s?.fr.fermer(); s?.wo.fermer(); } await nav?.fermer(); apercu?.enlever(); });
 
 const preparer = async (langue: 'fr' | 'wo', largeur: number, hauteur: number, calme = true): Promise<Onglet> => {
   const o = await nav.onglet(largeur, hauteur);

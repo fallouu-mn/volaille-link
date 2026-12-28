@@ -4,18 +4,19 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
+import { build } from 'vite';
 
 /** Le Chrome ou Edge déjà installé sur le PC. La variable CHROME en indique un autre. */
 export const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((c) => c && existsSync(c));
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-/** Le site construit (site/dist), avec des réponses d'essai à la place du serveur et de la base. */
-export async function servir(reponses: Record<string, unknown>) {
+/** Le site construit (site/dist, ou un autre dossier), avec des réponses d'essai à la place du serveur et de la base. */
+export async function servir(reponses: Record<string, unknown>, dossier = 'site/dist') {
   const s = createServer((q, r) => {
     const chemin = new URL(q.url ?? '/', 'http://x').pathname;
     if (chemin.startsWith('/api/')) { const v = reponses[chemin]; r.writeHead(v === undefined ? 404 : 200, { 'Content-Type': 'application/json' }).end(JSON.stringify(v ?? {})); return; }
-    const voulu = join('site/dist', chemin), fichier = !chemin.includes('..') && extname(chemin) && existsSync(voulu) ? voulu : 'site/dist/index.html';
+    const voulu = join(dossier, chemin), fichier = !chemin.includes('..') && extname(chemin) && existsSync(voulu) ? voulu : join(dossier, 'index.html');
     r.writeHead(200, { 'Content-Type': TYPES[extname(fichier)] ?? 'application/octet-stream' }).end(readFileSync(fichier));
   });
   await new Promise<void>((suite) => s.listen(0, '127.0.0.1', suite));
@@ -23,6 +24,13 @@ export async function servir(reponses: Record<string, unknown>) {
 }
 
 export interface Onglet { cmd: (methode: string, params?: object) => Promise<any>; lire: <T>(code: string) => Promise<T>; jusqua: (code: string) => Promise<void>; erreurs: string[]; attendre: typeof attendre }
+/** Le site avec ses pages légales, même incomplètes : comme sur le PC de Fallou, dans un dossier à part. */
+export async function construireApercu(): Promise<{ dossier: string; enlever: () => void }> {
+  const dossier = mkdtempSync(join(tmpdir(), 'vl-apercu-'));
+  await build({ root: 'site', configFile: 'site/vite.config.ts', mode: 'apercu', logLevel: 'error', build: { outDir: dossier, emptyOutDir: true } });
+  return { dossier, enlever: () => rmSync(dossier, { recursive: true, force: true }) };
+}
+
 /** Un vrai navigateur, sans fenêtre et sans internet. */
 export async function ouvrirNavigateur() {
   const dossier = mkdtempSync(join(tmpdir(), 'vl-ecran-'));

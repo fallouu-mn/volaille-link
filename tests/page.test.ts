@@ -10,7 +10,7 @@ const site = new URL('./faux-site/', import.meta.url);
 test('l’accueil et chaque page du site s’ouvrent, avec l’image de partage, et l’espace reste hors de Google', async () => {
   const app = await creerApp(base, { site, derriereProxy: 1 });
   try {
-    for (const url of ['/', '/?fbclid=x', '/poulets', '/offre/1', '/babacar', '/confidentialite', '/espace']) {
+    for (const url of ['/', '/?fbclid=x', '/poulets', '/offre/1', '/babacar', '/confidentialite', '/conditions', '/mentions-legales', '/espace']) {
       const r = await app.inject({ method: 'GET', url, headers: { host: 'volaille-link.example' } });
       assert.equal(r.statusCode, 200, `${url} ${r.body}`);
       assert.match(r.headers['content-type'] as string, /^text\/html/);
