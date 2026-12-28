@@ -11,6 +11,13 @@ export async function superpositions(): Promise<string[]> {
   const dire = (s: string): string => `« ${s.trim().replace(/\s+/g, ' ').slice(0, 40)} »`;
   const voir = (e: Element): boolean => e.checkVisibility({ visibilityProperty: true, opacityProperty: true } as CheckVisibilityOptions);
 
+  /** « Vivant ou prêt à cuire » : chaque côté s'arrête au curseur. La part coupée d'un texte ne se voit pas, elle ne compte pas. */
+  const visible = (e: Element, b: Boite): Boite => {
+    const duo = e.closest('.duo'), barre = duo?.querySelector('.barre');
+    if (!duo || !barre || !e.closest('.p1, .p2')) return b;
+    const x = boite(barre), limite = (x.l + x.r) / 2;
+    return e.closest('.p1') ? { ...b, r: Math.min(b.r, limite) } : { ...b, l: Math.max(b.l, limite) };
+  };
   /** Une image détourée a des bords transparents : seul ce qui est peint compte. */
   const peint = async (img: HTMLImageElement, z: Boite): Promise<boolean> => {
     img.loading = 'eager';
@@ -35,7 +42,7 @@ export async function superpositions(): Promise<string[]> {
         const taille = parseFloat(getComputedStyle(e).fontSize), r = document.createRange();
         r.selectNodeContents(n);
         // La hauteur des lettres, pas celle de la ligne : deux lignes serrées ne se touchent pas.
-        for (const q of r.getClientRects()) if (q.width > 2 && e.clientWidth !== 1) { const m = (q.top + q.bottom) / 2; textes.push({ e, mot, b: { l: q.left, r: q.right, t: m - taille * 0.38, b: m + taille * 0.38 } }); }
+        for (const q of r.getClientRects()) if (q.width > 2 && e.clientWidth !== 1) { const m = (q.top + q.bottom) / 2, b = visible(e, { l: q.left, r: q.right, t: m - taille * 0.38, b: m + taille * 0.38 }); if (b.r - b.l > 2) textes.push({ e, mot, b }); }
       }
       for (const e of racine.querySelectorAll('.compteur')) textes.push({ e, mot: e.getAttribute('aria-label') ?? '', b: boite(e) });
     }
@@ -68,7 +75,7 @@ export async function superpositions(): Promise<string[]> {
       vus.add(e);
       e.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = document.createRange(); r.selectNodeContents(e);
-      for (const q of r.getClientRects()) for (const x of [q.left + 3, (q.left + q.right) / 2, q.right - 3]) {
+      for (const q of [...r.getClientRects()].map((z) => { const v = visible(e, { l: z.left, r: z.right, t: z.top, b: z.bottom }); return { left: v.l, right: v.r, top: v.t, bottom: v.b, width: v.r - v.l }; })) for (const x of [q.left + 3, (q.left + q.right) / 2, q.right - 3]) {
         const y = (q.top + q.bottom) / 2, dessus = q.width > 6 && y > 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
         if (dessus && !e.contains(dessus) && !dessus.contains(e)) pb.add(`${dire(mot)} est caché par ${dessus.tagName.toLowerCase()}.${dessus.getAttribute('class') ?? ''}`);
       }

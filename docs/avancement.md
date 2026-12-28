@@ -257,3 +257,4 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Accords :** « 600 poulets de chair », « 200 poulets fermiers », « 300 coquelets », dans l'accueil, « Votre dernière demande », l'image et le texte à partager.
 - **Carte :** « Poulets vivants ou prêts à cuire ». Prête pour l'adresse du site (`ADRESSE_SITE`), et Réglages dit d'attendre.
 - **À relire en wolof avec Babacar :** `h_tout` (« Babacar dafay tontu saa yu nekk. ») dans `partage/textes.ts`, et le pluriel dans `partage/accords.ts` : « 600 ginaari yàpp », « 600 ginaari réew mi », « 200 ginaari tool », « 300 ginaar yu ndaw ».
+- **Preuves :** types sans erreur, 85 tests rapides sur 85, 35 contrôles d'écran sur 35, 145 tests avec la base sur 145. Lisibilité du curseur mesurée à 89 positions, à 320, 390 et 1280 px, dans les deux langues : contraste le plus faible 4,93 (il faut 4,5).
