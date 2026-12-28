@@ -70,7 +70,7 @@ test('une offre inconnue ou incorrecte ne montre rien de technique', async () =>
 });
 
 test('tout le reste est fermé sans connexion', async () => {
-  for (const url of ['/api/espace/offres', '/api/moi', '/api/nimporte']) assert.equal((await app.inject(url)).statusCode, 401, url);
+  for (const url of ['/api/espace/offres', '/api/espace/reglages', '/api/moi', '/api/nimporte']) assert.equal((await app.inject(url)).statusCode, 401, url);
 });
 
 test('les migrations ne passent qu’une fois', async () => assert.deepEqual(await migrer(base), []));

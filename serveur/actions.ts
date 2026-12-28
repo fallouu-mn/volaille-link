@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -19,13 +19,16 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
+  reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
 
 async function revenir(c: pg.PoolClient, table: keyof typeof CHAMPS, id: number, avant: Ligne, apres: Ligne): Promise<void> {
   const actuel = (await c.query<{ l: Ligne }>(`SELECT to_jsonb(t) AS l FROM ${table} t WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.l;
   const noms: string[] = CHAMPS[table].filter(change(avant, apres));
-  if (!actuel || noms.some(change(actuel, apres))) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
+  // Les deux heures vont ensemble : remettre l'une sans regarder l'autre pourrait finir avant de commencer.
+  const lies = noms.some((n) => n.startsWith('heure_')) ? ['heure_debut', 'heure_fin'] : [];
+  if (!actuel || [...noms, ...lies].some(change(actuel, apres))) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
   if (table === 'offre') {
     // La variation inverse, et non l'ancien chiffre : une vente faite entre-temps n'est pas effacée.
     const variation = Number(avant.stock) - Number(apres.stock);
@@ -46,6 +49,7 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
       await suivreArrivage(c, a.cible_id);
     }
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'REGLAGE') await revenir(c, 'reglage', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'COMMANDE') {
       const avant = a.avant as Photo, apres = a.apres as Photo;
       await revenirCommande(c, a.cible_id, avant, apres);

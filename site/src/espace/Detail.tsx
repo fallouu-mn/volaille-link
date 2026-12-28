@@ -212,6 +212,8 @@ function Encaisser({ texte, propose, max, occupe, discret = false, noter }: { te
   const { ouvert, setOuvert, pret } = useDeuxAppuis();
   const [montant, setMontant] = useState<number | null>(propose);
   const [moyen, setMoyen] = useState<Moyen | null>(null);
+  // Ceux de Réglages.
+  const acceptes = useDonnees().donnees?.reglages.moyensPaiement;
   const [jour, setJour] = useState(jourDakar);
   if (!ouvert) {
     const ouvrir = () => { setMontant(propose); setMoyen(null); setJour(jourDakar()); setOuvert(true); };
@@ -221,7 +223,7 @@ function Encaisser({ texte, propose, max, occupe, discret = false, noter }: { te
   return (
     <Sur>
       <div className="calc"><div><span>Somme reçue, en F</span><Nombre valeur={montant} nom="Somme reçue" changer={setMontant} max={max} /></div></div>
-      <fieldset className="choix"><legend>Comment ?</legend>{MOYENS.map(([m, t]) => <label key={m}><input type="radio" name="moyen" checked={m === moyen} onChange={() => setMoyen(m)} /><span>{t}</span></label>)}</fieldset>
+      <fieldset className="choix"><legend>Comment ?</legend>{MOYENS.filter(([m]) => !acceptes || acceptes.includes(m)).map(([m, t]) => <label key={m}><input type="radio" name="moyen" checked={m === moyen} onChange={() => setMoyen(m)} /><span>{t}</span></label>)}</fieldset>
       <label className="quand">Reçue quel jour ?<input type="date" max={jourDakar()} value={jour} onChange={(e) => setJour(e.target.value)} /></label>
       {futur && <p className="somme non">Cette date n’est pas encore arrivée.</p>}
       {trop && <p className="somme non">C’est trop : il reste {francs(max)} à payer.</p>}

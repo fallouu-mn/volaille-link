@@ -7,6 +7,7 @@ import { appeler } from './api.ts';
 import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
+import { Chiffre } from './Gestes.tsx';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -54,22 +55,6 @@ export function Stocks() {
 export const Vignette = ({ offre: o }: { offre: OffreEspace }) => (
   <span className="vig" style={{ background: fondPoulet(o.typeId, o.stock) }}>{o.photoUrl ? <img src={o.photoUrl} alt="" loading="lazy" /> : <Poulet typeId={o.typeId} />}</span>
 );
-
-/** Un chiffre à changer sur place. Entrée ou un appui ailleurs l'enregistre ; un refus remet l'ancien. */
-function Chiffre({ valeur, min, nom, enregistrer }: { valeur: number; min: number; nom: string; enregistrer: (n: number) => Promise<unknown> }) {
-  const { dire } = useDonnees();
-  const [texte, setTexte] = useState<string | null>(null); // null : on montre la valeur du serveur
-  const [flash, setFlash] = useState(false);
-  const valider = async () => {
-    if (texte === null) return;
-    const n = entier(texte);
-    if (n === null || n < min) { setTexte(null); dire(min ? 'Écrivez un nombre plus grand que zéro.' : 'Écrivez un nombre.'); return; }
-    if (n !== valeur) try { await enregistrer(n); setFlash(true); } catch (e) { dire(phraseErreur(e)); }
-    setTexte(null);
-  };
-  return <input className={flash ? 'nu flash' : 'nu'} type="text" inputMode="numeric" aria-label={nom} value={texte ?? String(valeur)} onAnimationEnd={() => setFlash(false)}
-    onFocus={(e) => e.target.select()} onChange={(e) => setTexte(e.target.value)} onBlur={() => void valider()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTexte(null); }} />;
-}
 
 function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Panneau) => void }) {
   const { varier, fixer, faire, dire } = useDonnees();

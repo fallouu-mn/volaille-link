@@ -1,10 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
-import type { Accueil, CommandeCreee, GenreClient, Moyen, NouvelleAttente, NouvelleCommande, OffrePublique } from '../partage/modeles.ts';
-import { MOYENS, nomGenre } from '../partage/textes.ts';
+import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../partage/modeles.ts';
+import { nomGenre } from '../partage/textes.ts';
 import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
+import { enMoyens } from './espace-reglages.ts';
 import { compterEnvoi, oublierEnvois, verifierEnvois } from './limite.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 
@@ -63,7 +64,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
         WHERE a.publie AND a.accord AND NOT c.exemple ORDER BY a.recu_le DESC, a.id DESC LIMIT 6`),
     ]);
     const { moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
-    return { ...r, moyensPaiement: moyens.split(',').map((m) => m.trim()).filter((m): m is Moyen => m in MOYENS), fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
+    return { ...r, moyensPaiement: enMoyens(moyens), fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
   });
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);

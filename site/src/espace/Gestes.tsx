@@ -1,11 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useDonnees } from './Donnees.tsx';
+import { phraseErreur, useDonnees } from './Donnees.tsx';
 import { entier } from './mots.ts';
 
 /** Un nombre entier à taper. Vide se dit `null`. */
 export function Nombre({ valeur, nom, changer, max }: { valeur: number | null; nom: string; changer: (n: number | null) => void; max?: number }) {
   return <input className={max !== undefined && (valeur ?? 0) > max ? 'nu trop' : 'nu'} type="text" inputMode="numeric" autoComplete="off" maxLength={8} aria-label={nom} value={valeur ?? ''} placeholder="0" onFocus={(e) => e.target.select()}
     onChange={(e) => { const t = e.target.value.replace(/\s/g, ''); if (!t) changer(null); else { const n = entier(t); if (n !== null) changer(n); } }} />;
+}
+
+/** Un chiffre à changer sur place. Entrée ou un appui ailleurs l'enregistre ; un refus remet l'ancien. */
+export function Chiffre({ valeur, min, nom, enregistrer }: { valeur: number; min: number; nom: string; enregistrer: (n: number) => Promise<unknown> }) {
+  const { dire } = useDonnees();
+  const [texte, setTexte] = useState<string | null>(null); // null : on montre la valeur du serveur
+  const [flash, setFlash] = useState(false);
+  const valider = async () => {
+    if (texte === null) return;
+    const n = entier(texte);
+    if (n === null || n < min) { setTexte(null); dire(min ? 'Écrivez un nombre plus grand que zéro.' : 'Écrivez un nombre.'); return; }
+    if (n !== valeur) try { await enregistrer(n); setFlash(true); } catch (e) { dire(phraseErreur(e)); }
+    setTexte(null);
+  };
+  return <input className={flash ? 'nu flash' : 'nu'} type="text" inputMode="numeric" aria-label={nom} value={texte ?? String(valeur)} onAnimationEnd={() => setFlash(false)}
+    onFocus={(e) => e.target.select()} onChange={(e) => setTexte(e.target.value)} onBlur={() => void valider()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setTexte(null); }} />;
 }
 
 /** Deux appuis : le premier montre ce qui va se passer, le deuxième le fait. Le deuxième bouton attend un peu, pour qu'un double appui ne suffise pas. */

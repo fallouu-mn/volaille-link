@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { normaliserNumero } from '../partage/metier.ts';
 import { cleAdresse } from './adresse.ts';
 import { transaction, type Base } from './base.ts';
+import { Refus } from './refus.ts';
 import { hacher, Occupe, refusMotDePasse, verifier } from './secret.ts';
 
 const COOKIE = 'vl_session';
@@ -24,16 +25,16 @@ export async function creerCompte(base: Base, telephone: string | undefined, mot
   return true;
 }
 
-/** Change le mot de passe et ferme toutes les sessions. Renvoie le nombre de sessions fermées. */
-export async function changerMotDePasse(base: Base, motDePasse: string): Promise<number> {
+/** Change le mot de passe et ferme toutes les sessions, sauf `garder`. Renvoie le nombre de sessions fermées. */
+export async function changerMotDePasse(base: Base, motDePasse: string, garder = ''): Promise<number> {
   const compte = (await base.query<{ id: number; telephone: string }>('SELECT id, telephone FROM administrateur LIMIT 1')).rows[0];
   if (!compte) throw new Error('Le compte n’existe pas encore. Démarrez d’abord le serveur.');
   const refus = refusMotDePasse(motDePasse, compte.telephone);
-  if (refus) throw new Error(refus);
+  if (refus) throw new Refus(400, refus);
   const nouveau = await hacher(motDePasse);
   return transaction(base, async (c) => {
     await c.query('UPDATE administrateur SET mot_de_passe = $1 WHERE id = $2', [nouveau, compte.id]);
-    return (await c.query('DELETE FROM session WHERE administrateur_id = $1', [compte.id])).rowCount ?? 0;
+    return (await c.query('DELETE FROM session WHERE administrateur_id = $1 AND empreinte <> $2', [compte.id, garder])).rowCount ?? 0;
   });
 }
 
@@ -90,6 +91,24 @@ export const routesConnexion: FastifyPluginAsync<{ base: Base; enLigne: boolean 
     await base.query('DELETE FROM session WHERE empreinte = $1', [empreinte(req.cookies[COOKIE] ?? '')]);
     void rep.clearCookie(COOKIE, options(enLigne));
     return { connecte: false };
+  });
+
+  // Changer le mot de passe depuis Réglages. L'ancien est demandé, avec la même limite d'essais que la connexion : un téléphone laissé ouvert ne suffit pas.
+  app.post<{ Body: { actuel: string; nouveau: string } }>('/mot-de-passe', { schema: { body: { type: 'object', required: ['actuel', 'nouveau'], additionalProperties: false,
+    properties: { actuel: { type: 'string', maxLength: 200 }, nouveau: { type: 'string', maxLength: 200 } } } } }, async (req, rep) => {
+    const adresse = cleAdresse(req.ip), ici = empreinte(req.cookies[COOKIE] ?? '');
+    if (!(await essaiPermis(base, adresse))) return rep.code(429).send({ message: 'Trop d’essais. Réessayez dans 15 minutes.' });
+    const compte = (await base.query<{ telephone: string; mot_de_passe: string }>('SELECT a.telephone, a.mot_de_passe FROM administrateur a JOIN session s ON s.administrateur_id = a.id WHERE s.empreinte = $1', [ici])).rows[0];
+    try {
+      // Jamais 401 ici : l'espace croirait que la session est finie.
+      if (!compte || !(await verifier(req.body.actuel, compte.mot_de_passe))) return rep.code(400).send({ message: 'Le mot de passe actuel n’est pas le bon.' });
+      await base.query('DELETE FROM essai_connexion WHERE adresse = $1', [adresse]);
+      return { fermees: await changerMotDePasse(base, req.body.nouveau, ici) };
+    } catch (e) {
+      if (!(e instanceof Occupe)) throw e;
+      await base.query('UPDATE essai_connexion SET essais = greatest(essais - 1, 0) WHERE adresse = $1', [adresse]);
+      return rep.code(503).send({ message: 'Le serveur est occupé. Réessayez dans un moment.' });
+    }
   });
 
   app.get('/moi', async () => ({ connecte: true }));

@@ -31,6 +31,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | --- | --- | --- |
 | POST | `/api/connexion` | `{ telephone, motDePasse }`, ouvre la session. 429 après 5 erreurs |
 | POST | `/api/deconnexion` | ferme la session |
+| POST | `/api/mot-de-passe` | `{ actuel, nouveau }`, renvoie `{ fermees }`. Garde cet appareil connecté, ferme les autres. Même limite d'essais que la connexion. Mauvais mot de passe : 400, jamais 401 |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
 | GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
@@ -66,7 +67,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/clients` | clients avec leurs totaux. Leurs commandes : `commandes?client=` |
 | GET, POST, PATCH | `/api/espace/avis` | avis reçus |
 | GET | `/api/espace/offres/{id}/attentes` | clients à prévenir |
-| GET, PUT | `/api/espace/reglages` | réglages |
+| GET, PATCH | `/api/espace/reglages` | `Reglages` : numéro WhatsApp, heures, seuil de l'avance, moyens de paiement. On envoie seulement ce qui change. S'annule comme le reste |
 | POST, DELETE | `/api/espace/notifications` | abonnement du téléphone |
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |
 

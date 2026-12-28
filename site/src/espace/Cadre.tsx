@@ -5,6 +5,7 @@ import { Commandes } from './Commandes.tsx';
 import { Detail } from './Detail.tsx';
 import { FournisseurDonnees, useDonnees } from './Donnees.tsx';
 import { Eleveurs } from './Eleveurs.tsx';
+import { Reglages } from './Reglages.tsx';
 import { Recherche } from './Recherche.tsx';
 import { Stocks } from './Stocks.tsx';
 import { Benefices, Clients } from './Suivi.tsx';
@@ -53,7 +54,7 @@ function useDernierEcran(): string | null {
 /** Écran pas encore construit : il sera remplacé à l'étape 6. */
 const Vide = ({ titre }: { titre: string }) => <><div className="tt"><h1>{titre}</h1></div><div className="bloc"><p className="vide-e">Cet écran n’est pas encore prêt.</p></div></>;
 
-const PRETS: Partial<Record<Ecran, ReactNode>> = { jour: <Aujourdhui />, commandes: <Commandes />, stocks: <Stocks />, benefices: <Benefices />, eleveurs: <Eleveurs />, clients: <Clients /> };
+const PRETS: Partial<Record<Ecran, ReactNode>> = { jour: <Aujourdhui />, commandes: <Commandes />, stocks: <Stocks />, benefices: <Benefices />, eleveurs: <Eleveurs />, clients: <Clients />, reglages: <Reglages /> };
 
 export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }) {
   const retour = useDernierEcran();

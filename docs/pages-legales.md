@@ -26,5 +26,8 @@ Texte : https://osiris.sn/Decret-no-2008-718-du-30-juin-2008.html
 - [ ] Les démarches auprès de la Commission de protection des données personnelles (CDP).
 - [ ] Une relecture des trois pages par un juriste. Le décret renvoie souvent à la loi 2008-08, qui n'a pas été lue.
 
+## À savoir
+Le seuil de l'avance, les moyens de paiement et le numéro des conditions suivent les Réglages de Babacar. S'il les change après la publication, il faut aussi changer la date de version : à décider avant l'ouverture (étape 7).
+
 ## Pour compléter
 Écrire chaque réponse, en phrase courte, dans `INFOS` de `partage/legal.ts`, puis changer la date de la page dans `VERSIONS`. Quand plus rien ne manque, les deux pages et leurs liens entrent tout seuls dans le site construit. Garder les anciennes versions : l'article 36 demande de pouvoir montrer celle qui valait le jour de la vente (Git les garde).

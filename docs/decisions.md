@@ -80,13 +80,17 @@
 | Contrôle des superpositions | Dans `tests/ecran`, avec le Chrome du PC et aucune dépendance de plus. Sans Chrome, il est sauté et le dit | Demandé par Fallou |
 | Pied de page | Appel à Babacar, puis logo, une phrase, six liens, l'année qui change seule et « Site réalisé par Fallou Mbacké Ndiaye » | Demandé par Fallou |
 | Pages légales | Conditions générales et mentions légales absentes du site construit tant qu'une information manque (`docs/pages-legales.md`). Seuil, moyens de paiement et numéro viennent des réglages. Le nom complet de Babacar n'est que dans ces deux pages | Demandé par Fallou. Rien d'inventé |
-| Langue des pages légales | En français pour tous. En wolof, le titre et une phrase le disent. Confidentialité existe dans les deux langues | Une règle mal traduite serait un risque. À valider par Fallou : le cahier des charges demande tout en wolof |
+| Langue des pages légales | En français pour tous. En wolof, le titre et une phrase le disent. Confidentialité existe dans les deux langues | Une règle mal traduite serait un risque. Validé par Fallou |
 | « Commander » sur la fiche | À sa place dans la page, plus collé en bas de l'écran | Collé, il cachait la zone et la livraison |
 | Images des poulets | La vraie photo d'abord. Le dessin si elle manque ou ne s'ouvre pas. Une silhouette pour chacun des 4 types, une autre, commune, pour les types ajoutés par Babacar | Demandé par Fallou : reconnaître le type sans la couleur |
 | Photos de Babacar | Trois places dans les réglages : visage, au travail, en livraison. Une photo ou un vocal absent ne laisse aucun cadre, aucune silhouette, aucun bouton | Rien de faux en ligne |
 | Transitions | Toutes sous une seconde. Le rideau de la maquette (2,2 s) est raccourci. Au retour : un glissement court | Demande de Fallou |
 | Sécurité des transitions | Une transition pas finie après 1,2 seconde est coupée et la page s'affiche. Une page en panne montre « Le site ne répond pas » et « Réessayer », le menu reste. `tests/ecran/blocages.test.ts` refait 146 passages et regarde aussi l'image de l'écran | Le tracé vert restait à l'écran après « L'expert » (décembre 2026). Demandé par Fallou |
 | Confirmation d'une commande | Le trait et la coche se dessinent. Le bouton ne devient pas une coche | Validé par Fallou avec l'étape 5 |
+| Réglages | Chaque changement s'enregistre seul, avec « Annuler ». Le numéro WhatsApp demande deux appuis : une erreur enverrait les commandes à quelqu'un d'autre. Le numéro de connexion ne change pas avec lui. Les commandes déjà reçues gardent leur seuil | Même façon de faire que les stocks |
+| Mot de passe depuis Réglages | L'ancien est demandé, cinq essais par quart d'heure. L'appareil utilisé reste connecté, les autres sont déconnectés. `npm run mot-de-passe` reste pour un oubli | Un téléphone laissé ouvert ne suffit pas |
+| Idées de design | Les sept sont faites. D'abord : message WhatsApp qui se remplit, barre de stock seulement quand il en reste peu, fil orange. Puis, après accord : ciel à l'heure de Dakar, troupe sur la fiche, livraison en mouvement, vibration. Lighthouse mobile à 90 ou plus, « réduire les animations » respecté, rien ne gêne la commande. Une idée lente ou pas belle est montrée à Fallou, pas gardée à tout prix | Demandé par Fallou le 28 décembre 2026 |
+| Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

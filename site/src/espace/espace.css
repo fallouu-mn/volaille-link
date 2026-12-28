@@ -127,6 +127,17 @@
 .barre-b i { display: block; height: 22px; border-radius: 7px; background: var(--vert); min-width: 4px; }
 .barre-b b { font-family: 'Gabarito Variable', 'Gabarito Plus', sans-serif; }
 
+/* Réglages */
+.regl { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 14px; min-height: 64px; padding: 14px 18px; }
+.regl + .regl { border-top: 1px solid #e4eee6; }
+.regl > span:first-child { flex: 1 1 210px; min-width: 0; }
+.regl small { display: block; color: var(--gris); font-size: 14.5px; line-height: 1.35; }
+.regl .champ { display: flex; align-items: center; gap: 8px; }
+.regl select { height: 48px; border: 2px solid #d3e2d7; border-radius: 14px; padding: 0 10px; background: #fff; font: inherit; font-weight: 700; color: inherit; }
+.regl select:focus { border-color: var(--vert); }
+label.regl { flex-wrap: nowrap; cursor: pointer; }
+label.regl .int:disabled { opacity: .55; cursor: default; }
+
 /* Panneau */
 .fond-t { position: fixed; inset: 0; z-index: 60; background: var(--nuit); opacity: .6; animation: voile .3s; }
 .tir { position: fixed; z-index: 61; inset: 0 0 0 auto; width: min(100%, 540px); background: #fff; overflow-y: auto; overscroll-behavior: contain; padding: 24px 26px 40px; outline: 0; animation: droite .4s var(--ease); }

@@ -5,7 +5,7 @@ import { creerApp } from '../../serveur/app.ts';
 import { baseDeTest } from './preparer.ts';
 
 /** Un espace vide avec trois éleveurs et une session ouverte, et de quoi passer des commandes en une ligne. */
-export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees') {
+export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages') {
   const base = await baseDeTest(partie);
   const app = await creerApp(base);
   await base.query(`INSERT INTO administrateur (telephone, mot_de_passe) VALUES ('+221770001122', 'x')`);

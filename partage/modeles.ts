@@ -92,6 +92,9 @@ export interface NouvelleOffre {
 }
 export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration'>> & { disponibleLe?: string };
 
+/** Ce que Babacar change dans Réglages. */
+export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 'seuilAvance' | 'moyensPaiement'>;
+
 /** Réponse à chaque changement. `action` sert à l'annuler pendant 30 secondes. */
 export interface Fait { action: number | null }
 
