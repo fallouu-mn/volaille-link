@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { etatOffre, jourDakar } from '../../../partage/metier.ts';
 import type { CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { APrevenir, attendent } from './APrevenir.tsx';
 import { LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
 import { arrives, ditJour, enMois, francs, quoi } from './mots.ts';
@@ -13,12 +15,14 @@ const Bloc = ({ titre, commandes, vide }: { titre: string; commandes: CommandeEs
 
 export function Aujourdhui() {
   const { donnees, ouvrir, faire, dire } = useDonnees();
+  const [retour, setRetour] = useState<OffreEspace | null>(null);
   const heure = new Date().getUTCHours(); // l'heure de Dakar
   const salut = <div className="tt"><h1>{heure < 18 ? 'Bonjour' : 'Bonsoir'} Babacar</h1></div>;
   if (!donnees) return <>{salut}<Attente /></>;
   const { demandes: [premiere, ...autres], aConfirmer, aLivrer, aRegler, enAttente, gagneCeMois, resteAEncaisser } = donnees.aujourdhui;
   const etat = (o: OffreEspace) => etatOffre(o.disponibleLe, o.stockVerifieLe).etat;
   const aVerifier = donnees.offres.filter((o) => (etat(o) === 'ARRIVEE_A_CONFIRMER' && !o.compteLe) || (etat(o) === 'A_VERIFIER' && o.stock > 0));
+  const deRetour = donnees.offres.filter((o) => o.attentes > 0 && o.enVente);
   const comptes = donnees.offres.filter((o) => o.disponibleLe && o.compteLe);
   const bon = (o: OffreEspace) => { faire('Stock vérifié', () => appeler<Fait>(`/espace/offres/${o.id}/verifier`, 'POST')).catch((e: unknown) => dire(phraseErreur(e))); };
   return (
@@ -37,6 +41,11 @@ export function Aujourdhui() {
       <Bloc titre="Autres demandes" commandes={autres} />
       <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente.filter((c) => !comptes.some((o) => o.id === c.reserveeSurId))} />
       <Bloc titre="À livrer aujourd’hui" commandes={aLivrer} vide="Aucune livraison prévue aujourd’hui." />
+      {deRetour.length > 0 && <><h2>Clients à prévenir</h2><div className="bloc">{deRetour.map((o) => (
+        <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.nomEleveur}, de nouveau sur le site<br />{attendent(o.attentes)} ces poulets</small></span>
+          <span className="act"><button type="button" className="ok" onClick={() => setRetour(o)}>Prévenir</button></span></div>
+      ))}</div></>}
+      {retour && <APrevenir offre={donnees.offres.find((o) => o.id === retour.id) ?? retour} fermer={() => setRetour(null)} />}
       <h2>Ces stocks sont-ils toujours bons ?</h2>
       <div className="bloc">
         {aVerifier.map((o) => (

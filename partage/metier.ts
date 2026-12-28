@@ -228,5 +228,12 @@ export function messagePrix(reference: string, type: string, pretACuire: boolean
 export const messageNouvelleDate = (reference: string, quantite: number, date: string): string =>
   `Bonjour, l’arrivage de votre commande ${reference} (${poulets(quantite)}) a changé de date. Vos poulets sont maintenant prévus le ${date.split('-').reverse().join('/')}. Est-ce que cela vous convient ?`;
 
+/** Les poulets attendus sont de nouveau en vente. Ni prix, ni nom d'éleveur. `arrivage` : la date, s'ils sont à réserver. */
+export function messageRetour(nom: string, type: string, zone: string, arrivage: string | null, langue: Langue): string {
+  const jour = arrivage?.split('-').reverse().join('/');
+  if (langue === 'wo') return `Salaamaalekum ${nom}, man la, Babacar bu Volaille Link. ${jour ? `Mën nga reserweeti ginaar yi nga doon xaar : ${type}, ${zone}, dinañu pare ${jour}` : `Ginaar yi nga doon xaar dellusi nañu : ${type}, ${zone}`}. Ñaata nga bëgg ?`;
+  return `Bonjour ${nom}, c’est Babacar de Volaille Link. ${jour ? `Vous pouvez de nouveau réserver les poulets que vous attendiez : ${type}, ${zone}, prêts le ${jour}` : `Les poulets que vous attendiez sont de retour : ${type}, ${zone}`}. Combien en voulez-vous ?`;
+}
+
 export const lienWhatsApp = (numero: string, texte: string): string =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`;

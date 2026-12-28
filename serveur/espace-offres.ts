@@ -14,6 +14,8 @@ export const OFFRES_ESPACE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "n
   o.stock_reference AS "stockReference", o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.photo_url AS "photoUrl", o.photo_illustration AS "photoIllustration",
   o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple,
   o.compte_le AS "compteLe", o.prevus, o.arrives, g.gardes, g.reservations,
+  -- « Prévenez-moi » : ceux qui attendent encore, et si le site vend de nouveau ces poulets.
+  (SELECT count(*)::int FROM attente_retour a WHERE a.offre_id = o.id AND a.prevenu_le IS NULL) AS attentes, coalesce((SELECT p.stock > 0 FROM offre_publique p WHERE p.id = o.id), false) AS "enVente",
   -- Ce que les clients demandent encore sur cet arrivage : ni les réservations acceptées, ni les poulets trouvés chez d'autres éleveurs.
   CASE WHEN o.disponible_le IS NULL THEN 0 ELSE (SELECT coalesce(sum(greatest(0, c.quantite - coalesce((SELECT sum(p.quantite) FROM commande_part p WHERE p.commande_id = c.id), 0))), 0)::int
     FROM commande c WHERE c.offre_demandee_id = o.id AND c.type_id = o.type_id AND c.reservee_sur_id IS NULL AND c.statut IN ('NOUVELLE','AVANCE_ATTENDUE')) END AS demandes

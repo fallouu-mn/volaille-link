@@ -4,6 +4,7 @@ import { etatOffre } from '../../../partage/metier.ts';
 import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
+import { APrevenir, attendent } from './APrevenir.tsx';
 import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
@@ -13,7 +14,7 @@ import { Tiroir } from './Tiroir.tsx';
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
-type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir';
+type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes';
 type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
@@ -47,6 +48,7 @@ export function Stocks() {
       {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} />}
       {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} prevenir={() => setOuvert({ quoi: 'prevenir', offre: ouvert.offre })} />}
       {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} regler={() => setOuvert({ quoi: 'reservations', offre: ouvert.offre })} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
+      {ouvert?.quoi === 'attentes' && <APrevenir offre={donnees?.offres.find((o) => o.id === ouvert.offre.id) ?? ouvert.offre} fermer={fermer} />}
       {(ouvert?.quoi === 'reservations' || ouvert?.quoi === 'prevenir') && <Reservations key={ouvert.quoi} offreId={ouvert.offre.id} prevenir={ouvert.quoi === 'prevenir'} fermer={fermer} />}
     </>
   );
@@ -71,6 +73,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
         {o.disponibleLe && o.compteLe && <small className="alerte">{arrives(o.arrives!)} sur {o.prevus} annoncés{o.gardes > 0 && `, ${o.gardes} réservés`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
         {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {o.gardes > 1 ? 'réservés' : 'réservé'} sur {o.stock}</small>}
         {o.disponibleLe && !o.compteLe && o.demandes > 0 && <small className={o.gardes + o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'}, pas encore accepté{o.demandes > 1 && 's'}{o.gardes + o.demandes > o.stock && ` : il en manque ${o.gardes + o.demandes - o.stock}`}</small>}
+        {o.attentes > 0 && !o.enVente && <small className="demandes">{attendent(o.attentes)} ces poulets</small>}
         {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}
         {!o.exemple && (!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
         {etat === 'A_VERIFIER' && joursSansVerifier >= 3 && <small className="alerte">Pas vérifié depuis {joursSansVerifier} jours</small>}
@@ -88,6 +91,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
       </div>
       <div className="act">
         {o.disponibleLe && o.compteLe && <button type="button" className="ok" onClick={() => ouvrir('reservations')}>{o.gardes ? 'Régler' : 'Date ou fin'}</button>}
+        {o.attentes > 0 && o.enVente && <button type="button" className="ok" onClick={() => ouvrir('attentes')}>Prévenir {o.attentes} client{o.attentes > 1 && 's'}</button>}
         {o.disponibleLe && !o.compteLe && o.gardes + o.demandes > 0 && <button type="button" onClick={() => ouvrir('reservations')}>Réservations</button>}
         {etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe && <button type="button" className="ok" onClick={() => ouvrir('arrivee')}>Ils sont arrivés</button>}
         {etat === 'A_VERIFIER' && <button type="button" className="ok" onClick={verifier}>Toujours bon</button>}

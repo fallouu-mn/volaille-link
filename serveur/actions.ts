@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -60,6 +60,12 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
       for (const [i, photo] of avant.commandes.entries()) await revenirCommande(c, photo.commande.id, photo, apres.commandes[i]!);
       await revenir(c, 'offre', a.cible_id, avant.offre, apres.offre);
       await suivreArrivage(c, a.cible_id);
+    }
+    else if (a.genre === 'ATTENTE') {
+      // Il a pu redemander entre-temps : une seule demande en attente par numéro et par offre.
+      const { rowCount } = await c.query(`UPDATE attente_retour a SET prevenu_le = NULL WHERE id = $1 AND NOT EXISTS
+        (SELECT 1 FROM attente_retour b WHERE b.offre_id = a.offre_id AND b.telephone = a.telephone AND b.prevenu_le IS NULL)`, [a.cible_id]);
+      if (!rowCount) throw new Refus(409, 'Ça a encore changé depuis : ce client a refait sa demande, ou il est effacé.');
     }
     else if (a.genre === 'AJOUT_COMMANDE') await retirerAjout(c, a.cible_id, Number(a.apres.version), a.avant.nouveauClient as number | null);
     else {

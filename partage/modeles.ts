@@ -85,7 +85,11 @@ export interface OffreEspace {
   compteLe: string | null;
   /** Annoncés avant l'arrivée, et vraiment arrivés. */
   prevus: number | null; arrives: number | null;
+  /** Clients qui ont demandé « Prévenez-moi » et n'ont pas encore été prévenus. `enVente` : le site propose ces poulets maintenant. */
+  attentes: number; enVente: boolean;
 }
+/** Un « Prévenez-moi », avec le message prêt dans la langue du client. */
+export interface ClientAPrevenir { id: number; nom: string; telephone: string; langue: 'fr' | 'wo'; demandeLe: string; prevenuLe: string | null; message: string }
 export interface NouvelleOffre {
   typeId: number; eleveurId: number; stock: number; prixEleveur: number; prixVente: number;
   poids?: string | null; photoUrl?: string | null; photoIllustration?: boolean; disponibleLe?: string | null;

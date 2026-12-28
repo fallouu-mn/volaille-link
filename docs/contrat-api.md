@@ -66,7 +66,8 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/benefices?mois=AAAA-MM` | `Benefices` du mois de livraison, et le reste à encaisser de tous les mois |
 | GET | `/api/espace/clients` | clients avec leurs totaux. Leurs commandes : `commandes?client=` |
 | GET, POST, PATCH | `/api/espace/avis` | avis reçus |
-| GET | `/api/espace/offres/{id}/attentes` | clients à prévenir |
+| GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |
+| POST | `/api/espace/attentes/{id}/prevenir` | noté comme prévenu : `{ action }`. 409 si les poulets ne sont plus en vente. Le serveur n'envoie rien : Babacar envoie depuis WhatsApp |
 | GET, PATCH | `/api/espace/reglages` | `Reglages` : numéro WhatsApp, heures, seuil de l'avance, moyens de paiement. On envoie seulement ce qui change. S'annule comme le reste |
 | POST, DELETE | `/api/espace/notifications` | abonnement du téléphone |
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |

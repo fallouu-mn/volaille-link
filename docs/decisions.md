@@ -94,6 +94,7 @@
 | Genre du client | Chaque commande garde le genre choisi (`genre_donne`). La fiche du client ne change pas | Sinon le message d'un numéro connu montrait le genre d'une autre commande |
 | Fil orange | Dans la marge de gauche seulement : accueil, formulaire (jusqu'au premier champ qui manque), puis la coche | Jamais sur un texte, contrôlé par les tests à l'écran |
 | Vitesse | Fichiers compressés à la construction (`.br`, `.gz`) et poulets demandés d'avance par l'en-tête `Link` | La fiche passe de 90 à 98 sur Lighthouse mobile, sans dépendance |
+| Prévenir un client | Toucher « Écrire » ouvre WhatsApp et note le client comme prévenu, avec « Annuler ». Il reste un jour dans la liste, pour rouvrir le message | Personne n'est prévenu deux fois ni oublié. Le site ne peut pas savoir si le message est parti |
 | Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
 
 ## Pas dans la V1

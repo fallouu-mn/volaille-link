@@ -178,6 +178,8 @@ label.regl .int:disabled { opacity: .55; cursor: default; }
 .offrir button { min-height: 44px; border: 2px solid #c4d8ca; border-radius: 99px; padding: 0 14px; background: #fff; font-weight: 700 !important; font-size: 15px !important; cursor: pointer; }
 .offrir [aria-pressed=true] { background: var(--vert); border-color: var(--vert); color: #fff !important; }
 .part { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 58px; padding: 6px 0; border-bottom: 1px solid #e4eee6; }
+.part .ecrire { display: inline-flex; align-items: center; flex: none; min-height: 48px; padding: 0 22px; border-radius: 99px; background: #bfe3c9; color: var(--nuit); font-weight: 700; text-decoration: none; }
+.prevenu b { color: var(--gris); }
 .part small { display: block; color: var(--gris); font-size: 13.4px; line-height: 1.35; }
 .tir .somme { margin-top: 10px; }
 .tir .sec { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }

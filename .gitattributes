@@ -4,3 +4,5 @@ mvnw text eol=lf
 *.webp binary
 *.jpg binary
 *.jar binary
+*.br binary
+*.gz binary
