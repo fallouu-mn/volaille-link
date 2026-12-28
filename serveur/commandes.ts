@@ -100,9 +100,9 @@ export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine
       exemple = client.exemple AND excluded.exemple
     RETURNING id, xmax = 0 AS nouveau`, [nom, telephone, s.genre, exemple])).rows[0]!;
   const { parts, prix } = await proposer(c, { ...s, exemple }, true);
-  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, cle_envoi, seuil_avance)
-    SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), $15, r.seuil_avance FROM reglage r RETURNING id`,
-  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple, cleEnvoi])).rows[0]!.id;
+  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, genre_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, cle_envoi, seuil_avance)
+    SELECT $1, $2, $16, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), $15, r.seuil_avance FROM reglage r RETURNING id`,
+  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple, cleEnvoi, s.genre])).rows[0]!.id;
   await ecrireParts(c, { id, exemple }, parts);
   return { id, nouveauClient: client.nouveau ? client.id : null };
 }

@@ -36,7 +36,7 @@ const numeroValable = (saisi: string): string => {
 async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number | string): Promise<CommandeCreee | undefined> {
   const l = (await c.query<{ reference: string; quantite: number; nomFr: string | null; nomWo: string | null; pretACuire: boolean; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
     lieu: string; region: Region; date: string | null; langue: 'fr' | 'wo'; avance: boolean; whatsapp: string }>(
-    `SELECT c.reference, c.quantite, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, cl.genre,
+    `SELECT c.reference, c.quantite, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
       c.lieu, c.region, c.date_souhaitee AS date, c.langue, c.quantite >= c.seuil_avance AS avance, r.whatsapp
     FROM commande c JOIN client cl ON cl.id = c.client_id CROSS JOIN reglage r LEFT JOIN type_poulet t ON t.id = c.type_id LEFT JOIN offre o ON o.id = c.offre_demandee_id LEFT JOIN eleveur e ON e.id = o.eleveur_id
     WHERE c.${ou} = $1`, [valeur])).rows[0];

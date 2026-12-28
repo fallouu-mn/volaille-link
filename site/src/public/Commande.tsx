@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { devinerRegion, jourDakar, normaliserNumeroClient } from '../../../partage/metier.ts';
+import { devinerRegion, jourDakar, messageClient, normaliserNumeroClient } from '../../../partage/metier.ts';
 import type { CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../../../partage/modeles.ts';
 import { GENRES, nomGenre, remplir, type CleTexte } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
@@ -10,7 +10,9 @@ import { Image } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille, type Demande } from './Feuille.tsx';
+import { FilFormulaire } from './Fil.tsx';
 import { Heure } from './Heure.tsx';
+import { Lettre, TROU, TROU_LIEU, TROU_NUMERO } from './Lettre.tsx';
 import { garder, lire, type Client } from './memoire.ts';
 import { enDate, nombre, nomType } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
@@ -29,10 +31,10 @@ export function Commande() {
   const { key } = useLocation();
   const fait = (useLocation().state as { fait?: Fait } | null)?.fait;
   // Un formulaire neuf à chaque ouverture ; l'enregistrement remplace l'entrée de l'historique sans repartir de zéro.
-  return demande && <Fenetre titre={fait ? 'f_ok' : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
+  return demande && <Fenetre large={demande.quoi !== 'prevenir'} titre={fait ? 'f_ok' : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
 }
 
-function Fenetre({ titre, children }: { titre: CleTexte & ('f_ok' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
+function Fenetre({ titre, large, children }: { large: boolean; titre: CleTexte & ('f_ok' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
   const { t } = useLangue();
   const { fermer } = useFeuille();
   const boite = useRef<HTMLDialogElement>(null), corps = useRef<HTMLDivElement>(null);
@@ -45,7 +47,7 @@ function Fenetre({ titre, children }: { titre: CleTexte & ('f_ok' | 'f_gros' | '
   }, []);
   useEffect(() => { corps.current?.scrollTo(0, 0); }, [titre]);
   return (
-    <dialog className="feuille" ref={boite} aria-labelledby="f-titre" onCancel={(e) => { e.preventDefault(); fermer(); }} onPointerDown={(e) => { if (e.target === boite.current) fermer(); }}>
+    <dialog className={large ? 'feuille large' : 'feuille'} ref={boite} aria-labelledby="f-titre" onCancel={(e) => { e.preventDefault(); fermer(); }} onPointerDown={(e) => { if (e.target === boite.current) fermer(); }}>
       <div className="corps" ref={corps}>
         <div className="ft"><h2 id="f-titre">{t(titre)}</h2><button type="button" aria-label={t('a_fermer')} onClick={fermer}><Icone nom="fermer" epaisseur={3} /></button></div>
         {children}
@@ -59,12 +61,14 @@ function Merci({ fait }: { fait: Fait }) {
   const { fermer } = useFeuille();
   if (fait === 'prevenu') return <div className="merci"><Relie vous={t('vous')} /><p role="status">{t('ok_prev')}</p><button type="button" className="btn" onClick={fermer}>{t('a_fermer')}</button></div>;
   return (
-    <div className="merci">
-      <Relie vous={t('vous')} />
-      <p role="status"><b>{remplir(t('ok_ref'), { ref: fait.reference })}</b> {t('ok_p')}</p>
-      <a className="btn" href={fait.lienWhatsApp} target="_blank" rel="noopener noreferrer">{t('ouvrir')}</a>
-      <p className="bulle">{fait.message}</p>
-      <Heure />
+    <div className="cote">
+      <div className="merci">
+        <Relie vous={t('vous')} />
+        <p role="status"><b>{remplir(t('ok_ref'), { ref: fait.reference })}</b> {t('ok_p')}</p>
+        <a className="btn" href={fait.lienWhatsApp} target="_blank" rel="noopener noreferrer">{t('ouvrir')}</a>
+        <Heure />
+      </div>
+      <Lettre message={fait.message} neuf={fait.reference} />
     </div>
   );
 }
@@ -95,6 +99,10 @@ function Formulaire({ demande }: { demande: Demande }) {
   const refait = !complet && (trop || reste !== null);
   const nombreVoulu = <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={(n) => { setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); }} pas={gros ? 10 : 1} {...(limite && { max: limite })} /></div>;
   const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
+
+  // Mot pour mot ce que le serveur écrira : la même fonction, avec les mêmes valeurs. Seul le numéro de commande n'existe pas encore.
+  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: offre ? nomType(offre, langue) : null, pretACuire: pret, zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
+    nom: client.nom.trim() || TROU, genre: nomGenre(client.genre, langue), telephone: normaliserNumeroClient(client.telephone) ?? (client.telephone.trim() || TROU), lieu: client.lieu.trim() || TROU_LIEU, region: devinerRegion(client.lieu), date: client.date || null, avance: quantite >= seuil }, langue);
 
   const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
   const refuser = (e: Erreur, champ: Champ) => { setErreur(e); (formulaire.current?.elements.namedItem(champ) as HTMLElement | null)?.focus(); };
@@ -138,32 +146,36 @@ function Formulaire({ demande }: { demande: Demande }) {
 
   const faux = (c: Champ, ...e: Erreur[]) => (erreur && e.includes(erreur) && (erreur !== 'err' && erreur !== 'err_nom' || !client[c].trim()) ? true : undefined);
   return (
-    <>
-      {gros ? <p className="recap">{t('gros_p')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
-      <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
-        {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
-        {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
-        <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
-        <div className={prevenir ? undefined : 'deux'}>
-          <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
-          {!prevenir && <label><span>{t('qui')}</span><select name="genre" value={client.genre} onChange={(e) => changer({ genre: e.target.value as GenreClient })}>{GENRES.map((g) => <option key={g} value={g}>{nomGenre(g, langue)}</option>)}</select></label>}
-        </div>
-        {!prevenir && (
-          <div className="deux">
-            <label><span>{t('lieu')}</span><input name="lieu" list="lieux" autoComplete="off" maxLength={160} value={client.lieu} aria-invalid={faux('lieu', 'err')} onChange={(e) => changer({ lieu: e.target.value })} /></label>
-            <datalist id="lieux">{LIEUX.map((l) => <option key={l} value={l} />)}</datalist>
-            <label><span>{t('date')}</span><input name="date" type="date" min={jourDakar()} value={client.date} aria-invalid={faux('date', 'err_date')} onChange={(e) => changer({ date: e.target.value })} /></label>
+    <div className={prevenir ? undefined : 'cote'}>
+      <div className="rempli">
+        {gros ? <p className="recap">{t('gros_p')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
+        <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
+          {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
+          {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
+          <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
+          <div className={prevenir ? undefined : 'deux'}>
+            <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
+            {!prevenir && <label><span>{t('qui')}</span><select name="genre" value={client.genre} onChange={(e) => changer({ genre: e.target.value as GenreClient })}>{GENRES.map((g) => <option key={g} value={g}>{nomGenre(g, langue)}</option>)}</select></label>}
           </div>
-        )}
-        <div className="piege" aria-hidden="true"><input ref={piege} name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></div>
-        {!prevenir && client.lieu.trim() && <p className="frais">{t(devinerRegion(client.lieu) === 'DAKAR' ? 'fr_dk' : 'fr_reg')}</p>}
-        {!prevenir && quantite >= seuil && <p className="moitie">{remplir(t('avance'), { seuil })}</p>}
-        {refait && nombreVoulu}
-        <div role="alert">{aDire && <p className="err">{remplir(t(aDire), { n: nombre(limite ?? 0) })}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
-        {complet ? <Link className="btn" to="/poulets">{t('voir')}</Link> : <button className="btn or envoyer" disabled={envoi || trop}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>}
-        <Link className="link vp-lien" to="/confidentialite">{t('vp_lien')}</Link>
-      </form>
-    </>
+          {!prevenir && (
+            <div className="deux">
+              <label><span>{t('lieu')}</span><input name="lieu" list="lieux" autoComplete="off" maxLength={160} value={client.lieu} aria-invalid={faux('lieu', 'err')} onChange={(e) => changer({ lieu: e.target.value })} /></label>
+              <datalist id="lieux">{LIEUX.map((l) => <option key={l} value={l} />)}</datalist>
+              <label><span>{t('date')}</span><input name="date" type="date" min={jourDakar()} value={client.date} aria-invalid={faux('date', 'err_date')} onChange={(e) => changer({ date: e.target.value })} /></label>
+            </div>
+          )}
+          <div className="piege" aria-hidden="true"><input ref={piege} name="site" tabIndex={-1} autoComplete="off" defaultValue="" /></div>
+          {!prevenir && client.lieu.trim() && <p className="frais">{t(devinerRegion(client.lieu) === 'DAKAR' ? 'fr_dk' : 'fr_reg')}</p>}
+          {!prevenir && quantite >= seuil && <p className="moitie">{remplir(t('avance'), { seuil })}</p>}
+          {refait && nombreVoulu}
+          <div role="alert">{aDire && <p className="err">{remplir(t(aDire), { n: nombre(limite ?? 0) })}</p>}{erreur === 'err_trop' && <Ecrire className="btn" />}</div>
+          {complet ? <Link className="btn" to="/poulets">{t('voir')}</Link> : <button className="btn or envoyer" disabled={envoi || trop}>{t(envoi ? 'envoi' : prevenir ? 'prev' : 'cmd_wa')}</button>}
+          <Link className="link vp-lien" to="/confidentialite">{t('vp_lien')}</Link>
+        </form>
+        {!complet && <FilFormulaire formulaire={formulaire} faits={[['nom', Boolean(client.nom.trim())], ['telephone', Boolean(normaliserNumeroClient(client.telephone))], ...(prevenir ? [] : [['lieu', Boolean(client.lieu.trim())] as const])]} />}
+      </div>
+      {message && <Lettre message={message} />}
+    </div>
   );
 }
 

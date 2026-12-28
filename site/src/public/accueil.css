@@ -52,9 +52,9 @@
   .etape p { color: #d5e8dc; }
   .nom { position: relative; font-size: min(25.4vw, 338px); font-weight: 800; line-height: .8; letter-spacing: -.035em; margin: .19em 0 .23em -.045em; color: var(--vert2); transition: color .5s; white-space: nowrap; }
   .nom.ok { color: var(--mais); }
-  .fil { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .fil path { fill: none; stroke: var(--vert2); stroke-width: 9; stroke-linecap: round; }
-  .fil .a { stroke: var(--orange); stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  .fil .s, .marge path { stroke-width: 5; }
+  .suivi { position: relative; }
 
   .rencontre { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px clamp(32px, 6vw, 90px); align-items: end; margin-top: clamp(64px, 8vw, 112px); }
   .dit .qui { font: 700 clamp(26px, 3vw, 40px)/1.18 var(--titres); letter-spacing: -.015em; text-wrap: pretty; }
@@ -208,7 +208,8 @@
     .rond { width: 104px; }
     .etape strong { font-size: 25px; }
     .nom { margin-block: .42em .5em; }
-    .fil path { stroke-width: 7; }
+    .chemin .fil path { stroke-width: 7; }
+    .chemin .fil .s, .marge path { stroke-width: 4; }
     .autour { gap: 12px; margin-top: 32px; }
     .autour img { height: 44vw; border-radius: 20px; }
     .autour img + img { margin-top: 28px; }

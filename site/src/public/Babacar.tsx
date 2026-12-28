@@ -6,6 +6,7 @@ import { Poulet } from '../Poulet.tsx';
 import { Assiette } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
+import { pointe } from './Fil.tsx';
 import { Heure } from './Heure.tsx';
 import { calme } from './mouvement.ts';
 import { Voix } from './Voix.tsx';
@@ -16,13 +17,14 @@ function useFil() {
   useEffect(() => {
     const c = chemin.current;
     if (!c) return;
-    const traits = [...c.querySelectorAll<SVGPathElement>('.fil path')], avance = traits[1]!, etapes = [...c.querySelectorAll('.etape, .nom')], fixe = calme();
-    let demande = 0;
+    const traits = [...c.querySelectorAll<SVGPathElement>('.fil path')], avance = traits[1]!, sortie = traits[2]!, section = c.closest('.bab')!, etapes = [...c.querySelectorAll('.etape, .nom')], fixe = calme();
+    let demande = 0, bas = 1, long = 1;
     const dessiner = () => {
       demande = 0;
       const b = c.getBoundingClientRect();
       const x = fixe ? 1 : Math.max(0, Math.min(1, (innerHeight * 0.86 - b.top) / (b.height + innerHeight * 0.08)));
       avance.style.strokeDashoffset = String(1 - x);
+      sortie.style.strokeDashoffset = String(fixe ? 0 : 1 - Math.max(0, Math.min(1, (pointe() - b.top - bas) / long)));
       etapes.forEach((e, i) => e.classList.toggle('ok', x > [0.1, 0.34, 0.96][i]!));
     };
     const defiler = () => { demande ||= requestAnimationFrame(dessiner); };
@@ -33,7 +35,11 @@ function useFil() {
       const r = tel ? 26 : 64, w = b.width, d = w + (tel ? 9 : 34), h = n.haut - (tel ? 4 : 6), s = n.bas + (tel ? 6 : 10);
       const trait = `M${a.x} ${-b.height}V${h - r}Q${a.x} ${h} ${a.x + r} ${h}C${w * 0.4} ${h - r * 0.3} ${w * 0.7} ${h + r * 0.2} ${d - r} ${h}Q${d} ${h} ${d} ${h + r}V${s - r}Q${d} ${s} ${d - r} ${s}`
         + `C${w * 0.8} ${s + r * 0.25} ${z.x + w * 0.2} ${s - r * 0.2} ${z.x + r} ${s}Q${z.x} ${s} ${z.x} ${s + r}V${z.y}`;
-      traits.forEach((t) => t.setAttribute('d', trait));
+      traits.slice(0, 2).forEach((t) => t.setAttribute('d', trait));
+      // Du client, il part dans la marge et continue dans la page : voir Fil.tsx.
+      const rond = c.querySelector('.deux .rond')!.getBoundingClientRect(), suite = c.nextElementSibling!.getBoundingClientRect().top - b.top, fin = section.getBoundingClientRect().bottom - b.top, m = parseFloat(getComputedStyle(section).paddingLeft) / 2 - b.left, g = (b.height + suite) / 2, q = Math.min(16, (suite - b.height) / 2);
+      bas = rond.bottom - b.top; long = fin - bas;
+      sortie.setAttribute('d', `M${z.x} ${bas}V${g - q}Q${z.x} ${g} ${z.x - q} ${g}H${m + q}Q${m} ${g} ${m} ${g + q}V${fin}`);
       dessiner();
     };
     const veille = new ResizeObserver(tracer);
@@ -62,7 +68,7 @@ export function Babacar() {
   return (
     <div className="bab band"><div className="wrap">
       <div className="chemin" ref={chemin}>
-        <svg className="fil" aria-hidden="true"><path /><path className="a" pathLength={1} /></svg>
+        <svg className="fil" aria-hidden="true"><path /><path className="a" pathLength={1} /><path className="a s" pathLength={1} /></svg>
         <div className="etape un"><div className="rond"><Poulet typeId={1} /></div><div><strong>{t('e1_h')}</strong><p>{zones.length ? remplir(t('e1_p'), { zones: zones.join(', ') }) : t('e1_vide')}</p></div></div>
         <h2 className="nom">{t('e2_h')}</h2>
         <div className="etape deux"><div className="rond"><Assiette /></div><div><strong>{t('e3_h')}</strong><p>{t('e3_p')}</p></div></div>

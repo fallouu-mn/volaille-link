@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
+import { messageClient } from '../../partage/metier.ts';
 import { CHROME, construireApercu, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 import { superpositions } from './superpositions.ts';
 
@@ -91,6 +92,26 @@ test('la liste : toute la ligne ouvre la fiche, avec un bouton sur ordinateur et
     const tel = l < 760, de = (id: number) => lignes.find((x) => x.href === `/offre/${id}`)!;
     assert.deepEqual([de(1).bouton, de(4).bouton, de(5).bouton, de(3).bouton], tel ? [null, null, null, null] : ['Commander', 'Réserver', null, null]);
     assert.equal(de(1).fleche, tel);
+  }));
+});
+
+test('le message se remplit à chaque choix, mot pour mot, sans déplacer un champ ni parler tout seul', { skip: sauter }, async () => {
+  await Promise.all(([['fr', 390, 844], ['wo', 1280, 800]] as const).map(async ([langue, l, h]) => {
+    const o = await preparer(langue, l, h), wo = langue === 'wo';
+    await aller(o, nu[langue].adresse, ECRANS.find((e) => e[0] === 'commande')!);
+    const message = () => o.lire<string>(`document.querySelector('.lettre .bulle').textContent`), bouton = () => o.lire<number>(`(()=>{const b=document.querySelector('.envoyer'),c=b.closest('.corps');return Math.round(b.getBoundingClientRect().top+c.scrollTop)})()`);
+    const ecrire = (nom: string, valeur: string) => o.lire(`(()=>{const c=document.querySelector('form [name=${nom}]');Object.getOwnPropertyDescriptor(c.constructor.prototype,'value').set.call(c,${JSON.stringify(valeur)});c.dispatchEvent(new Event(c.tagName==='SELECT'?'change':'input',{bubbles:true}))})()`);
+    const vide = await message(), depart = await bouton();
+    assert.match(vide, wo ? /Tur : bindal fii \(nit\)/ : /Nom : à remplir \(particulier\)/);
+    assert.doesNotMatch(vide, /gratuite|payante|amul fay|dañuy fay/, 'aucun prix de livraison avant de connaître le lieu');
+    await ecrire('nom', '  Awa Ndiaye '); await ecrire('telephone', '77 000 11 22'); await ecrire('genre', 'RESTAURANT'); await o.attendre(80);
+    assert.equal(await bouton(), depart, 'le bouton a bougé pendant la frappe');
+    await ecrire('lieu', 'Thiès, centre'); await ecrire('date', '2099-01-10'); await o.attendre(80);
+    const attendu = messageClient({ reference: '#', quantite: 60, type: wo ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa Ndiaye', telephone: '+221770001122', genre: wo ? 'Restoraa' : 'Restaurant', lieu: 'Thiès, centre', region: 'AUTRE_REGION', date: '2099-01-10', avance: true }, langue);
+    assert.equal((await message()).trimEnd(), attendu.replace('#', wo ? 'dina feeñ su nga yónnee' : 'numéro donné à l’envoi'));
+    assert.equal(await o.lire(`Boolean(document.querySelector('.lettre').closest('[aria-live],[role=status],[role=alert]')||document.querySelector('.lettre [aria-live],.lettre [role=status],.lettre [role=alert]'))`), false, 'le lecteur d’écran relirait le message à chaque lettre');
+    // Sur téléphone il vient après le bouton ; sur ordinateur, à côté du formulaire.
+    assert.ok(await o.lire(l < 760 ? `document.querySelector('.lettre').getBoundingClientRect().top>document.querySelector('.envoyer').getBoundingClientRect().bottom` : `document.querySelector('.lettre').getBoundingClientRect().left>document.querySelector('form').getBoundingClientRect().right`));
   }));
 });
 

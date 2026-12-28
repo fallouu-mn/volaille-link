@@ -48,6 +48,14 @@ test('grande quantité : sans offre, plus que tout le stock, et en wolof', async
   assert.match(r.message, /5000 ginaar, buy dund[\s\S]*dañuy fay/);
 });
 
+test('un numéro déjà connu : le message garde ce que le client vient d’écrire, et rien de l’ancienne fiche', async () => {
+  const type = await nouveauType(), id = await offre(type, 40), premier = envoi(id, 2, { genre: 'HOTEL', nom: 'Hôtel Ancien' });
+  await surLeSite('/commandes', premier);
+  const { message } = (await surLeSite('/commandes', envoi(id, 3, { telephone: premier.telephone, genre: 'PARTICULIER', nom: 'Awa' }))).json();
+  assert.match(message, /Nom : Awa \(particulier\)/);
+  assert.doesNotMatch(message, /hôtel/i);
+});
+
 test('un arrivage réservé ne prend rien dans le stock du jour, et Babacar voit combien sont demandés', async () => {
   const t = await nouveauType(), present = await offre(t, 500), arrivage = await offre(t, 400, { disponibleLe: dans(10), prixVente: 3900 });
   const demandes = async (): Promise<number> => ((await demander('GET', '/offres')) as OffreEspace[]).find((o) => o.id === arrivage)!.demandes;

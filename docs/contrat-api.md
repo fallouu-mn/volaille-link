@@ -23,7 +23,7 @@ Une commande publique ne retire rien du stock. Si la quantité dépasse le stock
 
 Pour un arrivage, `stock` est ce qu'il reste à réserver. Une quantité plus grande est refusée : 409 avec `{ message, reste }`. `reste` vaut 0 quand l'arrivage est complet. Un arrivage compté mais pas encore réglé n'est pas montré.
 
-Le message WhatsApp est composé par le serveur avec `messageClient` de `partage/metier.ts`, puis renvoyé dans `CommandeCreee`.
+Le message WhatsApp est composé par le serveur avec `messageClient` de `partage/metier.ts`, puis renvoyé dans `CommandeCreee`. Il reprend seulement ce que le client vient d'écrire, même si son numéro est déjà connu : le site l'affiche mot pour mot avant l'envoi.
 
 ## Espace de Babacar, avec sa session
 

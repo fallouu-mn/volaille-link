@@ -25,7 +25,7 @@ export const Assiette = () => (
 /** Le trait qui relie le client à Babacar, quand la commande est enregistrée. */
 export const Relie = ({ vous }: { vous: string }) => (
   <svg className="ok-l" viewBox="0 0 460 130" aria-hidden="true">
-    <path className="t" pathLength={1} d="M58 60C130 -10 170 120 235 66S350 10 400 60" /><circle cx="44" cy="60" r="34" fill="#ffc13b" /><path className="v" d="M32 72V54L44 44L56 54V72Z" />
+    <path className="e" pathLength={1} d="M-13 -170V38Q-13 60 6 60H14" /><path className="t" pathLength={1} d="M58 60C130 -10 170 120 235 66S350 10 400 60" /><circle cx="44" cy="60" r="34" fill="#ffc13b" /><path className="v" d="M32 72V54L44 44L56 54V72Z" />
     <circle cx="416" cy="60" r="34" fill="#0b4a32" /><path className="k" pathLength={1} d="M402 61l10 10L431 50" /><text x="44" y="118">{vous}</text><text x="416" y="118">Babacar</text>
   </svg>
 );

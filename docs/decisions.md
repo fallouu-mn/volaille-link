@@ -90,6 +90,10 @@
 | Réglages | Chaque changement s'enregistre seul, avec « Annuler ». Le numéro WhatsApp demande deux appuis : une erreur enverrait les commandes à quelqu'un d'autre. Le numéro de connexion ne change pas avec lui. Les commandes déjà reçues gardent leur seuil | Même façon de faire que les stocks |
 | Mot de passe depuis Réglages | L'ancien est demandé, cinq essais par quart d'heure. L'appareil utilisé reste connecté, les autres sont déconnectés. `npm run mot-de-passe` reste pour un oubli | Un téléphone laissé ouvert ne suffit pas |
 | Idées de design | Les sept sont faites. D'abord : message WhatsApp qui se remplit, barre de stock seulement quand il en reste peu, fil orange. Puis, après accord : ciel à l'heure de Dakar, troupe sur la fiche, livraison en mouvement, vibration. Lighthouse mobile à 90 ou plus, « réduire les animations » respecté, rien ne gêne la commande. Une idée lente ou pas belle est montrée à Fallou, pas gardée à tout prix | Demandé par Fallou le 28 décembre 2026 |
+| Message en direct | `Lettre.tsx` montre le texte exact de `messageClient`, avec des trous. Sous le bouton sur téléphone, à côté sur ordinateur. Il n'est pas annoncé pendant la frappe | Rien ne bouge sous le doigt, et le clavier ne le cache pas |
+| Genre du client | Chaque commande garde le genre choisi (`genre_donne`). La fiche du client ne change pas | Sinon le message d'un numéro connu montrait le genre d'une autre commande |
+| Fil orange | Dans la marge de gauche seulement : accueil, formulaire (jusqu'au premier champ qui manque), puis la coche | Jamais sur un texte, contrôlé par les tests à l'écran |
+| Vitesse | Fichiers compressés à la construction (`.br`, `.gz`) et poulets demandés d'avance par l'en-tête `Link` | La fiche passe de 90 à 98 sur Lighthouse mobile, sans dépendance |
 | Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
 
 ## Pas dans la V1

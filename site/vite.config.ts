@@ -1,9 +1,23 @@
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { manques } from '../partage/legal.ts';
 
+/** Chaque fichier de code est aussi écrit compressé, trois fois plus léger. Le serveur envoie la version que le téléphone sait lire (`preCompressed` dans serveur/app.ts). */
+const compresser: Plugin = {
+  name: 'compresser', apply: 'build',
+  writeBundle({ dir }) {
+    for (const f of readdirSync(`${dir}/assets`)) if (/\.(m?js|css)$/.test(f)) {
+      const contenu = readFileSync(`${dir}/assets/${f}`);
+      writeFileSync(`${dir}/assets/${f}.br`, brotliCompressSync(contenu));
+      writeFileSync(`${dir}/assets/${f}.gz`, gzipSync(contenu, { level: 9 }));
+    }
+  },
+};
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), compresser],
   // Tant qu'une information légale manque, les conditions générales et les mentions légales ne sont pas dans le site construit pour la mise en ligne.
   // Elles se voient sur le PC : `npm run site`.
   define: { __LEGAL__: JSON.stringify(mode !== 'production' || manques().length === 0) },

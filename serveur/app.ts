@@ -79,15 +79,18 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
 
   const dossier = fileURLToPath(options.site ?? SITE), site = existsSync(dossier);
   // « index: false » : la page passe toujours par `lirePage`, pour l'image de partage.
-  if (site) await app.register(fichiers, { root: dossier, index: false, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
+  if (site) await app.register(fichiers, { root: dossier, index: false, preCompressed: true, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
   const pageDuSite = site ? lirePage(`${dossier}index.html`, enLigne) : null;
-  const envoyerPage = (page: (hote: string | undefined) => string, req: FastifyRequest, rep: FastifyReply) => rep.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page(req.headers.host));
+  // Le téléphone du client demande les poulets en même temps que le code, sans attendre de l'avoir lu. Pas pour l'espace de Babacar : il ne s'en sert pas.
+  const AVANCE = ['accueil', 'offres'].map((x) => `</api/public/${x}>; rel=preload; as=fetch; crossorigin=anonymous`).join(', ');
+  const dansEspace = (url: string): boolean => /^\/espace(?![^/?])/i.test(url);
+  const envoyerPage = (page: (hote: string | undefined) => string, req: FastifyRequest, rep: FastifyReply) => (dansEspace(req.url) ? rep : rep.header('Link', AVANCE)).header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page(req.headers.host));
   // Sans cette ligne, « / » est pris pour un dossier et refusé.
   if (pageDuSite) app.get('/', (req, rep) => envoyerPage(pageDuSite, req, rep));
   app.setNotFoundHandler((req, rep) => {
     const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
     // Google ne doit pas montrer l'espace de Babacar. Sa page reste lisible : bloquée par robots.txt, Google ne verrait pas cette consigne.
-    if (/^\/espace(?![^/?])/i.test(req.url)) void rep.header('X-Robots-Tag', 'noindex');
+    if (dansEspace(req.url)) void rep.header('X-Robots-Tag', 'noindex');
     return pageDuSite && page ? envoyerPage(pageDuSite, req, rep) : rep.code(404).send({ message: 'Introuvable.' });
   });
   return app;

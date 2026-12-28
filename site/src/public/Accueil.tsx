@@ -11,6 +11,7 @@ import { CarteLivraison } from './CarteLivraison.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { useFeuille } from './Feuille.tsx';
+import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
 import { enPoids, listeMoyens, nombre, nomType } from './mots.ts';
 import { useVu } from './mouvement.ts';
@@ -21,7 +22,7 @@ import { useTitre } from './titre.ts';
 export function Accueil() {
   const { t } = useLangue();
   useTitre(t('titre'));
-  return <><Ouverture /><Encore /><Babacar /><Offres /><Duo /><Livraison /><Avis /><Fete /><Gros /></>;
+  return <><Ouverture /><Encore /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Fete /><Gros /><FilMarge /></div></>;
 }
 
 /** Le nombre de poulets, comme un compteur qui tourne. */

@@ -55,7 +55,8 @@ export async function superpositions(): Promise<string[]> {
       pb.add(`${dire(t.mot)} et ${c.tagName.toLowerCase()}${c.getAttribute('class') ? `.${c.getAttribute('class')!.split(' ')[0]}` : ''} ${dire(c.textContent ?? '')}`);
     }
     for (const trait of zone.flatMap((z) => [...z.querySelectorAll<SVGPathElement>('.fil .a')])) {
-      const m = trait.getScreenCTM()!, long = trait.getTotalLength(), cadre = boite(trait.closest('.bab')!);
+      const m = trait.getScreenCTM()!, long = trait.getTotalLength(), cadre = boite(trait.closest('.bab, .suivi, .rempli')!);
+      if (long < 100) pb.add('le trait orange n’est pas dessiné');
       for (let i = 0; i < long; i += 5) { const p = trait.getPointAtLength(i).matrixTransform(m); if (p.y < cadre.t) continue; for (const t of textes) if (croise({ l: p.x - 4, r: p.x + 4, t: p.y - 4, b: p.y + 4 }, t.b)) pb.add(`le trait orange et ${dire(t.mot)}`); }
     }
 

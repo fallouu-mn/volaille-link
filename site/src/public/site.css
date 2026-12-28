@@ -56,8 +56,7 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .offre .z { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--gris); font-size: 15px; }
   .offre .illu, .fiche .illu { right: 12px; background: rgba(255, 255, 255, .9); border-radius: 99px; padding: 3px 10px; }
   .jauge { display: block; height: 8px; border-radius: 8px; background: var(--brume); margin: 12px 0 8px; overflow: hidden; }
-  .jauge i { display: block; height: 100%; border-radius: 8px; background: var(--vert); }
-  .jauge.bas-stock i { background: var(--orange); }
+  .jauge i { display: block; height: 100%; border-radius: 8px; background: var(--orange); }
   .ombre .img, .ombre .trait { background: var(--brume); }
   .ombre .trait { display: block; height: 22px; border-radius: 8px; margin-top: 16px; }
   .ombre .court { width: 55%; height: 14px; }
@@ -255,15 +254,40 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   form [role=alert] .btn { margin-top: 12px; width: 100%; }
   .envoyer { width: 100%; min-height: 64px; font-size: 19px; }
   .vp-lien { justify-self: center; font-size: 15px; font-weight: 600; }
+  /* Le trait orange : autour de Babacar, dans la marge de l'accueil, puis dans celle du formulaire, jusqu'à la coche. */
+  .fil { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .fil path { fill: none; stroke: var(--vert2); stroke-width: 9; stroke-linecap: round; }
+  .fil .a { stroke: var(--orange); stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .marge { width: var(--pad); z-index: 1; }
+  .marge path { stroke-width: 5; }
+  .rempli { position: relative; --marge: clamp(20px, 5vw, 40px); }
+  .rempli .marge { left: calc(var(--marge) * -1); width: var(--marge); }
+  .rempli .marge path { stroke: var(--brume); stroke-width: 4; }
+  .rempli .marge .a { stroke: var(--orange); transition: stroke-dashoffset .5s var(--ease); }
   .ok-l { width: 100%; margin: 22px 0 6px; overflow: visible; }
   .ok-l path { fill: none; stroke: var(--orange); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-  .ok-l .t, .ok-l .k { stroke-dasharray: 1; }
+  .ok-l .t, .ok-l .k, .ok-l .e { stroke-dasharray: 1; }
+  .ok-l .e { animation: dessine .2s ease-in backwards; }
   .ok-l .t { animation: dessine .5s cubic-bezier(.6, 0, .2, 1) .15s backwards; }
   .ok-l .k { animation: dessine .25s ease-out .65s backwards; }
   .ok-l .v { stroke: var(--nuit); stroke-width: 5; }
   .ok-l .k { stroke: #fff; }
   .ok-l text { font: 700 17px var(--titres); fill: var(--nuit); text-anchor: middle; }
   .bulle { background: #dcf5c9; border-radius: 20px 20px 4px 20px; padding: 16px 18px; white-space: pre-line; margin: 20px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+  /* Le message qui se remplit. Sous le bouton sur téléphone, à côté du formulaire sur ordinateur, où il reste à la même place après l'envoi. */
+  .lettre { margin-top: 30px; }
+  .lettre h3 { font-size: 22px; }
+  .lettre .bulle { margin-top: 12px; }
+  .lettre .dit { display: block; position: relative; isolation: isolate; }
+  .lettre .dit::before { content: ""; position: absolute; inset: 0 -8px; z-index: -1; border-radius: 8px; background: #fff; opacity: 0; }
+  .lettre .neuve::before { animation: eclaire 1.1s ease-out; }
+  .lettre i { color: #3d6b4c; }
+  .trou { display: inline-block; position: relative; width: 5.5em; height: 1em; line-height: 1; vertical-align: -.14em; border-bottom: 2px dotted #5d9270; }
+  @media (min-width: 1000px) {
+    .large { width: min(100%, 1040px); }
+    .cote { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 52px; align-items: start; }
+    .cote .lettre { position: sticky; top: 0; margin-top: 22px; }
+  }
   .merci .btn { width: 100%; min-height: 64px; font-size: 19px; margin-top: 20px; }
 
   @media (max-width: 860px) {
@@ -340,6 +364,7 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
 }
 @keyframes dessine { from { stroke-dashoffset: 1; } }
+@keyframes eclaire { from { opacity: .95; } }
 @keyframes glisse { from { transform: translateY(100%); } }
 @keyframes trace { to { stroke-dashoffset: 0; } }
 @keyframes monte { to { transform: translateY(-104%); } }

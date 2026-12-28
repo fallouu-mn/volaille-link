@@ -4,7 +4,7 @@ import { createElement as e, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { createServer, type ViteDevServer } from 'vite';
-import { jourDakar, messageClient } from '../partage/metier.ts';
+import { jourDakar, messageClient, type Demande } from '../partage/metier.ts';
 import { manques, QUESTIONS } from '../partage/legal.ts';
 import type { Accueil, OffrePublique } from '../partage/modeles.ts';
 import { MOYENS, TEXTES } from '../partage/textes.ts';
@@ -19,11 +19,13 @@ const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
-const MESSAGE = (langue: 'fr' | 'wo'): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
-  genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true }, langue);
+const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
+  genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
+// Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
+const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -106,6 +108,11 @@ test('chaque texte a sa version en wolof', () => {
   const pareils = Object.entries(TEXTES).filter(([, [fr, wo]]) => { const w = aplatir(wo); return aplatir(fr).length !== w.length || aplatir(fr).some((s, i) => s === w[i]); }).map(([cle]) => cle);
   assert.deepEqual(pareils, ['e2_h'], 'Seul « Babacar » est pareil dans les deux langues');
   assert.equal(MESSAGE('wo').split('\n').some((l) => l && MESSAGE('fr').split('\n').includes(l) && !/^(Tel|Tél)/.test(l)), false);
+});
+
+test('la barre de stock vient seulement quand il en reste peu', () => {
+  const barres = (stock: number, stockReference: number) => dessiner('fr', '/', { accueil: PLEIN, offres: [poulet(1, { stock, stockReference })] }).split('class="jauge').length - 1;
+  assert.deepEqual([barres(600, 600), barres(180, 600), barres(179, 600), barres(1, 600)], [0, 0, 1, 1]);
 });
 
 test('une partie sans contenu n’apparaît pas', () => {

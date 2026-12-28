@@ -21,7 +21,8 @@ const presqueFini = (o: OffrePublique): boolean => o.stock > 0 && o.stock / o.st
 /** Ce qu'il faut savoir avant de toucher l'offre : épuisé, complet, prêt un autre jour, ou derniers poulets. */
 export const mentionOffre = (o: OffrePublique, langue: Langue, t: ReturnType<typeof useLangue>['t']): string | null =>
   !o.stock ? t(o.disponibleLe ? 'complet' : 'epuise') : o.disponibleLe ? remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) }) : presqueFini(o) ? t('reste') : null;
-export const Jauge = ({ offre: o }: { offre: OffrePublique }) => <span className={presqueFini(o) ? 'jauge bas-stock' : 'jauge'}><i style={{ width: `${Math.min(100, (o.stock / o.stockReference) * 100)}%` }} /></span>;
+/** La barre de stock, seulement quand il en reste peu : elle prévient, elle ne décore pas. */
+export const Jauge = ({ offre: o }: { offre: OffrePublique }) => presqueFini(o) && <span className="jauge"><i style={{ width: `${(o.stock / o.stockReference) * 100}%` }} /></span>;
 
 /** Une offre dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. Toute la ligne est un seul lien vers la fiche.
  * Le bouton montre l'action sur ordinateur ; sur téléphone, une petite flèche suffit. */
