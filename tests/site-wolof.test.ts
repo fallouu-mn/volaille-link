@@ -7,7 +7,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { jourDakar, messageClient, type Demande } from '../partage/metier.ts';
 import { manques, QUESTIONS } from '../partage/legal.ts';
 import type { Accueil, OffrePublique } from '../partage/modeles.ts';
-import { MOYENS, TEXTES } from '../partage/textes.ts';
+import { MOYENS, nomOccasion, TEXTES } from '../partage/textes.ts';
 
 // Chaque page et chaque fenêtre du site est dessinée en wolof, puis tout ce qu'un client peut lire ou entendre est contrôlé.
 const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600,
@@ -19,10 +19,10 @@ const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
-const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, gros: false, nom: 'Awa', telephone: '+221770001122',
+const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, gros: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
 // Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
-const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
+const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null, occasion: nomOccasion('MARIAGE', 'wo') })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
 const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
@@ -84,7 +84,7 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET],
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
   ['réservation, trop demandé', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 421, pretACuire: false })], ['réservation, complet', '/offre/5', COMPLET, demande({ quoi: 'offre', offreId: 5, quantite: 1, pretACuire: false })],
-  ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })],
+  ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })], ['grande quantité, mariage', '/', COMPLET, demande({ quoi: 'gros', quantite: 100, occasion: 'MARIAGE' })],
   ['prévenez-moi', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 })], ['offre partie pendant la commande', '/', COMPLET, demande({ quoi: 'offre', offreId: 99, quantite: 5, pretACuire: false })],
   ['commande enregistrée', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true }, { reference: 'VL-0001', message: MESSAGE('wo'), lienWhatsApp: 'https://wa.me/221774836390' })],
   ['demande notée', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],

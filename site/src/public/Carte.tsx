@@ -7,6 +7,7 @@ import { useLangue } from '../langue.tsx';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
+import type { Chemin } from './Feuille.tsx';
 import { enDate, enPoids, nombre, nomType } from './mots.ts';
 
 /** La vraie photo passe toujours avant le dessin. Le poulet dessiné la remplace seulement si elle manque ou ne s'ouvre pas. */
@@ -25,11 +26,12 @@ export const mentionOffre = (o: OffrePublique, langue: Langue, t: ReturnType<typ
 export const Jauge = ({ offre: o }: { offre: OffrePublique }) => presqueFini(o) && <span className="jauge"><i style={{ width: `${(o.stock / o.stockReference) * 100}%` }} /></span>;
 
 /** Une offre dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. Toute la ligne est un seul lien vers la fiche.
+ * `chemin` : le nombre et l'occasion déjà choisis, pour que la fiche commence avec eux.
  * Le bouton montre l'action sur ordinateur ; sur téléphone, une petite flèche suffit. */
-export function Ligne({ offre: o }: { offre: OffrePublique }) {
+export function Ligne({ offre: o, chemin }: { offre: OffrePublique; chemin: Chemin }) {
   const { langue, t } = useLangue();
   return (
-    <Link className={o.stock ? 'offre ligne' : 'offre ligne fini'} to={`/offre/${o.id}`}>
+    <Link className={o.stock ? 'offre ligne' : 'offre ligne fini'} to={`/offre/${o.id}`} state={chemin}>
       <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} mention={false} /></span>
       <span className="quoi">
         {o.disponibleLe && <span className="jour">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}

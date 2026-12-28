@@ -1,8 +1,8 @@
 import './accueil.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { OffrePublique } from '../../../partage/modeles.ts';
-import { nomGenre, remplir } from '../../../partage/textes.ts';
+import type { Occasion, OffrePublique } from '../../../partage/modeles.ts';
+import { nomGenre, OCCASIONS, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Babacar } from './Babacar.tsx';
@@ -10,11 +10,12 @@ import { Attente, Image, Jauge, mentionOffre } from './Carte.tsx';
 import { CarteLivraison } from './CarteLivraison.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
-import { useFeuille } from './Feuille.tsx';
+import { useFeuille, type Chemin } from './Feuille.tsx';
 import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
-import { ditGenre, enPoids, listeMoyens, nombre, nomType } from './mots.ts';
+import { ditGenre, enPoids, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
 import { useVu } from './mouvement.ts';
+import { Quantite } from './Quantite.tsx';
 import { premiereVisite } from './Rideau.tsx';
 import { Scene, Troupe } from './Scene.tsx';
 import { useTitre } from './titre.ts';
@@ -47,6 +48,7 @@ function Ouverture() {
       <Scene attente={premiere ? 450 : 0} /><div className="aube" />
       <div className="txt"><div className="wrap">
         <h1>{t('une_h')}</h1>
+        <p className="pour">{t('une_p')}</p>
         <div className="dispo">
           {/* Sans aucun poulet à montrer, « Grande quantité » passe devant. */}
           {contenu && !total && !arrivages ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button> : <Link className="btn" to="/poulets">{t('voir')}</Link>}
@@ -72,7 +74,7 @@ function Encore() {
     else if (d.offreId === null) ouvrir({ quoi: 'gros', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
     else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0 }); void aller('/poulets'); }
   };
-  const quoi = !d.nomFr ? `${nombre(d.quantite)} ${t(d.quantite > 1 ? 'poulets' : 'poulet')}` : `${nombre(d.quantite)} × ${nomType(d, langue)}${d.zone && `, ${d.zone}`}`;
+  const quoi = !d.nomFr ? nPoulets(d.quantite, langue) : `${nombre(d.quantite)} × ${nomType(d, langue)}${d.zone && `, ${d.zone}`}`;
   return (
     <div className="encore"><div className="wrap">
       <p>{t('encore_t')}{quoi}{partie && `. ${t('epuise')}`}</p>
@@ -174,17 +176,30 @@ function Fete() {
   return <div className="fete"><div className="wrap"><h3>{titre}</h3><p>{texte}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div></div>;
 }
 
-/** On choisit un nombre et la troupe grandit. Le formulaire s'ouvre avec ce nombre, et le client peut encore le changer. */
+/**
+ * Le client touche une occasion, un nombre de départ se propose, et la troupe suit ce nombre. L'occasion est facultative : on la retouche pour l'enlever.
+ * Jusqu'à 49 poulets, il va choisir dans la liste. À partir de 50, la « Grande quantité » s'ouvre.
+ */
 function Gros() {
-  const { t } = useLangue();
+  const { langue, t } = useLangue();
   const { ouvrir } = useFeuille();
-  const [n, setN] = useState(100);
+  const aller = useNavigate();
+  const [n, setN] = useState(10);
+  const [occasion, setOccasion] = useState<Occasion | null>(null);
+  const grand = n >= 50;
+  const suivre = () => {
+    if (grand) return ouvrir({ quoi: 'gros', quantite: n, occasion });
+    garder('filtres', { typeId: null, zone: '', quantite: n });
+    void aller('/poulets', { state: { occasion } satisfies Chemin });
+  };
   return (
     <div className="gros band"><div className="wrap">
-      <h2>{t('gros_h')}</h2>
-      <div className="nombres" role="group" aria-label={t('combien')}>{[50, 100, 200, 300].map((q) => <button type="button" key={q} aria-pressed={n === q} onClick={() => setN(q)}>{q}</button>)}</div>
-      <p>{t('gros_p')}</p>
-      <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: n })}>{remplir(t('gros_n'), { n })}</button>
+      <h2 id="occ">{t('occ_h')}</h2>
+      <div className="occasions" role="group" aria-labelledby="occ">{OCCASIONS.map(([o, depart], i) => <button type="button" key={o} aria-pressed={occasion === o} onClick={() => { if (occasion === o) return setOccasion(null); setOccasion(o); setN(depart); }}>{t('occ')[i]}</button>)}</div>
+      <label className="cache" htmlFor="occ-n">{t('combien')}</label>
+      <Quantite id="occ-n" valeur={n} changer={setN} grand />
+      <p>{t('occ_p')}</p>
+      <button type="button" className="btn" onClick={suivre}>{grand ? remplir(t('gros_n'), { n: nombre(n) }) : remplir(t('occ_n'), { quoi: nPoulets(n, langue) })}</button>
     </div><Troupe quantite={n} /></div>
   );
 }

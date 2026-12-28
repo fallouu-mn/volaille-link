@@ -23,7 +23,7 @@ const terminer = async (c: CommandeEspace): Promise<CommandeEspace> => {
 test('le nom, le numéro et le lieu disparaissent partout ; quantités, montants et stock restent', async () => {
   const t = await nouveauType(), o = await offre(t, 100), vide = await offre(t, 1), telephone = '77 555 44 33';
   await demander('POST', `/offres/${vide}/stock`, { stock: 0 });
-  const ref = (await surLeSite('/commandes', envoi(o, 20, { telephone, nom: 'NOM-A-EFFACER', lieu: 'LIEU-A-EFFACER, Dakar' }))).json().reference;
+  const ref = (await surLeSite('/commandes', envoi(o, 20, { telephone, nom: 'NOM-A-EFFACER', lieu: 'LIEU-A-EFFACER, Dakar', occasion: 'MARIAGE' }))).json().reference;
   assert.equal((await surLeSite(`/offres/${vide}/attentes`, { nom: 'AUTRE-NOM', telephone: '+221775554433', langue: 'fr', site: '' })).statusCode, 201);
   const temoin = await commander(t, 3, { nom: 'Témoin', lieu: 'Yoff' });
   let c = (await demander('GET', '/commandes')).commandes.find((x: CommandeEspace) => x.reference === ref) as CommandeEspace;
@@ -37,7 +37,7 @@ test('le nom, le numéro et le lieu disparaissent partout ; quantités, montants
 
   for (const texte of ['NOM-A-EFFACER', 'AUTRE-NOM', 'LIEU-A-EFFACER', '775554433']) assert.deepEqual(await partout(texte), [], texte);
   const apres = await relire(c);
-  assert.deepEqual([apres.nom, apres.telephone, apres.lieu, apres.statut], ['Client effacé', null, 'Lieu effacé', 'TERMINEE']);
+  assert.deepEqual([apres.nom, apres.telephone, apres.lieu, c.occasion, apres.occasion, apres.statut], ['Client effacé', null, 'Lieu effacé', 'MARIAGE', null, 'TERMINEE']);
   for (const k of ['quantite', 'total', 'marge', 'recu', 'reste', 'region', 'prixVente', 'livreeLe'] as const) assert.deepEqual(apres[k], c[k], k);
   const b = await demander('GET', '/benefices');
   assert.deepEqual([b.gagne, b.poulets, await stock(o)], [benefices.gagne, benefices.poulets, avantStock]);

@@ -6,6 +6,8 @@ const rang = (l: Langue): 0 | 1 => (l === 'wo' ? 1 : 0);
 
 /** « 1 250 », avec une espace qui ne se coupe pas. */
 export const nombre = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+/** « 1 poulet », « 1 250 poulets » */
+export const nPoulets = (n: number, langue: Langue): string => `${nombre(n)} ${TEXTES[n > 1 ? 'poulets' : 'poulet'][rang(langue)]}`;
 /** « Vivant », ou « Vivants » à partir de deux. */
 export const enEtat = (quantite: number, pret: boolean, langue: Langue): string => { const e = etatPoulets(quantite, pret, langue); return e[0]!.toUpperCase() + e.slice(1); };
 

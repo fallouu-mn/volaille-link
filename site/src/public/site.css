@@ -154,6 +154,9 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .types button { min-height: 48px; border-radius: 99px; background: var(--brume); font-weight: 700; padding: 8px 18px; line-height: 1.2; }
   .types [aria-pressed=true] { background: var(--vert); color: #fff; }
+  .occasion { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: fit-content; background: var(--mais); border-radius: 22px; padding-left: 18px; font-weight: 700; line-height: 1.25; }
+  .occasion button { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+  .occasion svg { width: 18px; height: 18px; }
   .choix [aria-pressed=true] { background: var(--vert); color: #fff; }
   .pas-q { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; }
   form .pas-q { margin-bottom: 0; }
@@ -186,6 +189,7 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .parle { display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px clamp(32px, 6vw, 90px); align-items: start; margin-top: clamp(24px, 3.4vw, 48px); }
   .parle p { font-size: 20px; max-width: 34em; }
   .parle .voix, .parle .btn { margin-top: 24px; }
+  .parle .question { display: block; width: fit-content; margin-top: 18px; }
   .parle .heure { font-size: 16px; margin-top: 22px; }
   .parle .heure.la::before { background: #8fe06a; }
   .parle .reperes { margin: 4px 0 0; display: grid; gap: 18px; font: 700 clamp(24px, 2.6vw, 36px)/1.1 var(--titres); letter-spacing: -.015em; }

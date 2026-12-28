@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import type { OffrePublique } from '../../../partage/modeles.ts';
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
@@ -7,15 +7,15 @@ import { fondPoulet } from '../Poulet.tsx';
 import { Attente, Image } from './Carte.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
-import { useFeuille } from './Feuille.tsx';
+import { useFeuille, type Chemin } from './Feuille.tsx';
 import { Message } from './Message.tsx';
 import { calme } from './mouvement.ts';
-import { enDate, enPoids, miseAJour, nombre, nomType } from './mots.ts';
+import { enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
 import { useTitre } from './titre.ts';
 
 /**
- * La barre « Commander 10 poulets » du téléphone. Elle vient dès que le client a choisi, et s'en va quand le vrai bouton est au-dessus du menu, ou déjà passé.
+ * La barre « Commander 5 poulets » du téléphone. Elle vient dès que le client a choisi, et s'en va quand le vrai bouton est au-dessus du menu, ou déjà passé.
  * `choix` compte ses choix. Si la barre recouvre ce qu'il vient de toucher, la page monte un peu, seulement une fois ses appuis finis : rien ne bouge sous son doigt.
  */
 function useBarre(choix: number) {
@@ -56,7 +56,9 @@ export function Fiche() {
 function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
   const { langue, t } = useLangue();
   const { ouvrir } = useFeuille();
-  const [voulue, setVoulue] = useState(10);
+  // Un poulet, ou le nombre déjà choisi dans la liste. Lu une seule fois : l'historique change quand le formulaire s'ouvre.
+  const etat = useLocation().state as Chemin | null, [{ quantite: depart, occasion }] = useState({ quantite: etat?.quantite ?? 1, occasion: etat?.occasion ?? null });
+  const [voulue, setVoulue] = useState(depart);
   const [pret, setPret] = useState(false);
   const [choix, setChoix] = useState(0);
   const { bouton, barre, touche, montree } = useBarre(choix);
@@ -65,11 +67,11 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
   const preparer = (p: boolean) => { touche.current = partie.current; setPret(p); setChoix((c) => c + 1); };
   // Le stock peut baisser pendant que la page est ouverte.
   const quantite = Math.min(voulue, Math.max(1, o.stock));
-  const commander = () => ouvrir({ quoi: 'offre', offreId: o.id, quantite, pretACuire: pret }), action = t(o.disponibleLe ? 'reserver' : 'commander');
+  const commander = () => ouvrir({ quoi: 'offre', offreId: o.id, quantite, pretACuire: pret, occasion }), action = t(o.disponibleLe ? 'reserver' : 'commander');
   useTitre(nomType(o, langue));
   return (
     <>
-      <Link className="retour" to="/poulets"><Icone nom="avant" epaisseur={2.8} /><span>{t('retour')}</span></Link>
+      <Link className="retour" to="/poulets" state={{ occasion } satisfies Chemin}><Icone nom="avant" epaisseur={2.8} /><span>{t('retour')}</span></Link>
       <div className="fiche">
         <div className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} /></div>
         <div className="d">
@@ -89,10 +91,10 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
               <div ref={nombres}>
               <label className="lab" htmlFor="q">{t('combien')}</label>
               <Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} />
-              <div className="vite">{[10, 25, 50, 100].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
+              <div className="vite">{[2, 5, 10, 25, 50].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
               <div className={quantite >= seuil ? 'avance on' : 'avance'} aria-hidden={quantite < seuil}><div><p>{remplir(t('avance'), { seuil })}</p></div></div>
               </div>
-              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret, typeId: o.typeId })}>{t('gros_b')}</button></p>
+              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret, typeId: o.typeId, occasion })}>{t('gros_b')}</button></p>
             </>
           )}
           <div className="agir">
@@ -103,7 +105,7 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
           </div>
         </div>
       </div>
-      {montree && o.stock > 0 && <div className="barre-c" ref={barre}><button type="button" onClick={commander}>{action} {nombre(quantite)} {t(quantite > 1 ? 'poulets' : 'poulet')}<Icone nom="apres" epaisseur={2.8} /></button></div>}
+      {montree && o.stock > 0 && <div className="barre-c" ref={barre}><button type="button" onClick={commander}>{action} {nPoulets(quantite, langue)}<Icone nom="apres" epaisseur={2.8} /></button></div>}
     </>
   );
 }

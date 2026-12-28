@@ -198,3 +198,11 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Aussi corrigé :** trois calculs utilisaient une écriture que les iPhone d'avant iOS 16.4 ne lisent pas. Tout le site serait resté blanc.
 - **Preuves :** `npm run verifier` : 67 tests rapides sur 67, site construit, 17 contrôles à l'écran sur 17. Tests avec la base touchés par ces changements : 58 sur 58. Les tests complets avec la base sont refaits à la fin.
 - **À relire en wolof avec Babacar :** `encore_t`, `av_p`, `gros_p`, `quel`, `conseil`, `f_cmd`, `f_ok`, `f_note`, `ok_p`, `ok_ref`, `ok_prev`, `dispo_un` dans `partage/textes.ts`, et dans le message (`partage/metier.ts`) : « Laaj », « Xeetu ginaar : digal ma », « Kañ : dinanu ko waxtaan ».
+
+## Étape 6, familles et occasions
+- **Accueil :** une phrase sous le titre, « C'est pour quelle occasion ? » avec un nombre de départ, la troupe qui suit ce nombre. Jusqu'à 49, la liste s'ouvre avec ce nombre ; à partir de 50, « Grande quantité ».
+- **Fiche :** commence à 1 poulet, raccourcis 2, 5, 10, 25 et 50.
+- **Occasion :** facultative, elle s'enlève dans le formulaire, part dans le message, et Babacar la voit dans « Aujourd'hui » et dans la commande. Elle s'efface avec le client. Migration `014_occasion.sql`.
+- **Questions :** « Quel poulet choisir pour la famille ? » sur l'accueil, celle du restaurant sur la page de l'expert.
+- **Preuves :** 68 tests rapides sur 68, site construit, 19 contrôles à l'écran sur 19, 42 tests avec la base sur 42 (ceux touchés). Serveur sur `dev` : « Base mise à jour : 014_occasion.sql », « Serveur prêt ». Commandes de 1 et de 5 poulets essayées jusqu'au message, à 390 et 1280 px. Lighthouse mobile : 98, 98 et 99.
+- **À relire en wolof avec Babacar :** `une_p`, `occ_h`, `occ`, `occ_mot`, `occ_p`, `occ_n`, `occ_f`, `a_occ`, première question d'`ex_qs`, première phrase de `vp` dans `partage/textes.ts`, et « Ngir » dans le message.

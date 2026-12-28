@@ -196,6 +196,8 @@ export interface Demande {
   arrivage: string | null;
   /** « Grande quantité » : le type et la date peuvent manquer, le message le dit. */
   gros: boolean;
+  /** « anniversaire », dans la langue du client. null : il n'en a pas choisi. */
+  occasion: string | null;
   lieu: string; region: Region; date: string | null; avance: boolean;
 }
 
@@ -209,6 +211,7 @@ export function messageClient(d: Demande, langue: Langue): string {
     `${m('Demande', 'Laaj')} : ${d.reference}`,
     `${m('Produit', 'Ginaar')} : ${quoi}, ${etatPoulets(d.quantite, d.pretACuire, langue)}`,
     d.gros && !d.type && m('Type : conseillez-moi', 'Xeetu ginaar : digal ma'),
+    d.occasion && `${m('Occasion', 'Ngir')} : ${d.occasion}`,
     d.zone && `${m('Zone de l’éleveur', 'Barab')} : ${d.zone}`,
     d.arrivage && `${m('Arrivage du', 'Ginaar yi di ñëw')} : ${jour(d.arrivage)}`,
     `${m('Nom', 'Tur')} : ${d.nom} (${d.genre.toLowerCase()})`, `Tel : ${d.telephone}`,

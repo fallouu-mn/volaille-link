@@ -19,7 +19,7 @@ const ACHAT = { quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true };
 type Ecran = readonly [nom: string, ou: string, state?: object];
 const ECRANS: readonly Ecran[] = [
   ['accueil', '/'], ['poulets', '/poulets'], ['fiche', '/offre/1'], ['fiche avec photo', '/offre/2'], ['fiche épuisée', '/offre/3'], ['fiche arrivage', '/offre/4'], ['fiche arrivage complet', '/offre/5'], ['expert', '/babacar'], ['vie privée', '/confidentialite'], ['conditions générales', '/conditions'], ['mentions légales', '/mentions-legales'], ['page inconnue', '/xyz'],
-  ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['grande quantité', '/', demande({ quoi: 'gros', quantite: 200 })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
+  ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['grande quantité', '/', demande({ quoi: 'gros', quantite: 200, occasion: 'MARIAGE' })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
   ['confirmation', '/offre/1', demande(ACHAT, { reference: 'VL-0001', message: 'Salaamaalekum Babacar.\n60 ginaar', lienWhatsApp: 'https://wa.me/221774836390' })], ['demande notée', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
 ];
 
@@ -107,7 +107,7 @@ test('le message se remplit à chaque choix, mot pour mot, sans déplacer un cha
     await ecrire('nom', '  Awa Ndiaye '); await ecrire('telephone', '77 000 11 22'); await ecrire('genre', 'RESTAURANT'); await o.attendre(80);
     assert.equal(await bouton(), depart, 'le bouton a bougé pendant la frappe');
     await ecrire('lieu', 'Thiès, centre'); await ecrire('date', '2099-01-10'); await o.attendre(80);
-    const attendu = messageClient({ reference: '#', quantite: 60, type: wo ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, gros: false, nom: 'Awa Ndiaye', telephone: '+221770001122', genre: wo ? 'Restoraa' : 'Restaurant', lieu: 'Thiès, centre', region: 'AUTRE_REGION', date: '2099-01-10', avance: true }, langue);
+    const attendu = messageClient({ reference: '#', quantite: 60, type: wo ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, gros: false, nom: 'Awa Ndiaye', telephone: '+221770001122', genre: wo ? 'Restoraa' : 'Restaurant', lieu: 'Thiès, centre', region: 'AUTRE_REGION', date: '2099-01-10', avance: true }, langue);
     assert.equal((await message()).trimEnd(), attendu.replace('#', wo ? 'dina feeñ su nga yónnee' : 'numéro donné à l’envoi'));
     assert.equal(await o.lire(`Boolean(document.querySelector('.lettre').closest('[aria-live],[role=status],[role=alert]')||document.querySelector('.lettre [aria-live],.lettre [role=status],.lettre [role=alert]'))`), false, 'le lecteur d’écran relirait le message à chaque lettre');
     // Sur téléphone il vient après le bouton ; sur ordinateur, à côté du formulaire.
@@ -122,8 +122,9 @@ test('la fiche sur téléphone : la barre « Commander » vient après un choix,
     await aller(o, adresse, ECRANS[2]!);
     assert.equal(await barre(), null, 'rien avant un choix');
     await toucher('.choix button:last-child'); await o.attendre(80);
-    assert.equal(await barre(), wo ? 'Komaande 10 ginaar' : 'Commander 10 poulets');
-    await toucher('.pas-q button:last-child'); await toucher('.vite button:nth-child(3)'); await o.attendre(900);
+    assert.equal(await barre(), wo ? 'Komaande 1 ginaar' : 'Commander 1 poulet');
+    await toucher('.pas-q button:last-child'); await o.attendre(80); assert.equal(await barre(), wo ? 'Komaande 2 ginaar' : 'Commander 2 poulets');
+    await toucher('.vite button:nth-child(5)'); await o.attendre(900);
     assert.equal(await barre(), wo ? 'Komaande 50 ginaar' : 'Commander 50 poulets');
     // Ce que le client vient de toucher, et la phrase sur la moitié à verser, restent visibles.
     assert.ok(await o.lire(`document.querySelector('.avance').getBoundingClientRect().bottom<=document.querySelector('.barre-c').getBoundingClientRect().top`), 'la barre cache le nombre');
@@ -138,6 +139,38 @@ test('la fiche sur téléphone : la barre « Commander » vient après un choix,
     assert.match(await o.lire<string>(`document.querySelector('.choisi').textContent`), /50/);
     // Un arrivage se réserve ; une offre épuisée n'a pas de barre.
     await aller(o, adresse, ECRANS[5]!); await toucher('.pas-q button:last-child'); await o.attendre(80);
-    assert.equal(await barre(), wo ? 'Reserwe 11 ginaar' : 'Réserver 11 poulets');
+    assert.equal(await barre(), wo ? 'Reserwe 2 ginaar' : 'Réserver 2 poulets');
+  }));
+});
+
+test('« C’est pour quelle occasion ? » : un nombre de départ, la troupe qui suit, puis la liste jusqu’à 49 et la grande quantité à partir de 50', { skip: sauter }, async () => {
+  await Promise.all(TAILLES.map(async ([l, h]) => {
+    const o = await preparer('fr', l, h), { adresse } = nu.fr, toucher = (q: string) => o.lire(`document.querySelector(${JSON.stringify(q)}).click()`);
+    const occasion = (i: number) => toucher(`.occasions button:nth-child(${i})`), etat = async () => { await o.attendre(80); return o.lire<unknown[]>(`[document.querySelector('#occ-n').value,document.querySelectorAll('.troupe .venu').length,document.querySelector('.gros .btn').textContent,document.querySelector('.occasions [aria-pressed=true]')?.textContent??null]`); };
+    await aller(o, adresse, ECRANS[0]!);
+    assert.deepEqual(await etat(), ['10', 6, 'Choisir 10 poulets', null]);
+    // Aucune occasion n'est cachée sur le côté.
+    assert.ok(await o.lire(`[...document.querySelectorAll('.occasions button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height>=48})`), `${l} px : une occasion dépasse`);
+    await occasion(1); assert.deepEqual(await etat(), ['2', 2, 'Choisir 2 poulets', 'Un repas en famille']);
+    await toucher('.gros .pas-q button:first-child'); assert.deepEqual(await etat(), ['1', 1, 'Choisir 1 poulet', 'Un repas en famille']);
+    await occasion(4); assert.deepEqual(await etat(), ['100', 9, 'Demander 100 poulets', 'Un mariage']);
+    await occasion(4); assert.deepEqual(await etat(), ['100', 9, 'Demander 100 poulets', null], 'retouchée, elle s’enlève et le nombre reste');
+    // À partir de 50, de dix en dix ; en dessous, un par un.
+    await occasion(3); await toucher('.gros .pas-q button:last-child'); assert.equal((await etat())[0], '60'); await toucher('.gros .pas-q button:first-child'); assert.equal((await etat())[0], '50'); await toucher('.gros .pas-q button:first-child'); assert.equal((await etat())[2], 'Choisir 49 poulets');
+    await occasion(4); await toucher('.gros .btn'); await o.jusqua(`document.querySelector('dialog[open] .occasion')`);
+    const message = () => o.lire<string>(`document.querySelector('.lettre .bulle').textContent`);
+    assert.match(await message(), /100 poulets, vivants\nType : conseillez-moi\nOccasion : mariage\n/);
+    await toucher('.occasion button'); await o.attendre(80); assert.doesNotMatch(await message(), /Occasion/);
+    // Le nombre et l'occasion suivent le client jusqu'au formulaire.
+    await o.lire('history.back()'); await o.jusqua(`!document.querySelector('dialog[open]')`);
+    await occasion(2); await toucher('.gros .btn'); await o.jusqua(`location.pathname==='/poulets'&&document.querySelector('a.ligne')`);
+    assert.deepEqual(await o.lire(`[document.querySelectorAll('.filtres select')[1].value,document.querySelectorAll('a.ligne').length]`), ['10', 4]);
+    await toucher('a.ligne'); await o.jusqua(`document.querySelector('.fiche .pas-q input')`);
+    assert.equal(await o.lire(`document.querySelector('.pas-q input').value`), '10');
+    await toucher('.agir .btn'); await o.jusqua(`document.querySelector('dialog[open] .occasion')`);
+    assert.match(await message(), /10 × Poulet de chair, vivants\nOccasion : anniversaire\n/);
+    // Ouverte directement, la fiche commence à un seul poulet.
+    await aller(o, adresse, ECRANS[2]!); assert.equal(await o.lire(`document.querySelector('.pas-q input').value`), '1');
+    assert.deepEqual(o.erreurs, []);
   }));
 });

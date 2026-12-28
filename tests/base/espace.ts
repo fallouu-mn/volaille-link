@@ -37,7 +37,7 @@ export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'l
   for (const nom of ['Modou', 'Fatou', 'Ibrahima']) eleveurs.push((await demander('POST', '/eleveurs', { nom, zone: 'Keur Massar' }, 201)).id);
   /** Un envoi depuis le site public. `ip` : l'adresse du téléphone. */
   const surLeSite = (url: string, payload: object, ip = '41.82.0.1') => app.inject({ method: 'POST', url: `/api/public${url}`, payload, remoteAddress: ip, headers: { origin: 'http://localhost:5173' } });
-  const envoi = (offreId: number | null, quantite: number, plus: Partial<NouvelleCommande> = {}): NouvelleCommande => ({ offreId, typeId: null, quantite, pretACuire: true, nom: 'Restaurant Essai', telephone: numero(), genre: 'RESTAURANT', lieu: 'Almadies, Dakar', dateSouhaitee: null, langue: 'fr', cle: randomUUID(), site: '', ...plus });
+  const envoi = (offreId: number | null, quantite: number, plus: Partial<NouvelleCommande> = {}): NouvelleCommande => ({ offreId, typeId: null, quantite, pretACuire: true, nom: 'Restaurant Essai', telephone: numero(), genre: 'RESTAURANT', lieu: 'Almadies, Dakar', dateSouhaitee: null, occasion: null, langue: 'fr', cle: randomUUID(), site: '', ...plus });
   const fermer = async () => { await app.close(); await base.end(); };
   return { base, app, eleveurs, appeler, demander, nouveauType, offre, saisie, commander, agir, changer, relire, stock, mouvements, annuler, payer, surLeSite, envoi, numero, fermer };
 }

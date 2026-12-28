@@ -2,18 +2,22 @@ import { useState } from 'react';
 import { useLangue } from '../langue.tsx';
 import { enEtat } from './mots.ts';
 
-/** Moins, le nombre, plus. Pendant la frappe le champ peut être vide ; en sortant il reprend une vraie quantité. */
-export function Quantite({ id, valeur, changer, pas = 1, max = 100_000 }: { id: string; valeur: number; changer: (n: number) => void; pas?: 1 | 10; max?: number }) {
+/** De dix en dix à partir de 50 poulets. */
+const GRAND = 50;
+
+/** Moins, le nombre, plus. `grand` : les boutons vont de dix en dix à partir de 50. Pendant la frappe le champ peut être vide ; en sortant il reprend une vraie quantité. */
+export function Quantite({ id, valeur, changer, grand = false, max = 100_000 }: { id: string; valeur: number; changer: (n: number) => void; grand?: boolean; max?: number }) {
   const { t } = useLangue();
   const [saisie, setSaisie] = useState<string | null>(null);
   const borner = (n: number): number => Math.max(1, Math.min(max, Math.round(n) || 1));
-  const bouger = (n: number) => { setSaisie(null); changer(borner(valeur + n)); };
+  const bouger = (n: number) => { setSaisie(null); changer(borner(n)); };
+  const moins10 = grand && valeur > GRAND, plus10 = grand && valeur >= GRAND;
   return (
     <div className="pas-q">
-      <button type="button" aria-label={t(pas === 1 ? 'a_moins' : 'a_moins10')} onClick={() => bouger(-pas)}>−</button>
+      <button type="button" aria-label={t(moins10 ? 'a_moins10' : 'a_moins')} onClick={() => bouger(moins10 ? Math.max(GRAND, valeur - 10) : valeur - 1)}>−</button>
       <input id={id} type="number" inputMode="numeric" min={1} max={max} value={saisie ?? valeur}
         onChange={(e) => { setSaisie(e.target.value); if (Number(e.target.value) >= 1) changer(borner(Number(e.target.value))); }} onBlur={() => setSaisie(null)} />
-      <button type="button" aria-label={t(pas === 1 ? 'a_plus' : 'a_plus10')} onClick={() => bouger(pas)}>+</button>
+      <button type="button" aria-label={t(plus10 ? 'a_plus10' : 'a_plus')} onClick={() => bouger(valeur + (plus10 ? 10 : 1))}>+</button>
     </div>
   );
 }

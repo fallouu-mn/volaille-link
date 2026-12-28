@@ -59,6 +59,19 @@ test('grande quantité : avec un type choisi, puis « Babacar me conseille »', 
   assert.doesNotMatch(e.message, /à voir ensemble|conseillez/);
 });
 
+test('une commande de 1 poulet et une de 5, avec ou sans occasion, jusqu’au message WhatsApp', async () => {
+  const o = await offre(await nouveauType(), 100);
+  const un = await passer(envoi(o, 1, { pretACuire: false, genre: 'PARTICULIER', nom: 'Awa' })), cinq = await passer(envoi(o, 5, { occasion: 'ANNIVERSAIRE' })), wo = await passer(envoi(o, 2, { occasion: 'FAMILLE', langue: 'wo' }));
+  assert.match(un.message, /Produit : 1 × Type \d+, vivant\nZone/);
+  assert.doesNotMatch(un.message, /Occasion|null/);
+  assert.match(cinq.message, /Produit : 5 × Type \d+, prêts à cuire\nOccasion : anniversaire\nZone/);
+  assert.match(wo.message, /\nNgir : reeru njaboot\n/);
+  for (const r of [un, cinq, wo]) assert.equal(new URL(r.lienWhatsApp).searchParams.get('text'), r.message);
+  assert.deepEqual((await Promise.all([un, cinq, wo].map((r) => trouver(r.reference)))).map((c) => [c.quantite, c.occasion]), [[1, null], [5, 'ANNIVERSAIRE'], [2, 'FAMILLE']]);
+  // Une occasion inconnue est refusée, et Babacar ne voit que celles du site.
+  assert.equal((await surLeSite('/commandes', { ...envoi(o, 5), occasion: 'KORITE' })).statusCode, 400);
+});
+
 test('grande quantité : sans offre, plus que tout le stock, et en wolof', async () => {
   const r = await passer(envoi(null, 5000, { langue: 'wo', lieu: 'Thiès', pretACuire: false }));
   const c = await trouver(r.reference);

@@ -18,6 +18,7 @@ export interface OffrePublique {
 }
 
 export type GenreClient = 'PARTICULIER' | 'RESTAURANT' | 'HOTEL' | 'TRAITEUR';
+export type Occasion = 'FAMILLE' | 'ANNIVERSAIRE' | 'BAPTEME' | 'MARIAGE' | 'PRO';
 
 export interface NouvelleCommande {
   /** null pour une demande « Grande quantité ». */
@@ -26,6 +27,8 @@ export interface NouvelleCommande {
   typeId: number | null;
   quantite: number;
   pretACuire: boolean;
+  /** Facultative : null si le client n'en a pas choisi, ou s'il l'a enlevée. */
+  occasion: Occasion | null;
   nom: string;
   telephone: string;
   genre: GenreClient;
@@ -138,8 +141,10 @@ export interface SaisieCommande {
   /** null : le client n'a pas choisi de type. */
   typeId: number | null;
   quantite: number; pretACuire: boolean; nom: string; telephone: string; genre: GenreClient; lieu: string; dateSouhaitee: string | null; langue: 'fr' | 'wo';
+  /** Choisie sur le site seulement. */
+  occasion?: Occasion | null;
 }
-export type AjoutCommande = Omit<SaisieCommande, 'offreId' | 'langue'> & { origine: Exclude<Origine, 'SITE'> };
+export type AjoutCommande = Omit<SaisieCommande, 'offreId' | 'langue' | 'occasion'> & { origine: Exclude<Origine, 'SITE'> };
 
 export interface PartEspace extends Part { eleveurId: number; nomEleveur: string; zone: string; typeId: number; nomType: string }
 export interface Somme { id: number; montant: number; nature: 'AVANCE' | 'SOLDE'; moyen: Moyen; recuLe: string; barreeLe: string | null; raison: string | null }
@@ -151,7 +156,7 @@ export interface CommandeEspace extends Compte, Paiement {
   nom: string; nomClient: string;
   /** null : le client a demandé l'effacement de ses informations. */
   telephone: string | null; genre: GenreClient; origine: Origine; exemple: boolean;
-  typeId: number | null; nomType: string | null; quantite: number; pretACuire: boolean; lieu: string; region: Region; dateSouhaitee: string | null;
+  typeId: number | null; nomType: string | null; quantite: number; pretACuire: boolean; occasion: Occasion | null; lieu: string; region: Region; dateSouhaitee: string | null;
   /** La date de l'arrivage réservé par le client, tant qu'il n'est pas confirmé. */
   arrivageLe: string | null;
   statut: Statut; prixVente: number | null; livraisonClient: number; livraisonOfferte: boolean; fraisTransport: number; seuilAvance: number;

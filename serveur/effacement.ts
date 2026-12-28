@@ -28,7 +28,7 @@ const lire = async (c: Pick<pg.PoolClient, 'query'>, saisi: string, verrou: bool
 /** Ce qui serait effacé pour ce numéro. Ne change rien. */
 export const preparerEffacement = async (base: Base, saisi: string): Promise<AEffacer> => (await lire(base, saisi, false)).vu;
 
-/** Retire le nom, le numéro et le lieu partout. Les quantités, les montants et le stock ne bougent pas. `avisASupprimer` : ceux que Babacar a choisi de supprimer aussi. */
+/** Retire le nom, le numéro, le lieu et l'occasion partout. Les quantités, les montants et le stock ne bougent pas. `avisASupprimer` : ceux que Babacar a choisi de supprimer aussi. */
 export async function effacerClient(base: Base, saisi: string, avisASupprimer: readonly number[] = []): Promise<AEffacer> {
   return transaction(base, async (c) => {
     const { clientId, vu } = await lire(c, saisi, true);
@@ -46,7 +46,7 @@ export async function effacerClient(base: Base, saisi: string, avisASupprimer: r
     await c.query('UPDATE reglement_client SET note = NULL WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
     // Ses mots restent, sans son nom : l'accord pour le montrer tombe avec lui.
     await c.query('UPDATE avis SET nom = NULL, accord_nom = false, accord_nom_le = NULL WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
-    await c.query(`UPDATE commande SET nom_donne = NULL, lieu = 'Lieu effacé', cle_envoi = NULL, version = version + 1 WHERE client_id = $1`, [clientId]);
+    await c.query(`UPDATE commande SET nom_donne = NULL, lieu = 'Lieu effacé', cle_envoi = NULL, occasion = NULL, version = version + 1 WHERE client_id = $1`, [clientId]);
     await c.query(`UPDATE client SET nom = 'Client effacé', telephone = NULL, efface_le = now() WHERE id = $1`, [clientId]);
     return vu;
   });

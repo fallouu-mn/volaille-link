@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
-import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../partage/modeles.ts';
-import { nomGenre } from '../partage/textes.ts';
+import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, Occasion, OffrePublique } from '../partage/modeles.ts';
+import { nomGenre, nomOccasion, OCCASIONS } from '../partage/textes.ts';
 import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
 import { enMoyens } from './espace-reglages.ts';
@@ -22,7 +22,7 @@ const langue = { enum: ['fr', 'wo'] };
 const site = { type: 'string', maxLength: 0 };
 const corps = (properties: object) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const numeroOuRien = { type: ['integer', 'null'], minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
-const COMMANDE = corps({ offreId: numeroOuRien, typeId: numeroOuRien, quantite: { type: 'integer', minimum: 1, maximum: 100_000 }, pretACuire: { type: 'boolean' },
+const COMMANDE = corps({ offreId: numeroOuRien, typeId: numeroOuRien, quantite: { type: 'integer', minimum: 1, maximum: 100_000 }, pretACuire: { type: 'boolean' }, occasion: { enum: [...OCCASIONS.map(([o]) => o), null] },
   nom: texte(120), telephone, genre: { enum: ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'] }, lieu: texte(160), dateSouhaitee: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, langue,
   cle: { type: 'string', pattern: '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' }, site });
 const ATTENTE = corps({ nom: texte(120), telephone, langue, site });
@@ -35,14 +35,14 @@ const numeroValable = (saisi: string): string => {
 
 /** Le message déjà écrit pour Babacar, relu dans la base : le même envoi donne toujours la même réponse. */
 async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number | string): Promise<CommandeCreee | undefined> {
-  const l = (await c.query<{ reference: string; quantite: number; gros: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
+  const l = (await c.query<{ reference: string; quantite: number; gros: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; occasion: Occasion | null; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
     lieu: string; region: Region; date: string | null; langue: 'fr' | 'wo'; avance: boolean; whatsapp: string }>(
-    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS gros, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
+    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS gros, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", c.occasion, e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
       c.lieu, c.region, c.date_souhaitee AS date, c.langue, c.quantite >= c.seuil_avance AS avance, r.whatsapp
     FROM commande c JOIN client cl ON cl.id = c.client_id CROSS JOIN reglage r LEFT JOIN type_poulet t ON t.id = c.type_id LEFT JOIN offre o ON o.id = c.offre_demandee_id LEFT JOIN eleveur e ON e.id = o.eleveur_id
     WHERE c.${ou} = $1`, [valeur])).rows[0];
   if (!l) return undefined;
-  const message = messageClient({ ...l, type: l.langue === 'wo' ? l.nomWo : l.nomFr, genre: nomGenre(l.genre, l.langue) }, l.langue);
+  const message = messageClient({ ...l, type: l.langue === 'wo' ? l.nomWo : l.nomFr, occasion: l.occasion && nomOccasion(l.occasion, l.langue), genre: nomGenre(l.genre, l.langue) }, l.langue);
   return { reference: l.reference, message, lienWhatsApp: lienWhatsApp(l.whatsapp, message) };
 }
 

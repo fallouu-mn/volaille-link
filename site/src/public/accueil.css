@@ -11,7 +11,8 @@
   .dort + .aube { animation-play-state: paused; }
   .hero .txt { padding: clamp(92px, 12vh, 128px) var(--pad) 0; }
   .hero h1 { font-size: clamp(40px, 7vw, 92px); font-weight: 800; max-width: 12.4em; line-height: 1; }
-  .dispo { display: flex; align-items: center; gap: 22px; margin-top: 26px; flex-wrap: wrap; }
+  .hero .pour { font-size: clamp(18px, 1.6vw, 22px); font-weight: 600; line-height: 1.35; max-width: 40em; margin-top: 18px; text-wrap: balance; }
+  .dispo { display: flex; align-items: center; gap: 22px; margin-top: 22px; flex-wrap: wrap; }
   .dispo p { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.2; min-height: clamp(40px, 5.2vw, 61px); }
   .compteur { display: flex; align-items: flex-start; font-size: clamp(38px, 5vw, 58px); font-weight: 800; height: 1.04em; overflow: hidden; }
   /* Le vrai chiffre, invisible, donne la largeur : un « 1 » ne laisse pas de trou. */
@@ -62,9 +63,9 @@
   .bab .heure.la::before { background: #8fe06a; }
   .quest { display: grid; gap: 12px; justify-items: end; text-align: right; }
   .quest h3 { font-size: 24px; margin-bottom: 4px; }
-  .quest a { text-align: left; background: #dcf5c9; color: var(--nuit); border-radius: 22px 22px 5px; padding: 13px 20px; font-weight: 600; text-decoration: none; min-height: 48px; transition: transform .15s, background .2s; }
-  .quest a:hover { background: #fff; }
-  .quest a:active { transform: scale(.97); }
+  .question { text-align: left; background: #dcf5c9; color: var(--nuit); border-radius: 22px 22px 5px; padding: 13px 20px; font-weight: 600; text-decoration: none; min-height: 48px; transition: transform .15s, background .2s; }
+  .question:hover { background: #fff; }
+  .question:active { transform: scale(.97); }
   .visage { grid-template-columns: 1.02fr 1fr; align-items: center; }
   .visage .quest { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; text-align: left; }
   .visage .quest h3 { flex: 1 0 100%; }
@@ -184,15 +185,21 @@
   .fete p { margin-right: auto; }
   .fete .btn { background: #fff; color: var(--nuit); }
 
-  /* Grande quantité */
+  /* « C'est pour quelle occasion ? » : cinq réponses écrites en grand, puis le nombre, et la troupe qui le suit. */
+  /* « clip » : rien ne peut faire défiler la section à l’intérieur d’elle-même. Les vieux Safari gardent « hidden ». */
   .gros { background: var(--mais); position: relative; overflow: hidden; }
+  @supports (overflow: clip) { .gros { overflow: clip; } }
   .gros .wrap { position: relative; z-index: 1; }
   .gros h2 { max-width: 15em; }
-  .nombres { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 3.4vw, 48px); margin: 22px 0 18px; }
-  .nombres button { font: 800 clamp(50px, 8.4vw, 118px)/1 var(--titres); letter-spacing: -.03em; color: rgba(7, 40, 28, .66); min-height: 60px; border-bottom: 7px solid transparent; transition: color .2s; }
-  .nombres button:hover { color: var(--nuit); }
-  .nombres [aria-pressed=true] { color: var(--nuit); border-color: var(--orange); }
-  .gros p { max-width: 26em; margin-bottom: 26px; font-size: 18px; }
+  .occasions { display: flex; flex-wrap: wrap; gap: 6px clamp(20px, 2.8vw, 40px); margin: 22px 0 20px; max-width: 900px; }
+  .occasions button { font: 700 clamp(26px, 3.2vw, 44px)/1.1 var(--titres); letter-spacing: -.02em; text-align: left; color: rgba(7, 40, 28, .72); min-height: 52px; border-bottom: 5px solid transparent; transition: color .2s; }
+  .occasions button:hover { color: var(--nuit); }
+  .occasions [aria-pressed=true] { color: var(--nuit); border-color: var(--orange); }
+  .gros .pas-q { gap: clamp(10px, 1.6vw, 22px); }
+  .gros .pas-q button { background: var(--nuit); color: #fff; }
+  .gros .pas-q button:active { background: var(--vert); }
+  .gros .pas-q input[type=number] { font-size: clamp(76px, 9vw, 128px); letter-spacing: -.03em; width: 2.3em; height: 1em; border-bottom-width: 0; color: var(--nuit); }
+  .gros p { max-width: 26em; margin-bottom: 22px; font-size: 18px; text-wrap: balance; }
   .gros .troupe { position: absolute; right: 0; bottom: 14px; width: min(46%, 620px); }
 
   @media (max-width: 860px) {
@@ -228,8 +235,8 @@
     .duo .g { height: auto; width: 56vw; left: 25%; bottom: 12%; }
     .duo .p2 .g { height: auto; width: 56vw; left: 75%; bottom: 10%; }
     .barre b { top: 90%; }
-    .nombres { gap: 0 4vw; }
-    .nombres button { font-size: min(12vw, 72px); }
+    .occasions { margin: 14px 0; gap: 2px 26px; }
+    .occasions button { font-size: min(7.2vw, 30px); min-height: 48px; border-bottom-width: 4px; }
   }
 }
 .site.premiere { --debut: .5s; }

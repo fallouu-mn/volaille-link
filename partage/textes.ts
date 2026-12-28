@@ -1,5 +1,5 @@
 import type { Langue } from './metier.ts';
-import type { GenreClient, Moyen } from './modeles.ts';
+import type { GenreClient, Moyen, Occasion } from './modeles.ts';
 
 /**
  * Ce qui ne se coupe jamais en fin de ligne : « sont-ils », un numéro de téléphone, « 8 h », et le signe qui suit un mot (« ? », « : », « » »).
@@ -15,6 +15,7 @@ export const TEXTES = coller({
   n_accueil: ["Accueil", "Kër gi"],
   titre: ["Les poulets de nos éleveurs, livrés chez vous.", "Ginaaru sunuy baykat, ba ci sa kër."],
   une_h: ["Entre l’éleveur et vous, il y a Babacar, l’expert du marché.", "Ci diggante baykat bi ak yow, Babacar a fi nekk, ki gën a xam marse bi."],
+  une_p: ["2 poulets pour le dîner, 10 pour un anniversaire, 300 pour un mariage.", "2 ginaar ngir reer, 10 ngir bésu juddu, 300 ngir céet."],
   voir: ["Voir les poulets", "Xool ginaar yi"],
   dispo_jour: ["poulets disponibles aujourd’hui", "ginaar a am tey"],
   dispo_un: ["poulet disponible aujourd’hui", "ginaar a am tey"],
@@ -42,9 +43,11 @@ export const TEXTES = coller({
   duo_p: ["Vous indiquez votre choix en commandant.", "Dangay wax li nga bëgg booy komaande."],
   ex_q: ["Posez-lui votre question", "Laaj ko sa laaj"],
   ex_qs: [
-    ["Quel poulet choisir pour un mariage ?", "Combien de poulets pour mes invités ?", "Pouvez-vous passer me voir à mon restaurant ?"],
-    ["Ban ginaar laay tànn ngir céet?", "Ñaata ginaar laay jël ngir samay gan?", "Ndax mën nga ñëw gis ma ci sama restoraa?"],
+    ["Quel poulet choisir pour la famille ?", "Quel poulet choisir pour un mariage ?", "Combien de poulets pour mes invités ?"],
+    ["Ban ginaar laay tànn ngir njaboot gi?", "Ban ginaar laay tànn ngir céet?", "Ñaata ginaar laay jël ngir samay gan?"],
   ],
+  // Sur la page de l’expert seulement.
+  ex_resto: ["Pouvez-vous passer me voir à mon restaurant ?", "Ndax mën nga ñëw gis ma ci sama restoraa?"],
   av_h: ["Ce que disent les clients", "Li kiliyaan yi wax"],
   av_p: ["Avis reçus par Babacar et publiés avec l’accord des clients.", "Avis yi Babacar jot, ñu siiwal leen ak ndigalu kiliyaan yi."],
   h_la: ["Babacar est disponible. Il répond de {a} à {b}.", "Babacar mungi fi. Dafay tontu {a} ba {b}."],
@@ -66,7 +69,14 @@ export const TEXTES = coller({
   reg_p: ["Babacar vous donne le montant sur WhatsApp.", "Babacar dina la wax ñaata la ci WhatsApp."],
   paiement: ["Paiement", "Fay"],
   reserver: ["Réserver", "Reserwe"],
-  gros_h: ["Mariage, baptême, restaurant : combien de poulets ?", "Céet, ngénte, restoraa: ñaata ginaar?"],
+  occ_h: ["C’est pour quelle occasion ?", "Ngir lan la?"],
+  // Dans l’ordre d’OCCASIONS : d’abord les boutons, ensuite les mots du message pour Babacar.
+  occ: [["Un repas en famille", "Un anniversaire", "Un baptême", "Un mariage", "Un restaurant ou un hôtel"], ["Reeru njaboot", "Bésu juddu", "Ngénte", "Céet", "Restoraa wala otel"]],
+  occ_mot: [["repas en famille", "anniversaire", "baptême", "mariage", "restaurant ou hôtel"], ["reeru njaboot", "bésu juddu", "ngénte", "céet", "restoraa wala otel"]],
+  occ_p: ["C’est un exemple. Babacar vous aide à choisir le bon nombre.", "Misaal la. Babacar dina la jàppale nga tànn limu bi baax."],
+  occ_n: ["Choisir {quoi}", "Tànn {quoi}"],
+  occ_f: ["Occasion : {occasion}", "Ngir: {occasion}"],
+  a_occ: ["Enlever l’occasion", "Dindi li ñu tànnoon"],
   gros_n: ["Demander {n} poulets", "Laaj {n} ginaar"],
   gros_p: ["Babacar peut réunir plusieurs éleveurs pour votre demande.", "Babacar mën na boole ay baykat yu bari ngir sa laaj."],
   gros_b: ["Demander une grande quantité", "Laaj lu bari"],
@@ -200,8 +210,8 @@ export const TEXTES = coller({
   en_francais: ["Cette page est en français.", "Xët wii ci français la rekk. Su nga amee laaj, bindal Babacar."],
   a_pied: ["Informations sur le site", "Xibaar ci sit bi"],
   vp: [
-    [["Ce que nous demandons", "Pour une commande : votre nom, votre numéro, si vous êtes un particulier ou un professionnel, le lieu et la date. Pour « Prévenez-moi » : seulement votre nom et votre numéro."], ["À quoi ça sert", "À préparer votre commande, à vous livrer et à vous écrire à ce sujet, par exemple pour vous demander votre avis après la livraison. Rien d’autre."], ["Qui les voit", "Babacar, et la personne qui s’occupe du site. Ils ne sont pas vendus. Votre numéro n’apparaît jamais sur le site. Votre nom non plus, sauf si vous acceptez qu’il soit montré avec votre avis. Ils sont enregistrés chez nos hébergeurs, à l’étranger."], ["Pour les faire effacer", "Écrivez à Babacar depuis le même numéro. C’est possible quand vos commandes sont terminées et payées. Votre nom, votre numéro et le lieu sont alors retirés. Les quantités et les montants restent dans ses comptes, sans votre nom."], ["Sur WhatsApp", "Le message que vous envoyez reste dans votre discussion avec Babacar. WhatsApp a ses propres règles."], ["Sur votre téléphone", "Le site y garde ce que vous avez écrit et votre dernière demande, pour ne pas tout réécrire. Vous pouvez l’effacer ici."], ["La carte de livraison", "Sur l’accueil, la carte vient d’un service extérieur, OpenFreeMap. Quand elle s’ouvre, ce service reçoit l’adresse internet de votre téléphone. Il ne reçoit ni votre nom, ni votre numéro."]],
-    [["Li ñuy laaj", "Ngir komaand: sa tur, sa nimero, ndax nit nga wala liggéeyukaay, barab bi ak bés bi. Ngir « Yégal ma »: sa tur ak sa nimero rekk."], ["Lu ñu koy def", "Waajal sa komaand, yóbbul la ko, bind la ci lu ko jëm, lu mel ni laaj la sa xalaat su nu la ko yóbboo ba noppi. Dara leneen."], ["Ku koy gis", "Babacar, ak ki yor sit bi. Kenn du ko jaay. Sa nimero du feeñ mukk ci sit bi. Sa tur itam, ndare nga nangu ñu wane ko ak sa avis. Ñungi koy denc ci sunuy serwëer, bitim réew."], ["Su nga bëggee ñu far ko", "Bindal Babacar ak nimero boobu. Mën na nekk su say komaand yépp jeexee te nga fay leen. Ñu far sa tur, sa nimero ak barab bi. Limu ginaar yi ak xaalis bi dañuy des ci ay kontam, te sa tur du ci nekk."], ["Ci WhatsApp", "Bataaxal bi nga yónnee day des ci seen waxtaan ak Babacar. WhatsApp am na ay sàrtam."], ["Ci sa telefon", "Sit bi day denc li nga bind ak sa laaj bu mujj, ngir du la tax a bindaat lépp. Mën nga ko far fii."], ["Kàrtu yóbbu bi", "Ci xët wu njëkk wi, kàrt bi ci beneen serwiis la jóge, bu bokkul ak nun, tuddu OpenFreeMap. Bu ubbeekoo, serwiis boobu day jot adrees internet bu sa telefon. Du jot sa tur, du jot sa nimero."]],
+    [["Ce que nous demandons", "Pour une commande : votre nom, votre numéro, si vous êtes un particulier ou un professionnel, le lieu et la date. L’occasion aussi, si vous en choisissez une. Pour « Prévenez-moi » : seulement votre nom et votre numéro."], ["À quoi ça sert", "À préparer votre commande, à vous livrer et à vous écrire à ce sujet, par exemple pour vous demander votre avis après la livraison. Rien d’autre."], ["Qui les voit", "Babacar, et la personne qui s’occupe du site. Ils ne sont pas vendus. Votre numéro n’apparaît jamais sur le site. Votre nom non plus, sauf si vous acceptez qu’il soit montré avec votre avis. Ils sont enregistrés chez nos hébergeurs, à l’étranger."], ["Pour les faire effacer", "Écrivez à Babacar depuis le même numéro. C’est possible quand vos commandes sont terminées et payées. Votre nom, votre numéro et le lieu sont alors retirés. Les quantités et les montants restent dans ses comptes, sans votre nom."], ["Sur WhatsApp", "Le message que vous envoyez reste dans votre discussion avec Babacar. WhatsApp a ses propres règles."], ["Sur votre téléphone", "Le site y garde ce que vous avez écrit et votre dernière demande, pour ne pas tout réécrire. Vous pouvez l’effacer ici."], ["La carte de livraison", "Sur l’accueil, la carte vient d’un service extérieur, OpenFreeMap. Quand elle s’ouvre, ce service reçoit l’adresse internet de votre téléphone. Il ne reçoit ni votre nom, ni votre numéro."]],
+    [["Li ñuy laaj", "Ngir komaand: sa tur, sa nimero, ndax nit nga wala liggéeyukaay, barab bi ak bés bi. Li tax nga koy jënd itam, su nga ko tànnee. Ngir « Yégal ma »: sa tur ak sa nimero rekk."], ["Lu ñu koy def", "Waajal sa komaand, yóbbul la ko, bind la ci lu ko jëm, lu mel ni laaj la sa xalaat su nu la ko yóbboo ba noppi. Dara leneen."], ["Ku koy gis", "Babacar, ak ki yor sit bi. Kenn du ko jaay. Sa nimero du feeñ mukk ci sit bi. Sa tur itam, ndare nga nangu ñu wane ko ak sa avis. Ñungi koy denc ci sunuy serwëer, bitim réew."], ["Su nga bëggee ñu far ko", "Bindal Babacar ak nimero boobu. Mën na nekk su say komaand yépp jeexee te nga fay leen. Ñu far sa tur, sa nimero ak barab bi. Limu ginaar yi ak xaalis bi dañuy des ci ay kontam, te sa tur du ci nekk."], ["Ci WhatsApp", "Bataaxal bi nga yónnee day des ci seen waxtaan ak Babacar. WhatsApp am na ay sàrtam."], ["Ci sa telefon", "Sit bi day denc li nga bind ak sa laaj bu mujj, ngir du la tax a bindaat lépp. Mën nga ko far fii."], ["Kàrtu yóbbu bi", "Ci xët wu njëkk wi, kàrt bi ci beneen serwiis la jóge, bu bokkul ak nun, tuddu OpenFreeMap. Bu ubbeekoo, serwiis boobu day jot adrees internet bu sa telefon. Du jot sa tur, du jot sa nimero."]],
   ],
   vp_far: ["Effacer de ce téléphone", "Far ko ci telefon bii"],
   vp_fait: ["C’est effacé de ce téléphone.", "Far nañu ko ci telefon bii."],
@@ -216,6 +226,11 @@ export const remplir = (texte: string, valeurs: Record<string, string | number>)
 export const GENRES: readonly GenreClient[] = ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'];
 /** « Restaurant », dans la langue choisie. */
 export const nomGenre = (genre: GenreClient, langue: Langue): string => TEXTES.quis[langue === 'wo' ? 1 : 0][GENRES.indexOf(genre)]!;
+
+/** Les occasions proposées sur l'accueil, avec le nombre de départ choisi par Fallou. Ce n'est qu'un exemple : le site ne calcule rien d'après les invités. */
+export const OCCASIONS: readonly (readonly [occasion: Occasion, depart: number])[] = [['FAMILLE', 2], ['ANNIVERSAIRE', 10], ['BAPTEME', 50], ['MARIAGE', 100], ['PRO', 50]];
+/** « anniversaire », dans la langue choisie, pour le message et la commande. */
+export const nomOccasion = (occasion: Occasion, langue: Langue): string => TEXTES.occ_mot[langue === 'wo' ? 1 : 0][OCCASIONS.findIndex(([o]) => o === occasion)]!;
 
 export const MOYENS: Record<Moyen, readonly [string, string]> = {
   ESPECES: ['espèces', 'xaalis ci loxo'], WAVE: ['Wave', 'Wave'], ORANGE_MONEY: ['Orange Money', 'Orange Money'], MIXX: ['Mixx by Yas', 'Mixx by Yas'], CARTE: ['carte bancaire', 'kàrt'], CHEQUE: ['chèque', 'seek'],

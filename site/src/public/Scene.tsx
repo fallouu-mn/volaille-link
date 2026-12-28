@@ -67,10 +67,10 @@ export function Colline() {
   );
 }
 
-// La troupe grandit avec le nombre demandé. Du fond vers l'avant, pour que chacun se place derrière le suivant.
+// La troupe grandit avec le nombre demandé : un poulet de plus à chaque pas jusqu'à cinq, puis elle prend du monde de loin en loin. Jamais plus de douze. Du fond vers l'avant, pour que chacun se place derrière le suivant.
 const TROUPE: readonly (readonly [seuil: number, typeId: number, x: number, y: number, taille: number, retourne?: boolean])[] = [
-  [300, 3, 60, 28, 0.6], [200, 1, 176, 20, 0.62], [300, 2, 330, 22, 0.62, true], [300, 4, 392, 26, 0.58], [100, 1, 20, 90, 0.8], [200, 3, 140, 70, 0.86], [50, 2, 270, 84, 0.84, true],
-  [50, 1, 330, 60, 0.95], [200, 2, 462, 112, 0.7, true], [100, 4, 110, 140, 0.7], [50, 1, 230, 120, 1], [300, 3, 400, 150, 0.78],
+  [200, 3, 60, 28, 0.6], [50, 1, 176, 20, 0.62], [150, 2, 330, 22, 0.62, true], [300, 4, 392, 26, 0.58], [5, 1, 20, 90, 0.8], [10, 3, 140, 70, 0.86], [3, 2, 270, 84, 0.84, true],
+  [2, 1, 330, 60, 0.95], [100, 2, 462, 112, 0.7, true], [4, 4, 110, 140, 0.7], [1, 1, 230, 120, 1], [20, 3, 400, 150, 0.78],
 ];
 export function Troupe({ quantite }: { quantite: number }) {
   const troupe = useRef<SVGSVGElement>(null);

@@ -57,6 +57,12 @@ export function Reperes() {
   return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{r}</li>)}</ul>;
 }
 
+/** Une question toute prête, qui s'ouvre dans WhatsApp. */
+export function Question({ texte, numero }: { texte: string; numero: string }) {
+  const { t } = useLangue();
+  return <a className="question" href={lienWhatsApp(numero, `${t('bonjour')} ${texte}`)} target="_blank" rel="noopener noreferrer">{texte}</a>;
+}
+
 /** Babacar, au centre. Ses photos et son vocal prennent leur place quand ils existent ; sans eux, son nom porte la page. */
 export function Babacar() {
   const { t } = useLangue();
@@ -81,7 +87,7 @@ export function Babacar() {
           <Heure />
           <Ecrire />
         </div>
-        {a && <div className="quest"><h3>{t('ex_q')}</h3>{t('ex_qs').map((q) => <a key={q} href={lienWhatsApp(a.whatsapp, `${t('bonjour')} ${q}`)} target="_blank" rel="noopener noreferrer">{q}</a>)}</div>}
+        {a && <div className="quest"><h3>{t('ex_q')}</h3>{t('ex_qs').map((q) => <Question key={q} texte={q} numero={a.whatsapp} />)}</div>}
       </div>
       {(a?.photoTravailUrl || a?.photoLivraisonUrl) && (
         <div className="autour">

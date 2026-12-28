@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { etatOffre, jourDakar } from '../../../partage/metier.ts';
 import type { CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles.ts';
+import { nomOccasion } from '../../../partage/textes.ts';
 import { appeler } from './api.ts';
 import { APrevenir, attendent } from './APrevenir.tsx';
 import { LigneCommande } from './Commandes.tsx';
@@ -31,7 +32,7 @@ export function Aujourdhui() {
     <>
       {salut}
       {premiere && (
-        <div className="une"><div><h2>{premiere.nom} attend votre prix</h2><p>{quoiTout(premiere)}, livraison à {premiere.lieu}, {ditJour(premiere.dateSouhaitee)}</p></div>
+        <div className="une"><div><h2>{premiere.nom} attend votre prix</h2><p>{quoiTout(premiere)}, livraison à {premiere.lieu}, {ditJour(premiere.dateSouhaitee)}{premiere.occasion && <><br />Occasion : {nomOccasion(premiere.occasion, 'fr')}</>}</p></div>
           <button type="button" className="btn" onClick={() => ouvrir(premiere.id)}>Donner le prix</button></div>
       )}
       <Bloc titre="Autres demandes" commandes={autres} />

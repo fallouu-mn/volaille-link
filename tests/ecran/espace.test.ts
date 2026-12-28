@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import type { AvisADemander, ClientAPrevenir, OffreEspace } from '../../partage/modeles.ts';
+import type { AvisADemander, ClientAPrevenir, CommandeEspace, OffreEspace } from '../../partage/modeles.ts';
 import { CHROME, ouvrirNavigateur, servir } from './navigateur.ts';
 
 // L'espace de Babacar dans un vrai navigateur, avec des réponses d'essai : ni base, ni internet.
@@ -57,4 +57,20 @@ test('un nouvel avis : les deux accords sont éteints, et sans accord il est gar
   await o.lire(`document.querySelector('.tir textarea').value='Très bons.';document.querySelector('.tir form .btn').click()`); await o.jusqua(`!document.querySelector('.tir')`);
   const [envoi] = site.recus.filter((r) => r.methode === 'POST').map((r) => JSON.parse(r.corps));
   assert.deepEqual([envoi.accord, envoi.accordNom, envoi.texte], [false, false, 'Très bons.']);
+});
+
+test('l’occasion choisie sur le site se lit dans « Aujourd’hui » et dans la commande', { skip: sauter }, async () => {
+  const commande: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Awa', nomClient: 'Awa', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet de chair', quantite: 10, pretACuire: false, occasion: 'ANNIVERSAIRE',
+    lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null, statut: 'NOUVELLE', prixVente: 3500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50, creeLe: LA, confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 1,
+    parts: [], sommes: [], reglements: [], total: 35000, coutEleveurs: 0, marge: 35000, avance: 0, quantiteRepartie: 0, repartitionComplete: false, recu: 0, reste: 35000, avanceManquante: 0, aRegler: 0 };
+  const s = await servir({ ...REPONSES, '/api/espace/aujourdhui': { ...REPONSES['/api/espace/aujourdhui'], demandes: [commande] }, '/api/espace/commandes/1': { commande, offres: [], arrivage: null } });
+  try {
+    const o = await nav.onglet(390, 844);
+    await o.cmd('Page.navigate', { url: `${s.adresse}/espace` });
+    await o.jusqua(`document.querySelector('.une')`);
+    assert.match(await o.lire<string>(`document.querySelector('.une').innerText`), /10 × Poulet de chair[\s\S]*Occasion : anniversaire/);
+    await o.lire(`document.querySelector('.une .btn').click()`); await o.jusqua(`document.querySelector('.tete-c')`);
+    assert.match(await o.lire<string>(`document.querySelector('.tete-c').parentElement.innerText`), /particulier\nOccasion : anniversaire/);
+    assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
 });

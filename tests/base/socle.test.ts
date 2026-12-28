@@ -54,7 +54,7 @@ test('chaque réponse publique ne contient que les champs permis, envois compris
   for (const o of [...offres, await lire('/api/public/offres/1')]) assert.deepEqual(champs(o), PERMIS.offre);
   const epuisee = offres.find((o: { stock: number }) => !o.stock).id;
   const client = { nom: 'Awa', telephone: '77 000 00 01', langue: 'fr', site: '' };
-  assert.deepEqual(champs(await envoyer('/api/public/commandes', { ...client, offreId: 1, typeId: null, quantite: 3, pretACuire: true, genre: 'PARTICULIER', lieu: 'Yoff', dateSouhaitee: null, cle: '00000000-0000-4000-8000-000000000001' })), PERMIS.commande);
+  assert.deepEqual(champs(await envoyer('/api/public/commandes', { ...client, offreId: 1, typeId: null, quantite: 3, pretACuire: true, occasion: null, genre: 'PARTICULIER', lieu: 'Yoff', dateSouhaitee: null, cle: '00000000-0000-4000-8000-000000000001' })), PERMIS.commande);
   assert.deepEqual(champs(await envoyer(`/api/public/offres/${epuisee}/attentes`, client)), PERMIS.attente);
 
   await transaction(base, async (c) => {

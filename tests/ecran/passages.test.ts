@@ -51,7 +51,7 @@ for (const [l, h] of [[390, 844], [1280, 800]] as const) {
     durees.pile = await passer(o, toucher('.agir .btn'), `document.querySelector('dialog[open]')`);
     assert.ok(durees.pile > 200 && durees.pile < 1000, `pile : ${durees.pile} ms`);
     await o.lire('history.back()'); await o.jusqua(`!document.querySelector('dialog[open]')`);
-    assert.deepEqual(await o.lire('[location.pathname,document.querySelector(".pas-q input").value,getComputedStyle(document.documentElement).overflowY!=="hidden"]'), ['/offre/1', '50', true]);
+    assert.deepEqual(await o.lire('[location.pathname,document.querySelector(".pas-q input").value,getComputedStyle(document.documentElement).overflowY!=="hidden"]'), ['/offre/1', '10', true]);
     await o.lire('history.back()'); await o.jusqua(`document.querySelector('main .dtop')`);
     assert.equal(await o.lire('location.pathname'), '/poulets', 'un deuxième retour revient à la liste');
 

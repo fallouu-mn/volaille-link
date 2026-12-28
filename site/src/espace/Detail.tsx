@@ -6,6 +6,7 @@ import { DemanderAvis } from './Avis.tsx';
 import { Corriger, Etiquette } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
 import { Nombre, Sur, useDeuxAppuis, Volontaire } from './Gestes.tsx';
+import { nomOccasion } from '../../../partage/textes.ts';
 import { accord, ditJour, enDate, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoiTout, sansCoupure } from './mots.ts';
 import { Parts } from './Parts.tsx';
 import { ARegler, Reservation, type Agir } from './Reservation.tsx';
@@ -121,7 +122,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   return (
     <Tiroir titre={c.nom} fermer={fermer}>
       <p className="tete-c"><Etiquette statut={c.statut} /> {c.reference}</p>
-      <p><b>{quoiTout(c)}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br />{c.telephone && <><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, </>}{nomGenre(c.genre).toLowerCase()}</p>
+      <p><b>{quoiTout(c)}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br />{c.telephone && <><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, </>}{nomGenre(c.genre).toLowerCase()}{c.occasion && <><br />Occasion : {nomOccasion(c.occasion, 'fr')}</>}</p>
       {c.arrivageLe && attend && !c.reserveeSurId && <p className="avertit">Ses poulets ne sont plus gardés sur l’arrivage du {enDate(c.arrivageLe)}. Quand son avance sera là, choisissez les éleveurs.</p>}
       <p className="note">{ORIGINES[c.origine]} le {leJour(c.creeLe)}{c.nom !== c.nomClient && <><br />Numéro déjà connu sous le nom : {c.nomClient}</>}{c.exemple && <><br />Exemple : ce n’est pas une vraie commande.</>}</p>
       {nouvelle && <div className="sec"><button type="button" onClick={() => setCorriger(true)}>Modifier</button></div>}

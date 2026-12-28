@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { useLangue } from '../langue.tsx';
 import { Attente, Ligne } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
-import { useFeuille } from './Feuille.tsx';
+import { useFeuille, type Chemin } from './Feuille.tsx';
 import { garder, lire, type Filtres } from './memoire.ts';
 import { nomType } from './mots.ts';
 import { useTitre } from './titre.ts';
@@ -13,6 +14,8 @@ export function Poulets() {
   const { contenu } = useContenu();
   const { ouvrir } = useFeuille();
   const [choisis, setChoisis] = useState<Filtres>(() => ({ typeId: null, zone: '', quantite: 0, ...lire('filtres') }));
+  const occasion = (useLocation().state as Chemin | null)?.occasion ?? null;
+  const chemin: Chemin = { occasion, ...(choisis.quantite > 0 && { quantite: choisis.quantite }) };
   useTitre(t('n_poulets_h'));
   const changer = (f: Partial<Filtres>) => { const n = { ...choisis, ...f }; setChoisis(n); garder('filtres', n); };
 
@@ -38,7 +41,7 @@ export function Poulets() {
               {types.map((o) => <button type="button" key={o.typeId} aria-pressed={typeId === o.typeId} onClick={() => changer({ typeId: o.typeId })}>{nomType(o, langue)}</button>)}
             </div>
             <select aria-label={t('a_zone')} value={zone} onChange={(e) => changer({ zone: e.target.value })}><option value="">{t('zones')}</option>{zones.map((z) => <option key={z}>{z}</option>)}</select>
-            <select aria-label={t('a_qte')} value={choisis.quantite} onChange={(e) => changer({ quantite: Number(e.target.value) })}>{[0, 50, 100, 200].map((q) => <option key={q} value={q}>{q ? `${t('aumoins')}${q}` : t('qtes')}</option>)}</select>
+            <select aria-label={t('a_qte')} value={choisis.quantite} onChange={(e) => changer({ quantite: Number(e.target.value) })}>{[...new Set([0, 10, 50, 100, 200, choisis.quantite])].sort((a, b) => a - b).map((q) => <option key={q} value={q}>{q ? `${t('aumoins')}${q}` : t('qtes')}</option>)}</select>
           </div>
         )}
       </div></div>
@@ -46,11 +49,11 @@ export function Poulets() {
         {!contenu ? <div className="part"><div className="wrap rangs"><Attente nombre={5} /></div></div> : (
           <>
             {!offres.length && <div className="part"><div className="wrap vide"><p>{t('aucun')}</p><Ecrire /></div></div>}
-            {offres.length > 0 && !voulues.length && <div className="part"><div className="wrap vide" role="status"><p>{t('vide')}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button></div></div>}
+            {offres.length > 0 && !voulues.length && <div className="part"><div className="wrap vide" role="status"><p>{t('vide')}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: choisis.quantite || 50, occasion })}>{t('gros_b')}</button></div></div>}
             {arrivages.length > 0 && !offres.some((o) => !o.disponibleLe && o.stock > 0) && <div className="part"><div className="wrap"><p className="grand">{t('aucun_arr')}</p></div></div>}
-            {presentes.length > 0 && <section className="part"><div className="wrap"><h2 className="cache">{t('offres_h')}</h2><div className="rangs">{presentes.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
-            {arrivages.length > 0 && <section className="part arrivages"><div className="wrap"><h2>{t('arr_h')}</h2><div className="rangs">{arrivages.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
-            {epuises.length > 0 && <section className="part epuises"><div className="wrap"><h2>{t('epuises_h')}</h2><div className="rangs">{epuises.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
+            {presentes.length > 0 && <section className="part"><div className="wrap"><h2 className="cache">{t('offres_h')}</h2><div className="rangs">{presentes.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
+            {arrivages.length > 0 && <section className="part arrivages"><div className="wrap"><h2>{t('arr_h')}</h2><div className="rangs">{arrivages.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
+            {epuises.length > 0 && <section className="part epuises"><div className="wrap"><h2>{t('epuises_h')}</h2><div className="rangs">{epuises.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
           </>
         )}
       </div>
