@@ -206,3 +206,6 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Questions :** « Quel poulet choisir pour la famille ? » sur l'accueil, celle du restaurant sur la page de l'expert.
 - **Preuves :** 68 tests rapides sur 68, site construit, 19 contrôles à l'écran sur 19, 42 tests avec la base sur 42 (ceux touchés). Serveur sur `dev` : « Base mise à jour : 014_occasion.sql », « Serveur prêt ». Commandes de 1 et de 5 poulets essayées jusqu'au message, à 390 et 1280 px. Lighthouse mobile : 98, 98 et 99.
 - **À relire en wolof avec Babacar :** `une_p`, `occ_h`, `occ`, `occ_mot`, `occ_p`, `occ_n`, `occ_f`, `a_occ`, première question d'`ex_qs`, première phrase de `vp` dans `partage/textes.ts`, et « Ngir » dans le message.
+
+## Étape 6, idées 7, 4, 5 et 3
+- **Idée 7, la vibration :** une petite secousse (40 ms) dans l'espace quand une commande est confirmée ou une somme notée. Android seulement ; ailleurs, et avec « réduire les animations », rien. Testé avec un faux vibreur dans un vrai navigateur, pas sur un vrai téléphone.

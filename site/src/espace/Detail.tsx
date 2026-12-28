@@ -70,6 +70,9 @@ function useSaisie(id: number, lue: DetailCommande | null, relire: () => void) {
   return { commande, saisie, changer, vider, recevoir };
 }
 
+/** Une petite secousse quand une commande est confirmée ou une somme notée. Android seulement : ailleurs, et avec « réduire les animations », rien ne se passe. */
+const vibrer = (): void => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(40); };
+
 export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   const { faire, dire } = useDonnees();
   const lecture = useLecture<DetailCommande>(`/espace/commandes/${id}`);
@@ -85,8 +88,10 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
     setOccupe(true);
     try {
       const { version } = await vider();
-      recevoir(await faire<CommandeChangee>((r) => r.probleme ? 'Somme notée, mais il manque des poulets' : typeof phrase === 'string' ? phrase : phrase(r.commande),
-        () => appeler<CommandeChangee>(`/espace/commandes/${id}/${chemin}`, 'POST', { version, ...corps })));
+      const avant = c.statut, r = await faire<CommandeChangee>((r) => r.probleme ? 'Somme notée, mais il manque des poulets' : typeof phrase === 'string' ? phrase : phrase(r.commande),
+        () => appeler<CommandeChangee>(`/espace/commandes/${id}/${chemin}`, 'POST', { version, ...corps }));
+      if (chemin === 'encaisser' || (r.commande.statut === 'CONFIRMEE' && avant !== 'CONFIRMEE')) vibrer();
+      recevoir(r);
       return true;
     } catch (e) { lecture.relire(); dire(phraseErreur(e)); return false; } finally { setOccupe(false); }
   };
