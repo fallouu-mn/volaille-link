@@ -3,8 +3,10 @@ import type { Fait, Moyen, Reglages as LesReglages } from '../../../partage/mode
 import { enHeure } from '../public/mots.ts';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
+import { Fetes } from './Fete.tsx';
 import { Chiffre, Volontaire } from './Gestes.tsx';
 import { MOYENS, numero as enNumero } from './mots.ts';
+import { CarteAImprimer } from './Partage.tsx';
 import { SurLeSite } from './SurLeSite.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -15,7 +17,7 @@ const suite = (de: number, a: number): number[] => Array.from({ length: a - de +
 export function Reglages() {
   const { donnees, faire, dire } = useDonnees();
   const [voulu, setVoulu] = useState<Partial<LesReglages>>({});
-  const [ouvert, setOuvert] = useState<'numero' | 'motDePasse' | null>(null);
+  const [ouvert, setOuvert] = useState<'numero' | 'motDePasse' | 'carte' | null>(null);
   if (!donnees) return <><div className="tt"><h1>Réglages</h1></div><Attente /></>;
   // Le choix se voit dès l'appui, puis le serveur le confirme ou le refuse.
   const r = { ...donnees.reglages, ...voulu }, fermer = () => setOuvert(null);
@@ -48,9 +50,13 @@ export function Reglages() {
         return <label className="regl" key={m}><span><b>{nom}</b>{dernier && <small>Il en faut au moins un</small>}</span><input className="int" type="checkbox" checked={actif} disabled={dernier} onChange={() => basculer(m, nom)} /></label>;
       })}</div>
       <SurLeSite />
+      <Fetes />
+      <h2>Votre carte</h2>
+      <div className="bloc"><div className="regl"><span><b>Carte avec code QR</b><small>À donner ou à coller. Le code ouvre WhatsApp avec vous.</small></span><span className="act"><button type="button" onClick={() => setOuvert('carte')}>Voir la carte</button></span></div></div>
       <h2>Connexion</h2>
       <div className="bloc"><div className="regl"><span><b>Mot de passe</b><small>Pour entrer dans cet espace</small></span><span className="act"><button type="button" onClick={() => setOuvert('motDePasse')}>Changer</button></span></div></div>
       {ouvert === 'numero' && <Numero actuel={r.whatsapp} fermer={fermer} enregistrer={(whatsapp) => changer('Numéro changé sur le site', { whatsapp })} />}
+      {ouvert === 'carte' && <CarteAImprimer numero={r.whatsapp} fermer={fermer} />}
       {ouvert === 'motDePasse' && <MotDePasse fermer={fermer} />}
     </>
   );

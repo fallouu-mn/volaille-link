@@ -213,11 +213,20 @@
   .avis blockquote:first-child cite { margin-top: 24px; font-size: 18px; }
   @media (max-width: 760px) { .avis .liste { grid-template-columns: 1fr; } .avis blockquote + blockquote { margin-left: 12vw; } .avis blockquote + blockquote + blockquote { margin: 0 12vw 0 0; } }
 
-  .fete { background: var(--crete); color: #fff; padding: 26px var(--pad); }
-  .fete .wrap { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; }
-  .fete h3 { font-size: 26px; }
-  .fete p { margin-right: auto; }
-  .fete .btn { background: #fff; color: var(--nuit); }
+  /* Une fête : juste après l'ouverture, avec les prochains arrivages à réserver */
+  .fete { background: var(--crete); color: #fff; padding: clamp(40px, 5vw, 68px) var(--pad); }
+  .fete .avec { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px clamp(32px, 6vw, 90px); align-items: center; }
+  .fete h2 { font-size: clamp(38px, 5.4vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -.025em; text-wrap: balance; }
+  .fete p { margin-top: 14px; font-size: 19px; max-width: 30em; }
+  .fete .btn { background: #fff; color: var(--nuit); margin-top: 24px; }
+  .fete h3 { font-size: 24px; margin-bottom: 8px; }
+  .fete ul { list-style: none; margin: 0; padding: 0; }
+  .fete li { border-top: 2px solid rgb(255 255 255 / .38); }
+  .fete a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; color: inherit; text-decoration: none; }
+  .fete a b { display: block; font: 700 24px/1.15 var(--titres); }
+  .fete a span > span, .fete a small { display: block; font-size: 16px; }
+  .fete a:hover b { text-decoration: underline; text-decoration-thickness: 2px; }
+  .fete a svg { width: 26px; height: 26px; flex: none; }
 
   /* « C'est pour quelle occasion ? » : cinq réponses écrites en grand, puis le nombre, et la troupe qui le suit. */
   /* « clip » : rien ne peut faire défiler la section à l’intérieur d’elle-même. Les vieux Safari gardent « hidden ». */
@@ -238,7 +247,7 @@
 
   @media (max-width: 860px) {
     .rencontre:not(.visage) { grid-template-columns: 1fr; }
-    .etal, .seul > .offre { grid-template-columns: 1fr; }
+    .etal, .seul > .offre, .fete .avec { grid-template-columns: 1fr; }
     .seul > .offre .quoi { margin-top: 0; }
     .livre .wrap { grid-template-columns: 1fr; }
     .livre .tx { order: -1; }

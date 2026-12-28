@@ -239,3 +239,15 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Dans Réglages :** pour le visage, le cadre part du haut de la photo. Une photo 4:5 est donc gardée en entier.
 - **Essayé sur le PC avec les vrais fichiers de Fallou** (portrait 1240 × 1550, vocal MP3 de 29,7 secondes), sans rien publier et sans les mettre dans Git. Fallou les ajoute lui-même dans Réglages, quand Cloudinary sera branché.
 - **Preuves :** un nouveau contrôle à l'écran, de 320 à 1366 px, avec et sans vocal.
+
+## Étape 6, partie 6 : partage et fêtes
+- **Partager une offre** (Stocks, bouton « Partager ») : une image 1080 × 1350 pour le statut WhatsApp, avec le stock, le type, la date, la zone, le jour du stock et le code QR. Ni prix, ni éleveur. Le bouton n'existe que pour les offres visibles sur le site.
+- **Carte de Babacar** (Réglages, « Votre carte ») : 85 × 55 mm, à partager, à enregistrer, ou à imprimer par dix sur une feuille A4.
+- **Le code QR ouvre WhatsApp**, pas le site : son adresse n'existe pas encore. Si le numéro WhatsApp change, il faut refaire les cartes.
+- **Fêtes** (Réglages, « Fêtes ») : Korité, Gamou, fin d'année ou une autre. Babacar choisit les dates et peut changer les textes. L'accueil montre alors la fête juste après l'ouverture, avec trois arrivages à réserver au plus. Elle s'arrête toute seule. « Annuler » remet tout.
+- **Wolof à relire avec Babacar** (`partage/fetes.ts`) : « Kori gi jege na », « Gàmmu gi jege na », « Xewi mujjug at mi jege nañu », « Waxal Babacar ñaata ginaar nga soxla, ak ban bés. »
+- **Pas encore vérifié :** le bouton « Partager » et le code QR sur un vrai téléphone, l'impression sur du papier, et une image faite avec une vraie photo de Cloudinary.
+- **Preuves :** `npm run verifier` code 0 : types corrects, 80 tests rapides sur 80, site construit, 31 contrôles à l'écran sur 31. `npm run test:base` code 0 : 144 sur 144. Serveur sur `dev` : « Base déjà à jour », « Serveur prêt », `/api/espace/fete` fermée sans session (401).
+- **Lighthouse mobile, sur le PC :** accueil 98, liste 99, fiche 98. Accueil avec la photo de Babacar, son vocal et une fête : 98 et 97.
+- **À décider :** la petite phrase « Livré par Babacar. », vert foncé sur rouge dans « Vivant ou prêt à cuire », manque un peu de contraste (3,2 au lieu de 4,5). Elle vient de la maquette validée : rien n'a été changé.
+- **Suite :** brancher Cloudinary et essayer les vrais fichiers, puis la partie 7 (notifications), après l'accord de Fallou.

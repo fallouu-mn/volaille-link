@@ -1,5 +1,6 @@
-const COQ = 'M4 104C22 104 30 92 27 72C24 52 12 40 18 24C30 40 46 56 68 55C90 54 94 40 97 27C100 10 116 4 128 12C136 17 138 25 137 32L152 39L136 45C136 72 128 104 92 108C64 111 40 100 30 78C38 116 90 122 166 108';
-export const Logo = () => <svg viewBox="0 0 170 120" aria-hidden="true"><path pathLength={1} d={COQ} /><path className="c" pathLength={1} d="M100 14C96 2 106-2 110 5C113-6 124-5 124 4C131-2 138 4 134 13" /></svg>;
+export const COQ = 'M4 104C22 104 30 92 27 72C24 52 12 40 18 24C30 40 46 56 68 55C90 54 94 40 97 27C100 10 116 4 128 12C136 17 138 25 137 32L152 39L136 45C136 72 128 104 92 108C64 111 40 100 30 78C38 116 90 122 166 108';
+export const CRETE = 'M100 14C96 2 106-2 110 5C113-6 124-5 124 4C131-2 138 4 134 13';
+export const Logo = () => <svg viewBox="0 0 170 120" aria-hidden="true"><path pathLength={1} d={COQ} /><path className="c" pathLength={1} d={CRETE} /></svg>;
 
 export const Baobab = ({ x, y, taille, couleur }: { x: number; y: number; taille: number; couleur: string }) => (
   <g transform={`translate(${x} ${y}) scale(${taille})`} fill={couleur}>

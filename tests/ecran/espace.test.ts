@@ -171,3 +171,68 @@ test('vocal de Babacar : écouté avant d’être publié, avec son texte dans l
     assert.deepEqual(o.erreurs, []);
   } finally { s.fermer(); }
 });
+
+/** Note chaque mot écrit sur une image, et ouvre un écran de l'espace. */
+const avecMots = async (l: number, h: number, url: string): Promise<Onglet> => {
+  const o = await nav.onglet(l, h);
+  await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `window.__mots=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...r){window.__mots.push([t,r[2]>=this.measureText(t).width]);return f.call(this,t,...r)}` });
+  await o.cmd('Page.navigate', { url });
+  return o;
+};
+
+test('partager une offre : une image prête, sans prix ni éleveur, et rien pour des poulets cachés', { skip: sauter }, async () => {
+  const s = await servir({ ...REPONSES, '/api/espace/offres': [{ ...offre, nomType: 'Un type de poulet au nom vraiment très long, ajouté par Babacar', poids: '1,5 à 1,8 kg' }, { ...offre, id: 2, visible: false, enVente: false }] });
+  try {
+    await Promise.all(([[390, 844], [1280, 800]] as const).map(async ([l, h]) => {
+      const o = await avecMots(l, h, `${s.adresse}/espace/stocks`);
+      await o.jusqua(bouton('Partager'));
+      assert.equal(await o.lire(`[...document.querySelectorAll('.stock .act button')].filter(b=>b.textContent==='Partager').length`), 1);
+      await o.lire(`${bouton('Partager')}.click()`); await o.jusqua(`document.querySelector('.tir .image img')?.naturalWidth`);
+      const v = await o.lire<{ taille: number[]; alt: string; mots: [string, boolean][]; nom: string; large: number }>(`(()=>{const i=document.querySelector('.tir .image img');return{taille:[i.naturalWidth,i.naturalHeight],alt:i.alt,mots:window.__mots,nom:document.querySelector('.tir a[download]').download,large:document.documentElement.scrollWidth-innerWidth}})()`);
+      assert.deepEqual([v.taille, v.nom, v.large <= 0], [[1080, 1350], 'volaille-link-1.jpg', true]);
+      assert.equal(await o.lire(`[...document.querySelectorAll('.tir svg')].filter(s=>!s.closest('button')&&s.checkVisibility()).length`), 0, 'le poulet est seulement dans l’image');
+      assert.ok(v.mots.length >= 8 && v.mots.every(([, tient]) => tient), JSON.stringify(v.mots));
+      assert.doesNotMatch(v.alt + JSON.stringify(v.mots), /Modou|3.?[05]00|\b500\b|CFA|prix/i);
+      assert.deepEqual(o.erreurs, []);
+    }));
+  } finally { s.fermer(); }
+});
+
+test('la carte à imprimer : dix cartes sur une seule feuille, et l’espace reste imprimable quand elle est fermée', { skip: sauter }, async () => {
+  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+  try {
+    const o = await avecMots(390, 844, `${s.adresse}/espace/reglages`);
+    await o.jusqua(bouton('Voir la carte')); await o.lire(`${bouton('Voir la carte')}.click()`); await o.jusqua(`document.querySelector('.tir .image img')?.naturalWidth`);
+    assert.deepEqual(await o.lire(`(()=>{const i=document.querySelector('.tir .image img');return[i.naturalWidth,i.naturalHeight]})()`), [1004, 650]);
+    assert.ok((await o.lire<[string, boolean][]>('window.__mots')).every(([, tient]) => tient));
+    await o.cmd('Emulation.setEmulatedMedia', { media: 'print' });
+    const b = await o.lire<{ cartes: number[][]; autres: number }>(`({cartes:[...document.querySelectorAll('.planche img')].map(i=>{const r=i.getBoundingClientRect();return[r.width/96*25.4,r.height/96*25.4].map(x=>Math.round(x*10)/10)}),autres:[...document.body.children].filter(e=>!e.matches('.planche')&&e.checkVisibility()).length})`);
+    assert.deepEqual(b, { cartes: Array(10).fill([85, 55]), autres: 0 });
+    const r = await o.cmd('Page.printToPDF', { preferCSSPageSize: true, printBackground: true }), pdf = Buffer.from((r.result ?? r).data, 'base64').toString('latin1');
+    assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 1, 'une seule feuille');
+    await o.cmd('Emulation.setEmulatedMedia', { media: '' });
+    await o.lire(`document.querySelector('.tir [aria-label=Fermer]').click()`); await o.jusqua(`!document.querySelector('.tir')`);
+    assert.deepEqual(await o.lire(`[document.body.className.includes('imprime'),document.querySelectorAll('.planche').length]`), [false, 0]);
+    assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
+});
+
+test('préparer une fête : les dates viennent de Babacar, et le wolof manquant est signalé', { skip: sauter }, async () => {
+  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null, action: 5 } });
+  try {
+    const o = await nav.onglet(390, 844), erreur = () => o.lire<string>(`document.querySelector('.tir form [role=alert]').textContent`), publier = async () => { await o.lire(`document.querySelector('.tir form .btn').click()`); await o.attendre(100); };
+    const ecrire = async (i: number, v: string) => { await o.lire(`(()=>{const c=document.querySelectorAll('.tir form input:not([type=radio]),.tir form textarea')[${i}];Object.getOwnPropertyDescriptor(Object.getPrototypeOf(c),'value').set.call(c,${JSON.stringify(v)});c.dispatchEvent(new Event('input',{bubbles:true}))})()`); await o.attendre(60); };
+    await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+    await o.jusqua(bouton('Préparer une fête')); await o.lire(`${bouton('Préparer une fête')}.click()`); await o.jusqua(`document.querySelector('.tir .choix')`);
+    assert.equal(await o.lire(`document.querySelectorAll('.tir input[type=date]').length`), 0, 'd’abord la fête');
+    await o.lire(`[...document.querySelectorAll('.tir .choix label')].find(l=>l.textContent==='Korité').querySelector('input').click()`); await o.jusqua(`document.querySelector('.apercu-f')`);
+    await publier(); assert.match(await erreur(), /premier et le dernier jour/, 'aucune date n’est inventée');
+    await ecrire(1, '2020-01-01'); await publier(); assert.match(await erreur(), /après le premier/);
+    const fin = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), debut = LA.slice(0, 10);
+    await ecrire(1, fin); await ecrire(4, ''); assert.match(await o.lire<string>(`document.querySelector('.tir .avertit').textContent`), /titre en wolof/);
+    await publier(); await o.jusqua(`!document.querySelector('.tir')`);
+    const corps = JSON.parse(s.recus.find((r) => r.methode === 'PUT')!.corps);
+    assert.deepEqual([corps.titreFr, corps.titreWo, corps.debut, corps.fin], ['La Korité approche', null, debut, fin]);
+    assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
+});

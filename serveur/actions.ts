@@ -20,15 +20,15 @@ const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
   avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le'],
-  reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_texte_fr', 'vocal_texte_wo'],
+  reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_texte_fr', 'vocal_texte_wo', 'fete_titre_fr', 'fete_titre_wo', 'fete_texte_fr', 'fete_texte_wo', 'fete_debut', 'fete_fin'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
 
 async function revenir(c: pg.PoolClient, table: keyof typeof CHAMPS, id: number, avant: Ligne, apres: Ligne): Promise<void> {
   const actuel = (await c.query<{ l: Ligne }>(`SELECT to_jsonb(t) AS l FROM ${table} t WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.l;
   const noms: string[] = CHAMPS[table].filter(change(avant, apres));
-  // Les deux heures vont ensemble : remettre l'une sans regarder l'autre pourrait finir avant de commencer. Le message vocal et son texte aussi.
-  const lies = ['heure_', 'vocal_'].filter((d) => noms.some((n) => n.startsWith(d))).flatMap((d) => CHAMPS[table].filter((n) => n.startsWith(d)));
+  // Les deux heures vont ensemble : remettre l'une sans regarder l'autre pourrait finir avant de commencer. Le message vocal et son texte aussi, comme une fête et ses dates.
+  const lies = ['heure_', 'vocal_', 'fete_'].filter((d) => noms.some((n) => n.startsWith(d))).flatMap((d) => CHAMPS[table].filter((n) => n.startsWith(d)));
   if (!actuel || [...noms, ...lies].some(change(actuel, apres))) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
   if (table === 'offre') {
     // La variation inverse, et non l'ancien chiffre : une vente faite entre-temps n'est pas effacée.

@@ -12,6 +12,7 @@ import { routesConnexion, sessionOuverte } from './connexion.ts';
 import { routesCommandes } from './espace-commandes.ts';
 import { routesEleveurs } from './espace-eleveurs.ts';
 import { routesBabacar } from './espace-babacar.ts';
+import { routesFete } from './espace-fete.ts';
 import { routesOffres } from './espace-offres.ts';
 import { routesAttentes } from './espace-attentes.ts';
 import { routesAvis } from './espace-avis.ts';
@@ -84,6 +85,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     await espace.register(routesPhotos, { base, cloudinary });
     await espace.register(routesVocal, { base, cloudinary });
     await espace.register(routesBabacar, { base, cloudinary });
+    await espace.register(routesFete, { base });
     await espace.register(routesReglages, { base });
     await espace.register(routesAttentes, { base });
     await espace.register(routesAvis, { base });

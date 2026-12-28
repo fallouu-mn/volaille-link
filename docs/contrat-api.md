@@ -49,6 +49,9 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/vocal` | le son lui-même (`application/octet-stream`, 8 Mo) : Ogg, M4A, 3GP, AMR, MP3 ou AAC. Converti en MP3, renvoie `{ vocalUrl, duree }`. 400 au-dessus d'une minute, 503 sans Cloudinary. Rien n'est encore publié |
 | GET | `/api/espace/babacar` | `SurBabacar` : les trois photos, le vocal avec son texte en français et en wolof, l'année des débuts |
 | PATCH | `/api/espace/babacar` | seulement ce qui change ; `null` retire. `vocal` va toujours avec ses deux textes. Renvoie `{ action }`. 409 si le fichier n'est plus disponible |
+| GET | `/api/espace/fete` | `{ fete }` : `FeteEspace` ou `null`. Une fête terminée est encore renvoyée ici, plus au site |
+| PUT | `/api/espace/fete` | `FeteEspace` en entier. Titre en français et deux dates obligatoires, trois mois au maximum, dernier jour pas encore passé. Renvoie `{ action }` |
+| DELETE | `/api/espace/fete` | arrête et efface la fête. Renvoie `{ action }` |
 | GET | `/api/espace/commandes?statut=&client=` | `ListeCommandes` : les 200 plus récentes, et le nombre par statut |
 | POST | `/api/espace/commandes` | `AjoutCommande` : reçue par téléphone ou en personne |
 | GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, les stocks où prendre, et l'arrivage choisi |

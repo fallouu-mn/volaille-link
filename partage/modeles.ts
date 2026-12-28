@@ -129,6 +129,8 @@ export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 's
 /** Ce que Babacar montre de lui sur le site. `depuis` : l'année de ses débuts. */
 export interface SurBabacar { photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null; vocal: { url: string; texteFr: string; texteWo: string } | null; depuis: number | null }
 export type ChangementBabacar = Partial<SurBabacar>;
+/** Une fête mise en avant sur l'accueil, du premier au dernier jour compris (« AAAA-MM-JJ »). Sans titre en wolof, elle n'apparaît pas en wolof. */
+export interface FeteEspace { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null; debut: string; fin: string }
 
 /** Réponse à chaque changement. `action` sert à l'annuler pendant 30 secondes. */
 export interface Fait { action: number | null }

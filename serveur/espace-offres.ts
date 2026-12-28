@@ -31,9 +31,12 @@ const details = { poids: { type: ['string', 'null'], maxLength: 40 }, photoUrl: 
 const corps = (required: string[], properties: object) => ({ type: 'object', additionalProperties: false, required, properties });
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
-const verifierJour = (j: string): void => {
+export const dateReelle = (j: string): void => {
   const d = new Date(`${j}T00:00:00Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== j) throw new Refus(400, 'Cette date n’existe pas.');
+};
+const verifierJour = (j: string): void => {
+  dateReelle(j);
   if (j <= jourDakar()) throw new Refus(400, 'Choisissez une date à partir de demain.');
 };
 

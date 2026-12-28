@@ -126,6 +126,10 @@ test('une partie sans contenu n’apparaît pas', () => {
   assert.ok(/<cite><b>Awa<\/b><span>Restaurant<\/span><span>Rufisque<\/span><\/cite>/.test(plein) && /<cite><span>Restaurant<\/span><\/cite>/.test(seul));
   // Une fête sans texte wolof ne montre pas du français.
   assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
+  // La fête passe avant tout le reste, avec les prochains arrivages encore ouverts : ni les poulets déjà là, ni l'arrivage complet.
+  const fete = plein.slice(plein.indexOf('class="fete"'), plein.indexOf('class="bab band"'));
+  assert.deepEqual([...fete.matchAll(/href="(\/offre\/\d+)"/g)].map((m) => m[1]), ['/offre/4']);
+  assert.ok(fete.includes('Prêts le 10 janvier'));
   for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /à venir|exemple d|maquette/i, nom);
 });
 

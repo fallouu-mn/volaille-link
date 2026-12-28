@@ -325,3 +325,25 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
   .rg .act > * { justify-content: center; }
 }
 @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
+
+/* Image d'une offre, carte à imprimer */
+.tir .image { margin-top: 16px; border-radius: 20px; overflow: hidden; background: var(--brume); box-shadow: 0 0 0 1px #d3e2d7; }
+.tir .image img { display: block; width: 100%; height: 100%; }
+.tir a.btn { display: grid; place-items: center; }
+.tir .btn.clair { background: var(--brume); color: var(--nuit); }
+.planche { display: none; }
+@page { size: A4; margin: 10mm 0; }
+@media print {
+  body.imprime { background: #fff; }
+  body.imprime > *:not(.planche) { display: none !important; }
+  .planche { display: grid; grid-template-columns: 85mm 85mm; grid-auto-rows: 55mm; justify-content: center; }
+  .planche img { width: 85mm; height: 55mm; box-shadow: inset 0 0 0 .2mm #b8c7bd; outline: .2mm dashed #b8c7bd; outline-offset: -.1mm; }
+}
+
+/* Fête */
+.tir textarea.court { min-height: 84px; }
+.tir .langue label + label { margin-top: 14px; }
+.apercu-f { background: var(--crete); color: #fff; border-radius: 20px; padding: 16px 18px; display: grid; gap: 14px; }
+.apercu-f small { display: block; font-weight: 600; }
+.apercu-f b { display: block; font: 800 24px/1.1 'Gabarito Variable', 'Gabarito Plus', sans-serif; }
+.apercu-f p { margin-top: 4px; }

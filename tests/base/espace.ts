@@ -16,9 +16,9 @@ export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'l
   /** Un numéro neuf à chaque appel. */
   const numero = (): string => `76 1${String(++suivant).padStart(6, '0')}`;
 
-  const appeler = (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) =>
+  const appeler = (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: object) =>
     app.inject({ method, url: `/api/espace${url}`, cookies: { vl_session: 'jeton' }, headers: { origin: 'http://localhost:5173' }, ...(payload && { payload }) });
-  const demander = async (method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object, attendu = 200) => {
+  const demander = async (method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: object, attendu = 200) => {
     const r = await appeler(method, url, payload);
     assert.equal(r.statusCode, attendu, `${method} ${url} ${r.body}`);
     return r.json();

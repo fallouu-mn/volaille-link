@@ -24,7 +24,7 @@ import { useTitre } from './titre.ts';
 export function Accueil() {
   const { t } = useLangue();
   useTitre(t('titre'));
-  return <><Ouverture /><Encore /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Fete /><Gros /><FilMarge /></div></>;
+  return <><Ouverture /><Encore /><Fete /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Gros /><FilMarge /></div></>;
 }
 
 /** Le nombre de poulets, comme un compteur qui tourne. */
@@ -168,14 +168,21 @@ function Avis() {
   );
 }
 
+/** La fête choisie par Babacar, avec les prochains arrivages à réserver. Le serveur ne l'envoie que du premier au dernier jour. */
 function Fete() {
   const { langue, t } = useLangue();
   const { ouvrir } = useFeuille();
-  const fete = useContenu().contenu?.accueil.fete;
+  const { contenu } = useContenu(), fete = contenu?.accueil.fete;
   // Une fête sans titre en wolof n'apparaît pas en wolof, plutôt que de montrer du français.
   const titre = langue === 'wo' ? fete?.titreWo : fete?.titreFr, texte = langue === 'wo' ? fete?.texteWo : fete?.texteFr;
   if (!titre) return null;
-  return <div className="fete"><div className="wrap"><h3>{titre}</h3><p>{texte}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div></div>;
+  const arrivages = (contenu?.offres ?? []).filter((o) => o.disponibleLe && o.stock > 0).sort((a, b) => a.disponibleLe!.localeCompare(b.disponibleLe!)).slice(0, 3);
+  return (
+    <div className="fete"><div className={arrivages.length ? 'wrap avec' : 'wrap'}>
+      <div><h2>{titre}</h2>{texte && <p>{texte}</p>}<button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div>
+      {arrivages.length > 0 && <div><h3>{t('arr_h')}</h3><ul>{arrivages.map((o) => <li key={o.id}><Link to={`/offre/${o.id}`}><span><b>{mentionOffre(o, langue, t)}</b><span>{nPoulets(o.stock, langue)}, {nomType(o, langue)}</span><small>{o.zone}</small></span><Icone nom="apres" /></Link></li>)}</ul></div>}
+    </div></div>
+  );
 }
 
 /**

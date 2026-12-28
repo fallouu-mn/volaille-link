@@ -112,6 +112,12 @@
 | Lieu caché dans un vocal | Le nom et la position écrits par le téléphone sont effacés avant l'envoi (M4A, 3GP, MP3, AAC) | Un iPhone nomme ses enregistrements d'après le lieu : ça pourrait être celui d'un éleveur |
 | Cadre des photos de Babacar | Visage 4:5, au travail 3:2, en livraison carré, les mêmes formes dans l'espace et sur le site | L'aperçu montre exactement ce qui sera publié |
 | Années d'expérience | Année en cours moins l'année des débuts. Sans année : les 5 ans donnés par Fallou (`EXPERIENCE`, `partage/textes.ts`) | Le site compte seul |
+| Photo de Babacar, sa place | Ordinateur : à droite de sa phrase, il regarde vers elle. Téléphone : après son nom, puis le vocal, puis la phrase. Le fil orange passe alors dans la marge | Choix de Fallou. Le visage n'est ni coupé, ni couvert |
+| Code QR | Écrit dans le projet (`site/src/espace/qr.ts`), sans dépendance. 99 textes sur 99 relus par un autre programme (jsQR) | Un petit besoin, pas une bibliothèque de plus |
+| Ce que le QR ouvre | WhatsApp, avec le numéro des réglages, comme dans la maquette. Pas le site | L'adresse du site n'existe pas encore, et une carte imprimée ne se corrige pas |
+| Image d'une offre | Faite dans le téléphone de Babacar, rien n'est envoyé ailleurs. Stock, type, date ou « Disponibles maintenant », zone, poids, jour du stock, QR. Ni prix, ni éleveur. Le bouton existe seulement si le site montre l'offre | Règle absolue 1. Le jour est écrit, car un stock change vite |
+| Carte à imprimer | 85 × 55 mm, dix par feuille A4, fond blanc | Une imprimante ordinaire suffit |
+| Fêtes | Babacar choisit les dates : aucune n'est proposée. Une seule fête à la fois, trois mois au maximum. Elle s'arrête seule. Sur l'accueil, juste après l'ouverture, avec trois arrivages à réserver au plus | La Korité et le Gamou dépendent de la lune. Une faute dans l'année la laisserait très longtemps |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

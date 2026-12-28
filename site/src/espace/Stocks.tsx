@@ -9,12 +9,13 @@ import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { accord, arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { Chiffre } from './Gestes.tsx';
+import { PartagerOffre } from './Partage.tsx';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
-type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes';
+type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes' | 'partager';
 type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
@@ -48,6 +49,7 @@ export function Stocks() {
       {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} />}
       {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} prevenir={() => setOuvert({ quoi: 'prevenir', offre: ouvert.offre })} />}
       {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} regler={() => setOuvert({ quoi: 'reservations', offre: ouvert.offre })} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
+      {ouvert?.quoi === 'partager' && <PartagerOffre offre={ouvert.offre} fermer={fermer} />}
       {ouvert?.quoi === 'attentes' && <APrevenir offre={donnees?.offres.find((o) => o.id === ouvert.offre.id) ?? ouvert.offre} fermer={fermer} />}
       {(ouvert?.quoi === 'reservations' || ouvert?.quoi === 'prevenir') && <Reservations key={ouvert.quoi} offreId={ouvert.offre.id} prevenir={ouvert.quoi === 'prevenir'} fermer={fermer} />}
     </>
@@ -96,6 +98,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
         {etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe && <button type="button" className="ok" onClick={() => ouvrir('arrivee')}>Ils sont arrivés</button>}
         {etat === 'A_VERIFIER' && <button type="button" className="ok" onClick={verifier}>Toujours bon</button>}
         <button type="button" onClick={() => ouvrir('modifier')}>{etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe ? 'Changer la date' : 'Modifier'}</button>
+        {o.enVente && o.stock > 0 && <button type="button" onClick={() => ouvrir('partager')}>Partager</button>}
         {etat === 'ARRIVAGE' && !o.compteLe && <button type="button" className="tot" onClick={() => ouvrir('arrivee')}>Déjà arrivés ?</button>}
       </div>
     </div>
