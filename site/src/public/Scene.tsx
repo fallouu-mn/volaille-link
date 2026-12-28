@@ -1,28 +1,31 @@
 import { useRef, type CSSProperties } from 'react';
 import { Silhouette } from '../Poulet.tsx';
 import { Baobab } from './Dessins.tsx';
-import { usePause } from './mouvement.ts';
+import { useApres, usePause, useTelephone } from './mouvement.ts';
 
-interface Marcheur { typeId: number; x: number; y: number; taille: number; duree: number; deja: number; gauche?: boolean }
+interface Marcheur { typeId: number; x: number; y: number; taille: number; duree: number; deja: number; gauche?: boolean; simple?: boolean; bords?: readonly [number, number] }
 /**
  * Un poulet qui traverse la scène : il avance, s'arrête pour picorer, repart. `duree` en secondes, `deja` : la part du chemin déjà faite au début.
- * Sans animation, il reste à sa place `x`.
+ * `bords` : la partie de la scène qu'il traverse. Sans animation, il reste à sa place `x`.
  */
-function Marcheur({ typeId, x, y, taille, duree, deja, gauche = false }: Marcheur) {
-  const large = 200 * taille, bord = gauche ? 1440 + large - x : -large - x, chemin = (gauche ? -1 : 1) * (1440 + 2 * large);
+function Marcheur({ typeId, x, y, taille, duree, deja, gauche = false, simple = false, bords: [de, a] = [0, 1440] }: Marcheur) {
+  const large = 200 * taille, bord = gauche ? a + large - x : de - large - x, chemin = (gauche ? -1 : 1) * (a - de + 2 * large);
   const style = { '--a': `${bord}px`, '--b': `${bord + chemin * 0.325}px`, '--c': `${bord + chemin * 0.675}px`, '--d': `${bord + chemin}px`,
     '--v': `${duree}s`, '--s': `${-duree * deja}s`, '--p': `${0.34 + taille * 0.3}s` } as CSSProperties;
-  return <g className="marche" style={style}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={gauche} marche /></g>;
+  return <g className="marche" style={style}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={gauche} simple={simple} marche /></g>;
 }
-const Pose = ({ rythme, deja, ...p }: { typeId: number; x: number; y: number; taille: number; retourne?: boolean; rythme: number; deja: number }) =>
+const Pose = ({ rythme, deja, ...p }: { typeId: number; x: number; y: number; taille: number; retourne?: boolean; simple?: boolean; rythme: number; deja: number }) =>
   <g style={{ '--v': `${rythme}s`, '--s': `${-deja}s` } as CSSProperties}><Silhouette {...p} vit /></g>;
 
-/** Le lever du soleil sur la ferme. Chaque poulet a son rythme. Tout s'arrête quand la scène quitte l'écran. */
-export function Scene() {
+/** Le lever du soleil sur la ferme. Chaque poulet a son rythme. Tout s'arrête quand la scène quitte l'écran.
+ * La première image se montre tout de suite, sans bouger ; les mouvements partent de là, `attente` millisecondes plus tard au plus tôt.
+ * Sur téléphone, on ne voit que le milieu : 4 poulets simples suffisent, et ils marchent là où on les voit. */
+export function Scene({ attente = 0 }: { attente?: number }) {
   const scene = useRef<SVGSVGElement>(null);
-  usePause(scene);
+  usePause(scene, useApres(attente));
+  const tel = useTelephone(), milieu = [430, 1010] as const;
   return (
-    <svg className="scene" ref={scene} viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <svg className="scene dort" ref={scene} viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <g className="soleil"><circle cx="930" cy="250" r="170" fill="#ff8a24" /><circle cx="930" cy="250" r="126" fill="#ffa53c" /></g>
       <path d="M0 372C240 318 480 352 760 330C1040 306 1240 330 1440 300V640H0Z" fill="#8fb96a" />
       <Baobab x={1240} y={352} taille={1} couleur="#4f8a55" /><Baobab x={700} y={344} taille={0.42} couleur="#6fa15f" />
@@ -31,15 +34,19 @@ export function Scene() {
         <path d="M0 0H190V96H0Z" fill="#fff3d6" /><path d="M118 0H190V96H118Z" fill="#f0d79f" /><path d="M-22 4L60-54L212 4Z" fill="#d3322a" /><path d="M60-54L212 4H98Z" fill="#a8231d" />
         <path d="M26 96V42H66V96Z" fill="#0b4a32" /><path d="M84 36H104V60H84ZM136 36H168V62H136Z" fill="#0b4a32" />
       </g>
-      <Marcheur typeId={1} x={300} y={356} taille={0.42} duree={96} deja={0.22} />
-      <Marcheur typeId={3} x={1330} y={318} taille={0.4} duree={84} deja={0.5} gauche />
-      <Marcheur typeId={1} x={860} y={350} taille={0.4} duree={104} deja={0.63} />
+      {tel ? <Marcheur typeId={3} x={600} y={346} taille={0.42} duree={46} deja={0.55} bords={milieu} simple /> : <>
+        <Marcheur typeId={1} x={300} y={356} taille={0.42} duree={96} deja={0.22} />
+        <Marcheur typeId={3} x={1330} y={318} taille={0.4} duree={84} deja={0.5} gauche />
+        <Marcheur typeId={1} x={860} y={350} taille={0.4} duree={104} deja={0.63} />
+      </>}
       <path d="M0 520C360 452 760 512 1060 486C1240 470 1360 482 1440 470V640H0Z" fill="#17683f" />
-      <Marcheur typeId={2} x={160} y={416} taille={0.8} duree={70} deja={0.31} />
-      <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={58} deja={0.52} />
-      <Marcheur typeId={1} x={1040} y={404} taille={0.78} duree={78} deja={0.34} gauche />
+      {tel ? <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={38} deja={0.6} bords={milieu} simple /> : <>
+        <Marcheur typeId={2} x={160} y={416} taille={0.8} duree={70} deja={0.31} />
+        <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={58} deja={0.52} />
+        <Marcheur typeId={1} x={1040} y={404} taille={0.78} duree={78} deja={0.34} gauche />
+      </>}
       <path d="M0 604C420 556 900 616 1440 566V640H0Z" fill="#0b4a32" />
-      <Pose typeId={1} x={400} y={336} taille={1.68} rythme={7} deja={1} /><Pose typeId={2} x={1200} y={380} taille={1.42} retourne rythme={9.4} deja={6.2} />
+      <Pose typeId={1} x={400} y={336} taille={1.68} rythme={7} deja={1} simple={tel} /><Pose typeId={2} x={1200} y={380} taille={1.42} retourne rythme={9.4} deja={6.2} simple={tel} />
       <path d="M0 632C420 598 900 646 1440 606V640H0Z" fill="#07281c" />
     </svg>
   );

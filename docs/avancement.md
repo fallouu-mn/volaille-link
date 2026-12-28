@@ -125,12 +125,14 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Seul l'accueil est fai
   - `npm run verifier` : 53 tests réussis sur 53, site construit. Tests avec la base `test` refaits : 16, 54 et 44, donc 114 sur 114.
   - Navigateur : 12 contrôles réussis (un doigt et la molette font défiler la page, deux doigts et Ctrl + molette bougent la carte, clavier, wolof, 320 px, rien de chargé à l'ouverture), puis 3 pannes du service simulées : le dessin reste, sans message.
   - Captures dans `C:\volaille-link-temp\captures\etape5\carte` (hors de Git).
-- **Lighthouse mobile, accueil construit, 3 mesures :** performance 81, 76 et 77 (75, 76 et 72 avant la carte). Accessibilité 97, bonnes pratiques 100, référencement 100. Premier affichage 0,9 à 1,0 s, blocage 620 à 830 ms, décalage 0,089 à 0,11, poids 575 Kio.
-  - **Objectif de 90 pas atteint.** Ce qui bloque : le navigateur met environ 2 secondes à calculer la mise en page, surtout pour la scène animée du haut, et la ligne du nombre de poulets bouge un peu quand les données arrivent.
+- **Lighthouse mobile, accueil construit, 28 décembre 2026 :** trois mesures avant, trois après.
+  - Performance : 76, 77 et 59 avant ; **92, 99 et 99** après. Le 59 vient d'un ralentissement du PC. Accessibilité 97, bonnes pratiques 100, référencement 100.
+  - Blocage : 780 à 5 010 ms avant, 70 à 130 ms après. Décalage : 0,089 à 0,11 avant, 0,004 après.
+  - **Ce qui prenait 2 secondes :** l'ouverture d'Arial avant nos polices, pas la scène. Voir « Polices » dans `decisions.md`. La scène comptait pour environ 1,2 seconde d'activité étalée sur 5 secondes.
+  - Au départ de la scène : 0,0 px d'écart entre l'image fixe et le premier mouvement.
   - Mesuré avec un relais qui retire l'en-tête `Cross-Origin-Opener-Policy`, sinon Lighthouse échoue. Le site, lui, garde cet en-tête.
 - **Pas mesuré :** un vrai téléphone Android ou iPhone, et la carte sur un vrai réseau lent.
 - **Reste :**
   - Valider l'accueil, puis faire les autres pages, le rideau à l'entrée de l'espace et le bouton qui devient une coche.
-  - Rapprocher Lighthouse de 90 : alléger la scène au départ et réserver la place du nombre de poulets.
   - Recevoir de Babacar : 3 photos, un vocal, et de vraies photos des poulets.
   - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`) dans `partage/textes.ts`.

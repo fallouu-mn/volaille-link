@@ -9,7 +9,7 @@ html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
 :where(.site) :where(main:focus) { outline: 0; }
 
 .site {
-  --mais2: var(--mais-clair); --vert2: var(--vert-clair); --titres: 'Gabarito Variable', 'Figtree Variable', sans-serif;
+  --mais2: var(--mais-clair); --vert2: var(--vert-clair); --titres: 'Gabarito Variable', 'Gabarito Plus', 'Figtree Variable', 'Figtree Plus', sans-serif;
 
   h2 { font-size: clamp(32px, 4.6vw, 56px); font-weight: 700; }
   h3 { font-weight: 700; }
@@ -102,7 +102,7 @@ html { scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
   .faits dt { font-size: 14px; color: var(--gris); }
   .faits dd { font-weight: 700; }
   .stk { font-size: 46px; font-weight: 800; }
-  .stk small { font: 600 17px 'Figtree Variable', sans-serif; letter-spacing: 0; }
+  .stk small { font: 600 17px 'Figtree Variable', 'Figtree Plus', sans-serif; letter-spacing: 0; }
   .arrive { font-weight: 700; }
   .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 24px; }
   form .choix { margin-bottom: 0; }

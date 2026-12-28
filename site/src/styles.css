@@ -14,8 +14,9 @@
   --pad: max(5vw, 18px);
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: var(--nuit); font: 500 17px/1.55 'Figtree Variable', system-ui, sans-serif; overflow-x: clip; }
-h1, h2, h3 { font-family: 'Gabarito Variable', 'Figtree Variable', sans-serif; line-height: 1.04; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+html { font-family: 'Figtree Variable', 'Figtree Plus', system-ui, sans-serif; }
+body { margin: 0; background: #fff; color: var(--nuit); font: 500 17px/1.55 'Figtree Variable', 'Figtree Plus', system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: 'Gabarito Variable', 'Gabarito Plus', 'Figtree Variable', 'Figtree Plus', sans-serif; line-height: 1.04; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -4,20 +4,19 @@
   /* Ouverture */
   .hero { position: relative; background: linear-gradient(#ffb52e, #ffd269 62%, #ffe6a8); height: max(680px, 100vh); height: max(680px, 100svh); max-height: 980px; overflow: hidden; isolation: isolate; }
   .hero .scene { position: absolute; inset: auto 0 0; width: 100%; height: 72%; z-index: -1; }
-  .aube { position: absolute; inset: 0; z-index: -2; background: linear-gradient(#ff9a3c, #ff7a4a 70%); opacity: 0; animation: aube 2.6s ease-out var(--debut) backwards; }
+  .aube { position: absolute; inset: 0; z-index: -2; background: linear-gradient(#ff9a3c, #ff7a4a 70%); opacity: 0; animation: aube 2.6s ease-out backwards; }
+  .dort + .aube { animation-play-state: paused; }
   .hero .txt { padding: clamp(92px, 12vh, 128px) var(--pad) 0; }
   .hero h1 { font-size: clamp(40px, 7vw, 92px); font-weight: 800; max-width: 12.4em; line-height: 1; }
-  .mot { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
-  .mot i { display: inline-block; font-style: normal; animation: mot .6s var(--ease) calc(var(--debut) + var(--i) * 40ms) backwards; }
   .dispo { display: flex; align-items: center; gap: 22px; margin-top: 26px; flex-wrap: wrap; }
-  .dispo p { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.2; }
+  .dispo p { display: flex; align-items: center; gap: 12px; font-weight: 600; line-height: 1.2; min-height: clamp(40px, 5.2vw, 61px); }
   .compteur { display: flex; align-items: flex-start; font-size: clamp(38px, 5vw, 58px); font-weight: 800; height: 1.04em; overflow: hidden; }
   .roue { display: block; transform: translateY(calc(var(--n) * -10%)); animation: roue 1.1s cubic-bezier(.16, .9, .2, 1) calc(var(--debut) + .25s + var(--i) * 80ms) backwards; }
   .roue b { display: block; height: 1.04em; font-weight: inherit; }
   --debut: .05s;
 
   /* Les poulets vivants. --v : la durée d'un tour, --s : où il en est au départ. */
-  .soleil { animation: leve 2.4s var(--ease) var(--debut) backwards; }
+  .soleil { animation: leve 2.4s var(--ease) backwards; }
   .marche { animation: marche var(--v) linear var(--s) infinite; }
   .elan { animation: elan var(--v) linear var(--s) infinite; opacity: 0; }
   .pose { animation: pose var(--v) linear var(--s) infinite; }
@@ -136,7 +135,7 @@
   .geo .maplibregl-canvas:focus-visible { outline: 3px solid var(--nuit); outline-offset: -3px; border-radius: 28px; }
   .geo .maplibregl-ctrl-group { border-radius: 16px; overflow: hidden; box-shadow: none; }
   .geo .maplibregl-ctrl-group button { width: 46px; height: 46px; }
-  .geo .maplibregl-cooperative-gesture-screen { background: rgba(7, 40, 28, .78); font: 600 18px/1.3 'Figtree Variable', sans-serif; padding: 20px; }
+  .geo .maplibregl-cooperative-gesture-screen { background: rgba(7, 40, 28, .78); font: 600 18px/1.3 'Figtree Variable', 'Figtree Plus', sans-serif; padding: 20px; }
   .vues { position: absolute; top: 12px; left: 12px; display: flex; gap: 4px; background: #fff; border-radius: 99px; padding: 4px; }
   .vues button { min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 700; white-space: nowrap; }
   .vues [aria-pressed=true] { background: var(--nuit); color: #fff; }
@@ -163,7 +162,7 @@
   .avis .liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 48px; margin-top: 40px; }
   .avis blockquote { font-size: 20px; line-height: 1.4; border-top: 4px solid var(--mais); padding-top: 18px; }
   .avis blockquote:first-child { grid-column: 1/-1; font: 700 clamp(28px, 4vw, 50px)/1.15 var(--titres); border: 0; padding: 0; max-width: 20em; }
-  .avis cite { display: block; margin-top: 14px; font: 700 15px 'Figtree Variable', sans-serif; }
+  .avis cite { display: block; margin-top: 14px; font: 700 15px 'Figtree Variable', 'Figtree Plus', sans-serif; }
 
   .fete { background: var(--crete); color: #fff; padding: 26px var(--pad); }
   .fete .wrap { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; }
@@ -197,6 +196,7 @@
   @media (max-width: 760px) {
     .hero { height: max(660px, calc(100vh - 62px)); height: max(660px, calc(100svh - 62px)); }
     .hero .scene { height: 60%; }
+    .dispo p { flex: 1 0 100%; }
     .etape { gap: 18px; }
     .etape.deux { margin-left: 0; }
     .rond { width: 104px; }
@@ -219,7 +219,6 @@
 .site.premiere { --debut: .5s; }
 
 @keyframes aube { from { opacity: 1; } }
-@keyframes mot { from { transform: translateY(115%); } }
 @keyframes roue { from { transform: none; } }
 @keyframes leve { from { transform: translateY(190px); } }
 @keyframes venu { from { transform: translateX(160px); opacity: 0; } }

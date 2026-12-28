@@ -3,15 +3,40 @@ import { useEffect, useState, type RefObject } from 'react';
 /** Le téléphone demande « réduire les animations ». */
 export const calme = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Met les mouvements d'une partie en pause dès qu'elle n'est plus à l'écran : la batterie et le processeur se reposent. */
-export function usePause(partie: RefObject<Element | null>): void {
+/** Vrai quand la page a fini de s'afficher, et au plus tôt après `attente` : avant, le dessin reste sur sa première image. */
+export function useApres(attente: number): boolean {
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    let calmeA = 0;
+    const partir = () => setPret(true);
+    const minuterie = setTimeout(() => { if ('requestIdleCallback' in window) calmeA = requestIdleCallback(partir, { timeout: 1200 }); else partir(); }, attente);
+    return () => { clearTimeout(minuterie); if (calmeA) cancelIdleCallback(calmeA); };
+  }, [attente]);
+  return pret;
+}
+
+/** Vrai sur un écran de téléphone, comme dans nos feuilles de style. */
+export function useTelephone(): boolean {
+  const [tel, setTel] = useState(() => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches);
+  useEffect(() => {
+    const m = matchMedia('(max-width: 760px)'), voir = () => setTel(m.matches);
+    m.addEventListener('change', voir);
+    return () => m.removeEventListener('change', voir);
+  }, []);
+  return tel;
+}
+
+/** Met les mouvements d'une partie en pause dès qu'elle n'est plus à l'écran : la batterie et le processeur se reposent. Tant que `pret` est faux, rien ne change. */
+export function usePause(partie: RefObject<Element | null>, pret = true): void {
   useEffect(() => {
     const e = partie.current;
-    if (!e || !('IntersectionObserver' in window)) return;
+    if (!e || !pret) return;
+    e.classList.remove('dort');
+    if (!('IntersectionObserver' in window)) return;
     const veille = new IntersectionObserver((v) => { e.classList.toggle('dort', !v.at(-1)!.isIntersecting); });
     veille.observe(e);
     return () => veille.disconnect();
-  }, [partie]);
+  }, [partie, pret]);
 }
 
 /** Vrai une fois que la partie a été vue. */

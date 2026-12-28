@@ -59,6 +59,8 @@
 | Carte de livraison | OpenFreeMap (données OpenStreetMap, gratuit, sans clé, sans garantie) avec `maplibre-gl`, dans des fichiers à part chargés près de la section. Le site n'autorise que `https://tiles.openfreemap.org` en plus de lui-même | Accepté par Fallou. Rien ne ralentit l'ouverture |
 | Carte de secours | La carte dessinée reste si le service ne répond pas en 7 secondes, sans message. Économie de données ou réseau lent (2G, 3G) : dessin et bouton « Ouvrir la carte » | Le texte à côté dit déjà tout |
 | Contenu de la carte | Régions de la maquette, Dakar en orange, routes et noms des lieux. Jamais d'éleveur. Au bord de la mer, la vraie côte corrige le dessin simplifié : sans ça, le Plateau semblait hors de la livraison gratuite. Les quartiers de Dakar sont écrits dans `fond.ts` | Demandé par Fallou. Le service ne donne les quartiers que de très près |
+| Polices | `site/src/polices.css` : le morceau principal seul sous le nom de la police, les lettres rares sous « … Plus ». Demandées dès l'ouverture et activées avant de dessiner, 200 ms d'attente au maximum | Sinon Chrome ouvre Arial par précaution : 2 secondes perdues dans Lighthouse, et le titre changeait de forme |
+| Scène de l'accueil | 8 poulets sur ordinateur, 4 plus simples sur téléphone. Une image fixe d'abord, puis le mouvement part de cette image | Demandé par Fallou |
 | Zones de l'accueil | Seulement celles des offres visibles avec du stock | Aucune zone promise sans poulet |
 | Réglages du site | Heures, seuil, moyens de paiement et numéro WhatsApp viennent de la base, jamais du code | Babacar pourra les changer (étape 6) |
 | Limite d'envois | 30 par heure et par adresse, 5 par heure et par numéro | Beaucoup de clients partagent la même adresse sur le réseau mobile |

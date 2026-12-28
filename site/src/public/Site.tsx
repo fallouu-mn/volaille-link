@@ -101,7 +101,8 @@ function MenuBas() {
       <NavLink to="/" end><Icone nom="accueil" />{t('n_accueil')}</NavLink>
       <Link to="/poulets" aria-current={dansPoulets(pathname)}><Icone nom="poulets" />{t('n_poulets')}</Link>
       <NavLink to="/babacar"><Icone nom="babacar" />{t('n_babacar')}</NavLink>
-      {a && <a href={lienWhatsApp(a.whatsapp, t('bonjour'))} target="_blank" rel="noopener noreferrer"><Icone nom="whatsapp" />WhatsApp</a>}
+      {/* Sa place est là avant le numéro : les autres boutons ne bougent pas quand il arrive. */}
+      <a href={a && lienWhatsApp(a.whatsapp, t('bonjour'))} aria-disabled={!a || undefined} target="_blank" rel="noopener noreferrer"><Icone nom="whatsapp" />WhatsApp</a>
       <a {...ENTREE}><Icone nom="cadenas" />Admin</a>
     </nav>
   );

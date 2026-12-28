@@ -14,6 +14,7 @@ import { useFeuille } from './Feuille.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
 import { enPoids, listeMoyens, nombre, nomType } from './mots.ts';
 import { useVu } from './mouvement.ts';
+import { premiereVisite } from './Rideau.tsx';
 import { Scene, Troupe } from './Scene.tsx';
 import { useTitre } from './titre.ts';
 
@@ -22,9 +23,6 @@ export function Accueil() {
   useTitre(t('titre'));
   return <><Ouverture /><Encore /><Babacar /><Offres /><Duo /><Livraison /><Avis /><Fete /><Gros /></>;
 }
-
-/** Les mots montent l'un après l'autre. */
-const Mots = ({ texte }: { texte: string }) => texte.split(' ').map((m, i) => <Fragment key={i}>{i > 0 && ' '}<span className="mot"><i style={{ '--i': i } as CSSProperties}>{m}</i></span></Fragment>);
 
 /** Le nombre de poulets, comme un compteur qui tourne. */
 function Compteur({ n }: { n: number }) {
@@ -37,19 +35,22 @@ function Compteur({ n }: { n: number }) {
 }
 
 function Ouverture() {
-  const { langue, t } = useLangue();
+  const { t } = useLangue();
   const { contenu } = useContenu();
+  const [premiere] = useState(premiereVisite);
   const total = contenu?.accueil.disponibles ?? 0, arrivages = contenu?.offres.some((o) => o.disponibleLe && o.stock > 0);
   const { ouvrir } = useFeuille();
   return (
     <div className="hero">
-      <div className="aube" /><Scene />
+      {/* À la première ouverture, le jour se lève quand le rideau s'en va. */}
+      <Scene attente={premiere ? 450 : 0} /><div className="aube" />
       <div className="txt"><div className="wrap">
-        <h1><Mots key={langue} texte={t('une_h')} /></h1>
+        <h1>{t('une_h')}</h1>
         <div className="dispo">
           {/* Sans aucun poulet à montrer, « Grande quantité » passe devant. */}
           {contenu && !total && !arrivages ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button> : <Link className="btn" to="/poulets">{t('voir')}</Link>}
-          {total > 0 && <p><Compteur n={total} /><span>{t('dispo_jour')}</span></p>}
+          {/* La ligne garde sa place en attendant le nombre : rien ne bouge quand il arrive. */}
+          {(!contenu || total > 0) && <p>{total > 0 && <><Compteur n={total} /><span>{t('dispo_jour')}</span></>}</p>}
         </div>
       </div></div>
     </div>

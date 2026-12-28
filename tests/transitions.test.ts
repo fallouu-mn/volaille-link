@@ -27,6 +27,16 @@ test('chaque passage a sa transition', () => {
   for (const ou of ['/', '/poulets', '/offre/3']) assert.equal(genre(ou, true, true), 'retour', ou);
 });
 
+test('les polices n’obligent pas le téléphone à ouvrir les siennes', () => {
+  // Un seul morceau sous le nom principal, sinon Chrome ouvre Arial avant le premier affichage. Mesuré le 28 décembre 2026 : voir docs/avancement.md.
+  const polices = readFileSync(new URL('../site/src/polices.css', import.meta.url), 'utf8'), page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  for (const nom of ['figtree', 'gabarito']) {
+    const morceaux = [...polices.matchAll(/@font-face \{ font-family: '(\w+) Variable'[^}]*files\/([\w-]+\.woff2)/g)].filter((m) => m[1]!.toLowerCase() === nom).map((m) => m[2]);
+    assert.deepEqual(morceaux, [`${nom}-latin-wght-normal.woff2`]);
+    assert.match(page, new RegExp(`rel="preload" as="font"[^>]*${morceaux[0]}`), 'demandée dès l’ouverture');
+  }
+});
+
 test('les animations ne bougent que `transform`, `opacity`, et le trait des dessins', () => {
   for (const [nom, texte] of [['site.css', css], ['accueil.css', accueil]] as const) for (const m of texte.matchAll(/@keyframes (\w+) \{((?:[^{}]*\{[^{}]*\})*)\s*\}/g))
     for (const p of m[2]!.matchAll(/([a-z-]+):/g)) assert.ok(['transform', 'opacity', 'stroke-dashoffset'].includes(p[1]!), `${nom}, ${m[1]} : ${p[1]}`);
