@@ -56,8 +56,21 @@ const pageEntree = (vers: string, erreur = ''): string => `<!doctype html>
 <body><form method="post" action="/essai"><h1>Version d’essai</h1><p>Les poulets, les éleveurs et les clients sont inventés. Rien n’est à vendre ici.</p>
 <input type="hidden" name="vers" value="${texte(vers)}"><label>Mot de passe de l’essai<input type="password" name="mot" autocomplete="current-password" maxlength="200" required autofocus></label>${erreur && `<p class="e" role="alert">${erreur}</p>`}<button>Entrer</button></form></body></html>`;
 
+/**
+ * Quelle adresse chaque `PROXYS` donnerait. Chaque intermédiaire ajoute une adresse à la fin de la liste : on compte depuis la fin.
+ * Le bon chiffre est le plus petit en face de l'adresse du visiteur. Plus loin, le début de la liste peut être inventé.
+ */
+export const adressesParProxys = (liste: string | undefined): string[] => (liste ?? '').split(',').map((a) => a.trim()).filter(Boolean).reverse().slice(0, 9);
+
+const pageAdresse = (vue: string, reglage: number, adresses: string[]): string => `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Régler PROXYS</title>
+<style>body{margin:0 auto;padding:40px 20px;max-width:520px;color:#07281c;font:500 17px/1.5 system-ui,sans-serif}h1{font-size:28px;line-height:1.15}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid #d3e2d7;overflow-wrap:anywhere}</style></head>
+<body><h1>Régler PROXYS</h1><p>Réglage actuel : <b>PROXYS = ${reglage}</b>. Avec lui, le site voit <b>${texte(vue)}</b>.</p>
+${adresses.length ? `<table><tr><th>PROXYS</th><th>Adresse que le site verrait</th></tr>${adresses.map((a, i) => `<tr><td>${i + 1}</td><td>${texte(a)}</td></tr>`).join('')}</table><p>Cherchez votre adresse internet dans ce tableau. Le bon réglage est le plus petit chiffre en face d’elle.</p>` : '<p>Aucun intermédiaire : c’est normal sur un PC, pas en ligne.</p>'}</body></html>`;
+
 /** Ferme tout le site derrière un mot de passe. À appeler avant les autres routes. */
-export async function fermerEssai(app: FastifyInstance, base: Base, essai: Essai, enLigne: boolean): Promise<void> {
+export async function fermerEssai(app: FastifyInstance, base: Base, essai: Essai, proxys: number): Promise<void> {
+  const enLigne = proxys > 0;
   const signe = (t: string): Buffer => createHmac('sha256', essai.motDePasse).update(t).digest();
   const jeton = signe('vl-essai').toString('base64url');
   const pareil = (a: string, b: string): boolean => timingSafeEqual(signe(a), signe(b));
@@ -83,7 +96,6 @@ export async function fermerEssai(app: FastifyInstance, base: Base, essai: Essai
       await base.query('DELETE FROM essai_connexion WHERE adresse = $1', [cle]);
       return rep.setCookie(COOKIE, jeton, { path: '/', httpOnly: true, secure: enLigne, sameSite: 'lax', maxAge: JOURS * 86_400 }).redirect(vers, 303);
     });
-    // Pour régler PROXYS : si ce n'est pas l'adresse internet du visiteur, le chiffre n'est pas le bon.
-    porte.get('/essai/adresse', (req, rep) => rep.type('text/plain; charset=utf-8').header('Cache-Control', 'no-store').send(`Votre adresse internet, vue par le site : ${req.ip}`));
+    porte.get('/essai/adresse', (req, rep) => rep.type('text/html; charset=utf-8').header('Cache-Control', 'no-store').send(pageAdresse(req.ip, proxys, adressesParProxys(req.headers['x-forwarded-for']?.toString()))));
   });
 }

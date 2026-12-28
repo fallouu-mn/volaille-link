@@ -269,4 +269,10 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À savoir :** le serveur gratuit de Render s'endort. Le rappel du matin n'est sûr qu'avec un serveur qui ne dort pas (7 dollars par mois chez Render).
 - **Preuves :** types sans erreur, 96 tests rapides sur 96, site construit, 39 contrôles d'écran sur 39 (lancés en deux groupes), `npm run test:base` code 0 : 157 sur 157. Serveur sur `dev` : « Base mise à jour : 017_notifications.sql », « Serveur prêt », `/api/espace/notifications` fermée sans session (401). Version d'essai démarrée sur la base de test, réglée comme en ligne : remplie une fois, tout fermé sans mot de passe.
 - **Lighthouse mobile, sur le PC :** accueil 97 et 98, liste 98 et 99, fiche 99. Accessibilité, bonnes pratiques et référencement : 100.
-- **À surveiller :** le contrôle « aucun passage ne laisse un écran bloqué » échoue parfois sur ce PC, vers la page Confidentialité : 2 fois sur 7 avec cette version, 1 fois sur 3 avec celle d'avant. Mesuré à part : l'onglet entier s'arrête de 2 à 4 secondes, puis la bonne page s'affiche. Cause pas trouvée, test pas changé. À regarder sur un vrai téléphone.
+- **À surveiller :** le contrôle « aucun passage ne laisse un écran bloqué » échoue parfois sur ce PC. Recherche d'une heure le 28 décembre :
+  - **Ce que montrent deux traces Chrome :** pendant l'arrêt (jusqu'à 13 secondes), l'onglet ne calcule rien. Il est dans une tâche de Chrome qui démonte la page précédente, juste après un chargement complet. Ni carte, ni animation, ni JavaScript du site.
+  - **Le PC :** processeur à 100 %, mémoire libre autour de 1 Go et stable, disque presque inactif.
+  - **Même nombre de passages (300) :** normal 3 arrêts, sans la carte 5, sans la scène du haut 8. Les enlever n'aide pas.
+  - **En touchant seulement les liens, sans recharger (250 passages) :** le plus long a pris 0,7 seconde.
+  - **Cause exacte pas trouvée.** Une page nue n'a pas montré d'arrêt certain, mais l'essai est trop court pour conclure. Rien changé dans le site ni dans le test. À regarder sur un vrai téléphone.
+- **Guide de l'essai réécrit** pour quelqu'un qui ne connaît ni Render ni Neon. `/essai/adresse` montre maintenant l'adresse que donnerait chaque `PROXYS` : une seule visite suffit.

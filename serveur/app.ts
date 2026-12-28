@@ -65,7 +65,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   };
 
   // La version d'essai en ligne : tout est derrière un mot de passe, avant même de regarder la page demandée.
-  if (essai) await fermerEssai(app, base, essai, enLigne);
+  if (essai) await fermerEssai(app, base, essai, proxys);
 
   // Fermé par défaut. On regarde la route reconnue par Fastify, pas le texte de l'adresse : il peut être déguisé (/%61pi/…).
   app.addHook('onRequest', async (req, rep) => {

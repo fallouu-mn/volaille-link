@@ -54,7 +54,7 @@ test('avec le mot de passe, le site s’ouvre à la bonne page, avec son signe ;
   assert.match(page.body, /Essai : poulets inventés/); assert.match(page.headers['x-robots-tag'] as string, /noindex/);
   assert.ok((await app.inject({ url: '/api/public/offres', cookies })).json().length >= 6);
   assert.equal((await app.inject({ url: '/api/espace/offres', cookies })).statusCode, 401, 'l’espace demande encore sa connexion');
-  assert.match((await app.inject({ url: '/essai/adresse', cookies, remoteAddress: '41.82.0.7' })).body, /41\.82\.0\.7$/);
+  assert.match((await app.inject({ url: '/essai/adresse', cookies, remoteAddress: '41.82.0.7' })).body, /le site voit <b>41\.82\.0\.7<\/b>/);
   const connexion = await app.inject({ method: 'POST', url: '/api/connexion', cookies, headers: { ...ORIGINE, host: 'localhost' }, payload: { telephone: '77 000 11 22', motDePasse: 'un-mot-de-passe-pour-l-espace' } });
   assert.equal(connexion.statusCode, 200, connexion.body);
   const reglages = (await app.inject({ url: '/api/espace/reglages', cookies: { ...cookies, vl_session: connexion.cookies.find((c) => c.name === 'vl_session')!.value } })).json();
@@ -73,4 +73,21 @@ test('cinq mauvais mots de passe, puis il faut attendre ; et la page d’après 
   assert.doesNotMatch((await entrer('faux', '"><script>x</script>', '41.82.0.5')).body, /<script>/);
   const sansOrigine = await app.inject({ method: 'POST', url: '/essai', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://voleur.sn' }, payload: `mot=${MOT}` });
   assert.equal(sansOrigine.statusCode, 403);
+});
+
+test('PROXYS : la page montre le bon chiffre, et une adresse inventée ne le change pas', async () => {
+  // Comme en ligne : le visiteur, puis un intermédiaire public, puis un intermédiaire privé qui nous parle.
+  const enLigne = await creerApp(base, { essai: ESSAI, derriereProxy: 2 }), CIEL = { host: 'essai.sn', 'x-forwarded-proto': 'https' };
+  try {
+    const demander = (liste: string, cookies = {}) => enLigne.inject({ url: '/essai/adresse', cookies, remoteAddress: '10.0.0.1', headers: { ...CIEL, 'x-forwarded-for': liste } });
+    assert.equal((await demander('41.82.0.9, 172.70.1.1')).statusCode, 401, 'fermée aussi sans le mot de passe');
+    const entree = await enLigne.inject({ method: 'POST', url: '/essai', remoteAddress: '10.0.0.1', headers: { ...CIEL, origin: 'https://essai.sn', 'x-forwarded-for': '41.82.0.9, 172.70.1.1', 'content-type': 'application/x-www-form-urlencoded' }, payload: `mot=${MOT}` });
+    const cookies = { vl_essai: entree.cookies.find((c) => c.name === 'vl_essai')!.value };
+    for (const liste of ['41.82.0.9, 172.70.1.1', '1.2.3.4, 41.82.0.9, 172.70.1.1', '<script>, 41.82.0.9, 172.70.1.1']) {
+      const { body } = await demander(liste, cookies);
+      assert.match(body, /<b>PROXYS = 2<\/b>\. Avec lui, le site voit <b>41\.82\.0\.9<\/b>/, liste);
+      assert.match(body, /<td>1<\/td><td>172\.70\.1\.1<\/td><\/tr><tr><td>2<\/td><td>41\.82\.0\.9<\/td>/, liste);
+      assert.doesNotMatch(body, /<script>/);
+    }
+  } finally { await enLigne.close(); }
 });

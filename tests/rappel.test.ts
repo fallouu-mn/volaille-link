@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aVerifier } from '../partage/metier.ts';
-import { lireEssai } from '../serveur/essai.ts';
+import { adressesParProxys, lireEssai } from '../serveur/essai.ts';
 import { aRattraper, avantRappel, messageAttente, messageDemande, messageRappel } from '../serveur/notifications.ts';
 
 const a = (h: string): number => Date.parse(`2026-12-28T${h}Z`), H = 3_600_000;
@@ -34,4 +34,8 @@ test('la version d’essai : éteinte par défaut, et elle refuse de démarrer s
   const bon = { ESSAI: 'oui', ESSAI_MOT_DE_PASSE: 'poulet-bleu-du-lundi', ESSAI_WHATSAPP: '77 000 99 99' };
   assert.deepEqual([lireEssai({}), lireEssai({ ESSAI: ' ' }), lireEssai(bon)], [null, null, { motDePasse: 'poulet-bleu-du-lundi', whatsapp: '+221770009999' }]);
   for (const [faux, phrase] of [[{ ESSAI: 'non' }, /« oui »/], [{ ESSAI_MOT_DE_PASSE: 'court' }, /12 caractères/], [{ ESSAI_MOT_DE_PASSE: undefined }, /12 caractères/], [{ ESSAI_WHATSAPP: '' }, /votre numéro/]] as const) assert.throws(() => lireEssai({ ...bon, ...faux }), phrase);
+});
+
+test('PROXYS se compte depuis la fin de la liste', () => {
+  assert.deepEqual([adressesParProxys(undefined), adressesParProxys(' 41.82.0.9 ,172.70.1.1, '), adressesParProxys(Array(20).fill('1.1.1.1').join()).length], [[], ['172.70.1.1', '41.82.0.9'], 9]);
 });
