@@ -12,6 +12,7 @@ import { Message } from './Message.tsx';
 import { calme } from './mouvement.ts';
 import { enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
+import { Rang } from './Scene.tsx';
 import { useTitre } from './titre.ts';
 
 /**
@@ -90,7 +91,7 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
               <div ref={partie}><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={preparer} /></div>
               <div ref={nombres}>
               <label className="lab" htmlFor="q">{t('combien')}</label>
-              <Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} />
+              <div className="champ" style={{ background: fondPoulet(o.typeId, o.stock) }}><Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} /><Rang quantite={quantite} typeId={o.typeId} /></div>
               <div className="vite">{[2, 5, 10, 25, 50].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
               <div className={quantite >= seuil ? 'avance on' : 'avance'} aria-hidden={quantite < seuil}><div><p>{remplir(t('avance'), { seuil })}</p></div></div>
               </div>

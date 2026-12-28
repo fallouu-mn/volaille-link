@@ -72,6 +72,23 @@ const TROUPE: readonly (readonly [seuil: number, typeId: number, x: number, y: n
   [200, 3, 60, 28, 0.6], [50, 1, 176, 20, 0.62], [150, 2, 330, 22, 0.62, true], [300, 4, 392, 26, 0.58], [5, 1, 20, 90, 0.8], [10, 3, 140, 70, 0.86], [3, 2, 270, 84, 0.84, true],
   [2, 1, 330, 60, 0.95], [100, 2, 462, 112, 0.7, true], [4, 4, 110, 140, 0.7], [1, 1, 230, 120, 1], [20, 3, 400, 150, 0.78],
 ];
+/** Sur la fiche : la même règle, avec le poulet de l'offre, en ligne. Il en vient un à chaque appui jusqu'à cinq, puis le deuxième rang se remplit. */
+const RANG: readonly (readonly [seuil: number, x: number, y: number, taille: number, retourne?: boolean])[] = [
+  [20, 72, 8, 0.52], [100, 176, 5, 0.54], [50, 372, 8, 0.52, true], [200, 372, 6, 0.53], [150, 562, 5, 0.54, true], [300, 536, 9, 0.5],
+  [1, 0, 30, 0.7], [2, 108, 36, 0.67], [3, 326, 32, 0.69, true], [4, 314, 37, 0.66], [5, 414, 31, 0.69], [10, 634, 36, 0.67, true],
+];
+export function Rang({ quantite, typeId }: { quantite: number; typeId: number }) {
+  const rang = useRef<SVGSVGElement>(null), simple = useTelephone();
+  usePause(rang);
+  return (
+    <svg className="troupe" ref={rang} viewBox="0 0 640 158" aria-hidden="true">
+      {RANG.map(([seuil, x, y, taille, retourne], i) => quantite >= seuil && (
+        <g className="venu" key={seuil} style={{ '--v': `${5.4 + i * 0.83}s`, '--s': `${-i * 1.7}s`, '--i': i % 6 } as CSSProperties}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={retourne} simple={simple} vit /></g>
+      ))}
+    </svg>
+  );
+}
+
 export function Troupe({ quantite }: { quantite: number }) {
   const troupe = useRef<SVGSVGElement>(null);
   usePause(troupe);

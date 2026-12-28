@@ -164,6 +164,12 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .pas-q button:active { background: var(--mais); }
   .pas-q input[type=number] { width: 130px; height: 60px; padding: 0; text-align: center; border: 0; border-bottom: 4px solid var(--vert); background: none; font: 800 38px var(--titres); border-radius: 0; -moz-appearance: textfield; appearance: textfield; }
   .pas-q input::-webkit-inner-spin-button { display: none; }
+  /* Le nombre en grand, et la troupe qui le suit, dans la couleur du poulet choisi. */
+  .champ { border-radius: 26px; overflow: hidden; margin: 8px 0 14px; padding: 14px 14px 8px; }
+  .champ .pas-q { justify-content: space-between; margin: 0; }
+  .champ .pas-q button { background: #fff; }
+  .champ .pas-q input[type=number] { flex: 1; min-width: 0; width: 0; border: 0; font-size: 60px; letter-spacing: -.03em; }
+  .champ .troupe { display: block; width: 100%; margin-top: 6px; }
   .vite { display: flex; gap: 8px; flex-wrap: wrap; }
   .vite button { min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--brume); font-weight: 700; }
   .avance { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--ease), visibility .4s; }

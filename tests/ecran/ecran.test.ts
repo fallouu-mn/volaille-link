@@ -174,3 +174,19 @@ test('« C’est pour quelle occasion ? » : un nombre de départ, la troupe qui
     assert.deepEqual(o.erreurs, []);
   }));
 });
+
+test('la fiche : la troupe suit le nombre, jamais plus de douze poulets, aucun n’est coupé', { skip: sauter }, async () => {
+  await Promise.all(TAILLES.map(async ([l, h]) => {
+    const o = await preparer('fr', l, h), dessines = () => o.lire<number>(`document.querySelectorAll('.champ .venu').length`);
+    const ecrire = async (n: number) => { await o.lire(`(()=>{const c=document.querySelector('#q');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${n}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`); await o.attendre(80); };
+    await aller(o, nu.fr.adresse, ECRANS[2]!);
+    const plus = `document.querySelector('.champ .pas-q button:last-child').click()`, vus = [await dessines()], haut = await o.lire<number>(`document.querySelector('.vite').getBoundingClientRect().top+scrollY`);
+    for (let i = 0; i < 5; i++) { await o.lire(plus); await o.attendre(40); vus.push(await dessines()); }
+    assert.deepEqual(vus, [1, 2, 3, 4, 5, 5], 'un poulet de plus à chaque appui, jusqu’à cinq');
+    for (const [n, attendu] of [[10, 6], [50, 8], [300, 12], [1250, 12]] as const) { await ecrire(n); assert.equal(await dessines(), attendu, `${n} poulets`); }
+    assert.equal(await o.lire(`document.querySelector('#q').value`), '1250');
+    assert.deepEqual(await controler(o), []);
+    assert.equal(await o.lire(`document.querySelector('.vite').getBoundingClientRect().top+scrollY`), haut, 'les boutons ne bougent pas');
+    assert.ok(await o.lire(`document.querySelector('#q').scrollWidth<=document.querySelector('#q').clientWidth`), 'le nombre est coupé');
+  }));
+});
