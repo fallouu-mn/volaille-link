@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLangue } from '../langue.tsx';
-import { Attente, Carte } from './Carte.tsx';
+import { Attente, Ligne } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille } from './Feuille.tsx';
@@ -21,11 +21,14 @@ export function Poulets() {
   // Un filtre gardé d'une ancienne visite ne cache rien si ce type ou cette zone n'est plus sur le site.
   const typeId = types.some((o) => o.typeId === choisis.typeId) ? choisis.typeId : null, zone = zones.includes(choisis.zone) ? choisis.zone : '';
   const voulues = offres.filter((o) => (typeId === null || o.typeId === typeId) && (!zone || o.zone === zone) && o.stock >= choisis.quantite);
-  const presentes = voulues.filter((o) => !o.disponibleLe), arrivages = voulues.filter((o) => o.disponibleLe);
+  // Trois états, trois endroits : ce qu'on peut avoir maintenant, ce qui arrive, ce qui est épuisé.
+  const presentes = voulues.filter((o) => !o.disponibleLe && o.stock > 0), epuises = voulues.filter((o) => !o.disponibleLe && !o.stock);
+  const arrivages = voulues.filter((o) => o.disponibleLe).sort((a, b) => a.disponibleLe!.localeCompare(b.disponibleLe!));
   return (
     <>
       <div className="dtop"><div className="wrap">
         <h1>{t('n_poulets_h')}</h1>
+        <p className="prix-une">{t('prix')}</p>
         {offres.length > 0 && (
           <div className="filtres">
             <div className="puces" role="group" aria-label={t('a_type')}>
@@ -37,17 +40,18 @@ export function Poulets() {
           </div>
         )}
       </div></div>
-      <div className="band liste-offres"><div className="wrap">
-        {!contenu ? <div className="grille"><Attente nombre={6} /></div> : (
+      <div className="liste-offres" aria-live="polite">
+        {!contenu ? <div className="part"><div className="wrap rangs"><Attente nombre={5} /></div></div> : (
           <>
-            {!offres.length && <div className="vide"><p>{t('aucun')}</p><Ecrire /></div>}
-            {offres.length > 0 && !voulues.length && <div className="vide" role="status"><p>{t('vide')}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button></div>}
-            {arrivages.length > 0 && !offres.some((o) => !o.disponibleLe) && <p className="grand">{t('aucun_arr')}</p>}
-            <div className="grille" aria-live="polite">{presentes.map((o) => <Carte key={o.id} offre={o} />)}</div>
-            {arrivages.length > 0 && <><h2>{t('arr_h')}</h2><div className="grille">{arrivages.map((o) => <Carte key={o.id} offre={o} />)}</div></>}
+            {!offres.length && <div className="part"><div className="wrap vide"><p>{t('aucun')}</p><Ecrire /></div></div>}
+            {offres.length > 0 && !voulues.length && <div className="part"><div className="wrap vide" role="status"><p>{t('vide')}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button></div></div>}
+            {arrivages.length > 0 && !offres.some((o) => !o.disponibleLe && o.stock > 0) && <div className="part"><div className="wrap"><p className="grand">{t('aucun_arr')}</p></div></div>}
+            {presentes.length > 0 && <section className="part"><div className="wrap"><h2 className="cache">{t('offres_h')}</h2><div className="rangs">{presentes.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
+            {arrivages.length > 0 && <section className="part arrivages"><div className="wrap"><h2>{t('arr_h')}</h2><div className="rangs">{arrivages.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
+            {epuises.length > 0 && <section className="part epuises"><div className="wrap"><h2>{t('epuises_h')}</h2><div className="rangs">{epuises.map((o) => <Ligne key={o.id} offre={o} />)}</div></div></section>}
           </>
         )}
-      </div></div>
+      </div>
     </>
   );
 }

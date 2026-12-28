@@ -17,7 +17,7 @@ export function Fiche() {
   const { t } = useLangue();
   const { contenu } = useContenu();
   const id = Number(useParams().id), offre = contenu?.offres.find((o) => o.id === id);
-  if (!contenu) return <div className="band seule"><div className="wrap grille"><Attente nombre={1} /></div></div>;
+  if (!contenu) return <div className="band seule"><div className="wrap rangs"><Attente nombre={1} /></div></div>;
   if (!offre) return <Message texte={t('partie')} />;
   return <Offre key={id} offre={offre} seuil={contenu.accueil.seuilAvance} />;
 }
@@ -34,15 +34,15 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
     <>
       <Link className="retour" to="/poulets"><Icone nom="avant" epaisseur={2.8} /><span>{t('retour')}</span></Link>
       <div className="fiche">
-        <div className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} />{o.photoUrl && o.photoIllustration && <small className="illu">{t('illu')}</small>}</div>
+        <div className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} /></div>
         <div className="d">
-          <p>{t('eleveur')}, {o.zone}</p>
           <h1>{nomType(o, langue)}</h1>
           <p className="num stk">{o.stock ? <>{nombre(o.stock)} <small>{t(o.stock > 1 ? 'poulets' : 'poulet')}</small></> : <small>{t(o.disponibleLe ? 'complet' : 'epuise')}</small>}</p>
+          {/* La date vraie de la dernière vérification du stock. */}
+          <p className="maj">{miseAJour(o.stockVerifieLe, langue)}</p>
           {o.disponibleLe && <p className="arrive">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}{!o.stock && <>. {t('complet_p')}</>}</p>}
           <dl className="faits">
             {o.poids && <div><dt>{t('poids')}</dt><dd>{enPoids(o.poids)}</dd></div>}
-            <div><dt>{t('stock')}</dt><dd>{miseAJour(o.stockVerifieLe, langue)}</dd></div>
             <div><dt>{t('zone')}</dt><dd>{o.zone}</dd></div>
             <div><dt>{t('livr')}</dt><dd>{t('gratuite')}</dd></div>
           </dl>

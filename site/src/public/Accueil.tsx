@@ -104,7 +104,7 @@ function Etal({ offre: o }: { offre: OffrePublique }) {
   const mention = mentionOffre(o, langue, t);
   return (
     <Link className="offre" to={`/offre/${o.id}`}>
-      <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} />{o.photoUrl && o.photoIllustration && <small className="illu">{t('illu')}</small>}</span>
+      <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} /></span>
       <span className="quoi">
         <span className="combien"><span className="num">{nombre(o.stock)}</span> {t(o.stock > 1 ? 'poulets' : 'poulet')}</span>
         <h3>{nomType(o, langue)}</h3>

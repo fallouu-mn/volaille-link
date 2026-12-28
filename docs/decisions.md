@@ -72,6 +72,9 @@
 | Espace de Babacar | Un petit lien « Admin » vers `/espace`, le même mot en français et en wolof : en haut sur ordinateur, dans le menu du bas sur téléphone. Pas dans le pied de page. Le site public ne charge rien de l'espace et ne dit pas si quelqu'un est connecté. `/espace` reste hors de Google | Demandé par Fallou : Babacar entre depuis le site, sans retenir l'adresse |
 | Accueil (étape 5, à valider par Fallou) | Babacar vient juste après l'ouverture. « Éleveur, Babacar, vous » et « L'expert » ne font plus qu'une section : le trait part de l'éleveur, entoure son nom et arrive chez le client | Fallou trouvait le site générique et veut Babacar au centre |
 | Offres de l'accueil | Une en grand (celle qui a une photo, sinon la plus grande), quatre au plus en lignes, puis le lien vers toutes les offres | Éviter une rangée de cartes identiques |
+| « Les poulets » | Des lignes, pas une grille. Trois parties : disponibles, arrivages, épuisés. « Prix sur WhatsApp » une seule fois, en haut | Demandé par Fallou |
+| « Commander » sur la fiche | À sa place dans la page, plus collé en bas de l'écran | Collé, il cachait la zone et la livraison |
+| Images des poulets | La vraie photo d'abord. Le dessin si elle manque ou ne s'ouvre pas. Une silhouette pour chacun des 4 types, une autre, commune, pour les types ajoutés par Babacar | Demandé par Fallou : reconnaître le type sans la couleur |
 | Photos de Babacar | Trois places dans les réglages : visage, au travail, en livraison. Une photo ou un vocal absent ne laisse aucun cadre, aucune silhouette, aucun bouton | Rien de faux en ligne |
 | Transitions | Toutes sous une seconde. Le rideau de la maquette (2,2 s) est raccourci. Au retour : un glissement court | Demande de Fallou |
 

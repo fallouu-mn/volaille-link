@@ -54,8 +54,7 @@ function lisible(html: string): string[] {
   const attributs = [...html.matchAll(/ (?:aria-label|alt|placeholder|title)="([^"]*)"/g)].map((m) => m[1]!);
   const messages = [...html.matchAll(/href="https:\/\/wa\.me\/\d+\?text=([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!));
   // Les quartiers proposés pendant la frappe sont des noms propres.
-  // Le grand titre monte mot par mot : on le relit en entier, comme le client.
-  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<span class="mot"><i[^>]*>(.*?)<\/i><\/span>/g, '$1').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
+  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
   return [...attributs, ...messages, ...textes].map(decoder).filter((s) => s.trim());
 }
 
@@ -176,4 +175,32 @@ test('un arrivage complet le dit dans les deux langues, sans bouton pour réserv
 
 test('la date du jour sert de premier jour possible', () => {
   assert.ok(dessiner('fr', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })).includes(`min="${jourDakar()}"`));
+});
+
+test('la liste des poulets : le prix une seule fois, et trois états à trois endroits', () => {
+  const html = dessiner('fr', '/poulets', COMPLET), fois = (s: string): number => html.split(s).length - 1;
+  assert.equal(fois(TEXTES.prix[0]), 1, 'le prix une seule fois');
+  const [presents, arrivages, epuises] = [html.indexOf(TEXTES.offres_h[0]), html.indexOf('class="part arrivages"'), html.indexOf('class="part epuises"')] as [number, number, number];
+  assert.ok(presents > 0 && presents < arrivages && arrivages < epuises, 'disponibles, puis arrivages, puis épuisés');
+  const ou = (id: number): number => html.indexOf(`href="/offre/${id}"`);
+  for (const o of OFFRES) {
+    const place = ou(o.id), attendu = o.disponibleLe ? place > arrivages && place < epuises : o.stock ? place > presents && place < arrivages : place > epuises;
+    assert.ok(attendu, `offre ${o.id} au mauvais endroit`);
+  }
+  assert.equal(fois(TEXTES.illu[0]), OFFRES.filter((o) => o.photoUrl && o.photoIllustration).length, 'la mention sur chaque photo d’illustration');
+});
+
+test('la fiche : la vraie date du stock, et une photo passe avant le dessin', () => {
+  const fiche = (o: object): string => dessiner('fr', '/offre/1', { accueil: PLEIN, offres: [{ ...OFFRES[0]!, ...o }] }), image = (html: string): string => /<div class="fiche"><div class="img"[^>]*>(.*?)<\/div>/s.exec(html)![1]!;
+  assert.ok(fiche({ stockVerifieLe: new Date().toISOString() }).includes('Mis à jour aujourd’hui'));
+  assert.ok(fiche({ stockVerifieLe: new Date(Date.now() - 864e5).toISOString() }).includes('Mis à jour hier'));
+  assert.match(image(fiche({ photoUrl: '/vraie.jpg', photoIllustration: false })), /^<img class="ph" src="\/vraie.jpg"[^>]*>$/);
+  assert.match(image(fiche({ photoUrl: null })), /^<svg/);
+});
+
+test('sans photo, chaque type a sa propre forme, pas seulement sa couleur', async () => {
+  const { Poulet } = await vite.ssrLoadModule('/src/Poulet.tsx') as { Poulet: ComponentType<{ typeId: number }> };
+  // Le dessin sans ses couleurs : il ne reste que les formes.
+  const formes = [1, 2, 3, 4, 9].map((typeId) => renderToString(e(Poulet, { typeId })).replace(/ (fill|stroke|opacity)="[^"]*"/g, ''));
+  assert.equal(new Set(formes).size, 5);
 });

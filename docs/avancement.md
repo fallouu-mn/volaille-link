@@ -111,7 +111,7 @@ Travail fait dans `C:\volaille-link-temp`, branche `etape-4-en-cours`, parce que
   - Relire avec Babacar les nouveaux textes en wolof : « Fees na », « Ginaar yiy ñëw yépp am nañu boroom », et les deux messages quand il ne reste pas assez de poulets.
 
 ## Étape 5 : design et animations (en cours)
-Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Seul l'accueil est fait. Il attend la validation de Fallou avant les autres pages.**
+Branche `etape-5-design`, dans `C:\volaille-link-temp`. **L'accueil, « Les poulets » et la fiche sont faits. Les deux dernières pages attendent la validation de Fallou avant la suite.**
 
 - **Marche :** nouveau titre. Scène vivante, en pause hors de l'écran. Section de Babacar avec le trait qui se dessine, sa licence et ses 5 ans d'expérience (les deux repères sont aussi sur la page de l'expert). Offres en étal. Poignée « vivant ou prêt à cuire ». Vraie carte de la livraison, avec « Dakar » et « Tout le Sénégal », et la carte dessinée en secours. Troupe qui grandit avec le nombre demandé.
 - **Transitions :** rideau, tracé vert, dépliage, zoom de la photo, pile de couleurs. Un appui pendant une transition la remplace.
@@ -131,8 +131,16 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Seul l'accueil est fai
   - **Ce qui prenait 2 secondes :** l'ouverture d'Arial avant nos polices, pas la scène. Voir « Polices » dans `decisions.md`. La scène comptait pour environ 1,2 seconde d'activité étalée sur 5 secondes.
   - Au départ de la scène : 0,0 px d'écart entre l'image fixe et le premier mouvement.
   - Mesuré avec un relais qui retire l'en-tête `Cross-Origin-Opener-Policy`, sinon Lighthouse échoue. Le site, lui, garde cet en-tête.
+- **« Les poulets » et la fiche, 28 décembre 2026 :**
+  - Liste compacte : 4 offres visibles sans défiler sur un téléphone de 390 × 844. Trois parties bien séparées : disponibles, arrivages (bande jaune, date), épuisés (petits et gris). « Prix sur WhatsApp » une seule fois.
+  - Fiche : l'image prend 32 % de l'écran du téléphone. Nombre, date de mise à jour, poids, zone et livraison visibles tout de suite.
+  - Une silhouette par type, aussi à l'accueil et dans les vignettes de l'espace. La vraie photo passe avant.
+  - `npm run verifier` : 57 tests réussis sur 57, site construit. Le serveur et la base n'ont pas changé.
+  - Navigateur : rien ne déborde ni n'est caché à 390, 1280 et 320 px (en wolof). Les 13 contrôles de l'accueil et des transitions refaits, tous réussis.
+  - Captures dans `C:\volaille-link-temp\captures\etape5\pages` (hors de Git).
+- **Pas testé :** une vraie photo envoyée par Cloudinary (essayé avec une image d'essai). Lighthouse n'a pas été refait après les nouveaux dessins.
 - **Pas mesuré :** un vrai téléphone Android ou iPhone, et la carte sur un vrai réseau lent.
 - **Reste :**
-  - Valider l'accueil, puis faire les autres pages, le rideau à l'entrée de l'espace et le bouton qui devient une coche.
+  - Valider « Les poulets » et la fiche, puis faire les autres pages, le rideau à l'entrée de l'espace et le bouton qui devient une coche.
   - Recevoir de Babacar : 3 photos, un vocal, et de vraies photos des poulets.
-  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`) dans `partage/textes.ts`.
+  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`), `epuises_h` (« Yi jeex léegi ») dans `partage/textes.ts`.

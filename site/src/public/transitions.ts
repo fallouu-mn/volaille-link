@@ -54,7 +54,7 @@ export function useTransitions(page: RefObject<HTMLElement | null>, trait: RefOb
     if (g === 'trait') jouer(trait.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], { duration: DUREES.trait, easing: 'cubic-bezier(.6,0,.4,1)' });
     if (g === 'deplie') {
       jouer(p, [{ transform: 'translateY(60vh)' }, { transform: 'none' }], { duration: DUREES.deplie, easing: DOUX });
-      p.querySelectorAll('.grille .offre').forEach((e, i) => jouer(e, [{ transform: 'translateY(40vh) rotate(3deg)' }, { transform: 'none' }], { duration: DUREES.deplie, delay: 60 + Math.min(i, 5) * 50, easing: DOUX, fill: 'backwards' }));
+      p.querySelectorAll('.rangs .offre').forEach((e, i) => jouer(e, [{ transform: 'translateY(40vh) rotate(3deg)' }, { transform: 'none' }], { duration: DUREES.deplie, delay: 60 + Math.min(i, 5) * 50, easing: DOUX, fill: 'backwards' }));
     }
     const image = p.querySelector<HTMLElement>('.fiche .img');
     if (g === 'zoom' && image && depart) {
