@@ -142,6 +142,20 @@
   .geo .maplibregl-ctrl-group { border-radius: 16px; overflow: hidden; box-shadow: none; }
   .geo .maplibregl-ctrl-group button { width: 46px; height: 46px; }
   .geo .maplibregl-cooperative-gesture-screen { background: rgba(7, 40, 28, .78); font: 600 18px/1.3 'Figtree Variable', 'Figtree Plus', sans-serif; padding: 20px; }
+  /* « Où êtes-vous ? » : le trait de Babacar part de Dakar, la réponse s'ouvre à l'arrivée. */
+  .ou { min-height: 52px; margin-bottom: 14px; }
+  .ou label { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; font: 700 24px/1.1 var(--titres); }
+  .ou select { flex: 1 1 210px; max-width: 320px; min-height: 52px; border: 0; border-radius: 99px; padding: 0 16px 0 20px; background: #fff; font: 700 17px 'Figtree Variable', 'Figtree Plus', sans-serif; }
+  .trajet { position: absolute; inset: 0; pointer-events: none; }
+  .geo.vraie .trajet { overflow: hidden; border-radius: 28px; }
+  .trajet svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .trajet path { fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1; animation: trace .7s var(--ease) backwards; }
+  .trajet path + path { stroke: var(--orange); stroke-width: 5; }
+  .trajet p { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; background: #fff; border-radius: 99px; padding: 5px 5px 5px 16px; font-weight: 700; animation: pose-r .3s var(--ease) .55s backwards; }
+  .trajet p.gratuit { animation-delay: .05s; }
+  .trajet b { background: #7fb592; color: var(--nuit); border-radius: 99px; padding: 5px 14px; }
+  .trajet .gratuit b { background: var(--orange); color: #210c00; }
+  .carte .ici, .carte.vu .ici { fill: var(--mais); transition-delay: 0s; }
   .vues { position: absolute; top: 12px; left: 12px; display: flex; gap: 4px; background: #fff; border-radius: 99px; padding: 4px; }
   .vues button { min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 700; white-space: nowrap; }
   .vues [aria-pressed=true] { background: var(--nuit); color: #fff; }
@@ -245,6 +259,8 @@
 @keyframes roue { from { transform: none; } }
 @keyframes leve { from { transform: translateY(190px); } }
 @keyframes venu { from { transform: translateX(160px); opacity: 0; } }
+@keyframes trace { from { stroke-dashoffset: 1; } }
+@keyframes pose-r { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
 @keyframes onde { to { transform: scaleY(1); } }
 @keyframes onde2 { from { transform: scale(.4); } to { transform: scale(2.1); opacity: 0; } }
 /* Un tour : il avance, s'arrête et picore, repart, s'arrête encore, puis sort de l'image. */

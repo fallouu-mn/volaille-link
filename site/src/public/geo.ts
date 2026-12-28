@@ -2,10 +2,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Map as Carte, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import travailleur from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { cadre, style, type Region } from './fond.ts';
+import { cadre, lieu, style, type Region } from './fond.ts';
 
 export type Vue = 'pays' | 'dakar';
-export interface Geo { viser: (vue: Vue) => void; entrer: () => void }
+export interface Geo {
+  viser: (vue: Vue) => void; entrer: () => void;
+  /** Où tombe un point du dessin, en pixels dans la boîte. `surBouge` prévient quand la carte bouge. */
+  ou: (point: readonly [number, number]) => [number, number]; surBouge: (f: () => void) => () => void;
+}
 interface Choix { regions: Region[]; mots: Record<'nom' | 'plus' | 'moins' | 'doigts' | 'molette', string>; surVue: (vue: Vue | null) => void; arret: AbortSignal }
 
 setWorkerUrl(travailleur);
@@ -40,6 +44,7 @@ export function ouvrir(boite: HTMLElement, { regions, mots, surVue, arret }: Cho
     c.on('movestart', () => { if (!guide) { vue = null; surVue(null); } });
     c.on('resize', () => { if (vue) viser(vue, true); });
     c.on('error', (e) => non(e.error)); // après l'ouverture, ça ne change plus rien
-    c.once('load', () => ok({ viser, entrer: () => c.getCanvas().focus({ preventScroll: true }) }));
+    c.once('load', () => ok({ viser, entrer: () => c.getCanvas().focus({ preventScroll: true }),
+      ou: ([x, y]) => { const p = c.project(lieu(x, y)); return [p.x, p.y]; }, surBouge: (f) => { c.on('move', f); return () => { c.off('move', f); }; } }));
   });
 }

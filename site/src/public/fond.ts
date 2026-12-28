@@ -7,7 +7,7 @@ export const SERVICE = 'https://tiles.openfreemap.org';
 export interface Region { n: string; d: string; c: [number, number] }
 
 /** Du dessin (500 × 365) à la longitude et la latitude. */
-const lieu = (x: number, y: number): [number, number] => [-17.692423 + x * 0.0132336, 16.803591 - y * 0.0128142];
+export const lieu = (x: number, y: number): [number, number] => [-17.692423 + x * 0.0132336, 16.803591 - y * 0.0128142];
 
 /** Les contours d'une région, en vraies coordonnées. */
 export const contours = (d: string): [number, number][][] => d.split('Z').filter((p) => p.trim()).map((p) => {

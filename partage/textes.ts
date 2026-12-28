@@ -67,6 +67,8 @@ export const TEXTES = coller({
   dk_p: ["Pikine, Guédiawaye, Rufisque et Keur Massar compris.", "Pikin, Géejawaay, Tëngéej ak Këru Masaar ci lañu bokk."],
   regions: ["Les autres régions", "Yeneen diiwaan yi"],
   reg_p: ["Babacar vous donne le montant sur WhatsApp.", "Babacar dina la wax ñaata la ci WhatsApp."],
+  ou_livrer: ["Où êtes-vous ?", "Fan nga nekk?"],
+  ta_region: ["Choisissez votre région", "Tànnal sa diiwaan"],
   paiement: ["Paiement", "Fay"],
   reserver: ["Réserver", "Reserwe"],
   occ_h: ["C’est pour quelle occasion ?", "Ngir lan la?"],

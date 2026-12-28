@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
 import { messageClient } from '../../partage/metier.ts';
@@ -188,5 +189,28 @@ test('la fiche : la troupe suit le nombre, jamais plus de douze poulets, aucun n
     assert.deepEqual(await controler(o), []);
     assert.equal(await o.lire(`document.querySelector('.vite').getBoundingClientRect().top+scrollY`), haut, 'les boutons ne bougent pas');
     assert.ok(await o.lire(`document.querySelector('#q').scrollWidth<=document.querySelector('#q').clientWidth`), 'le nombre est coupé');
+  }));
+});
+
+test('« Où êtes-vous ? » : un trait part de Dakar, « Gratuite » ou « Payante » s’affiche en entier, même sans la vraie carte', { skip: sauter }, async () => {
+  const regions = JSON.parse(readFileSync('site/public/images/regions-senegal.json', 'utf8')) as { n: string }[];
+  await Promise.all(TAILLES.map(async ([l, h]) => {
+    // Pas d'internet ici : c'est la carte dessinée qui répond.
+    const o = await preparer('fr', l, h);
+    await aller(o, nu.fr.adresse, ECRANS[0]!);
+    await o.lire(`document.querySelector('.geo').scrollIntoView({block:'center',behavior:'instant'})`); await o.jusqua(`document.querySelector('.ou select')`);
+    assert.equal(await o.lire(`document.querySelector('.trajet').textContent`), '', 'rien avant un choix');
+    assert.deepEqual(await o.lire(`[...document.querySelectorAll('.ou option')].slice(1).map(x=>x.value).sort()`), regions.map((r) => r.n).sort());
+    for (const { n } of regions) {
+      await o.lire(`(()=>{const s=document.querySelector('.ou select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,${JSON.stringify(n)});s.dispatchEvent(new Event('change',{bubbles:true}))})()`); await o.attendre(60);
+      const vu = await o.lire<{ mot: string; traits: string[]; entier: boolean }>(`(()=>{const p=document.querySelector('.trajet p'),b=p.getBoundingClientRect();return{mot:p.textContent,traits:[...document.querySelectorAll('.trajet path')].map(x=>x.getAttribute('d')),entier:b.left>=0&&b.right<=innerWidth}})()`);
+      assert.equal(vu.mot, `${n} ${n === 'Dakar' ? 'Gratuite' : 'Payante'}`);
+      assert.equal(vu.traits.length, n === 'Dakar' ? 0 : 2); assert.ok(vu.traits.every((d) => /^M[\d.]+ [\d.]+Q/.test(d)), `${n} : trait ${vu.traits[0]}`);
+      assert.ok(vu.entier, `${l} px, ${n} : la réponse est coupée`);
+      // Aucun prix, aucun délai.
+      assert.doesNotMatch(vu.mot, /\d|F CFA|jour|heure/);
+    }
+    assert.deepEqual(await controler(o), []);
+    assert.deepEqual(o.erreurs, []);
   }));
 });

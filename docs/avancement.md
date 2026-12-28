@@ -210,3 +210,4 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 ## Étape 6, idées 7, 4, 5 et 3
 - **Idée 7, la vibration :** une petite secousse (40 ms) dans l'espace quand une commande est confirmée ou une somme notée. Android seulement ; ailleurs, et avec « réduire les animations », rien. Testé avec un faux vibreur dans un vrai navigateur, pas sur un vrai téléphone.
 - **Idée 4, la troupe sur la fiche :** le nombre en grand dans la couleur du poulet, un poulet de plus à chaque appui jusqu'à cinq, puis de loin en loin. Jamais plus de douze dessinés.
+- **Idée 5, la livraison en mouvement :** « Où êtes-vous ? » au-dessus de la carte. Un trait part de Dakar et « Gratuite » ou « Payante » s'ouvre à l'arrivée, sur la vraie carte comme sur le dessin. Ni prix, ni délai. À relire en wolof : `ou_livrer`, `ta_region`.
