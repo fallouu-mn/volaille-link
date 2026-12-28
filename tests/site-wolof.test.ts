@@ -22,7 +22,7 @@ const MESSAGE = (langue: 'fr' | 'wo'): string => messageClient({ reference: 'VL-
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true }, langue);
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase()]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -38,6 +38,7 @@ function enWolof(texte: string): boolean {
 }
 function chercher(s: string): boolean {
   if (!/\p{L}/u.test(s) || PERMIS.has(s) || /^[\d,. –]+ kg$/.test(s)) return true;
+  if (s.startsWith('© ')) return PERMIS.has(s.replace(/^© \d{4} /, ''));
   // « 10 samwiyee », « 200 ginaar », « Lu tollook 50 »
   const sansNombre = s.replace(/^\d+ | \d+$/g, '');
   if (sansNombre !== s && enWolof(sansNombre)) return true;
@@ -53,8 +54,8 @@ const decoder = (s: string): string => s.replace(/&#x27;/g, '’').replace(/&quo
 function lisible(html: string): string[] {
   const attributs = [...html.matchAll(/ (?:aria-label|alt|placeholder|title)="([^"]*)"/g)].map((m) => m[1]!);
   const messages = [...html.matchAll(/href="https:\/\/wa\.me\/\d+\?text=([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!));
-  // Les quartiers proposés pendant la frappe sont des noms propres.
-  const textes = html.replace(/<datalist.*?<\/datalist>/gs, '').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
+  // Le texte des pages légales est en français pour tous, et la page le dit en wolof (voir docs/decisions.md). Les quartiers proposés pendant la frappe sont des noms propres.
+  const textes = html.replace(/<article lang="fr">.*?<\/article>/gs, '').replace(/<datalist.*?<\/datalist>/gs, '').replace(/<!--.*?-->/g, '').split(/<[^>]*>/);
   return [...attributs, ...messages, ...textes].map(decoder).filter((s) => s.trim());
 }
 
@@ -152,6 +153,20 @@ test('Babacar répond de 8 h à minuit, heure de Dakar : 7 h 59, 8 h, 23 h 59 et
   }
   // Si Babacar choisit une autre heure plus tard.
   assert.ok(lisible(dessiner('fr', '/', avec(22))).includes('Babacar répond de 8 h à 22 h. Vous pouvez déjà lui écrire.'));
+});
+
+test('le pied de page : ses liens, l’année qui change seule et l’auteur du site', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-31T23:59:00Z') });
+  const pied = (langue: 'fr' | 'wo') => { const html = dessiner(langue, '/', COMPLET); return html.slice(html.indexOf('<footer'), html.indexOf('</footer>')).replace(/<!-- -->/g, ''); };
+  for (const langue of ['fr', 'wo'] as const) {
+    const p = pied(langue);
+    for (const ou of ['/poulets', '/babacar', '/conditions', '/confidentialite', '/mentions-legales']) assert.ok(p.includes(`href="${ou}"`), ou);
+    assert.match(p, /href="https:\/\/wa\.me\/221774836390/);
+    assert.match(p, /<a href="https:\/\/falloumn\.netlify\.app" target="_blank" rel="noopener noreferrer">Fallou Mbacké Ndiaye<\/a>/);
+    assert.ok(p.includes('© 2026 Volaille Link') && !/espace|admin/i.test(p));
+  }
+  t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'));
+  assert.ok(pied('fr').includes('© 2027 Volaille Link'));
 });
 
 test('l’étal : une offre en grand, celle qui a une photo, puis les autres, sans les épuisées', () => {

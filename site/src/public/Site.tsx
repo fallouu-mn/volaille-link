@@ -8,11 +8,10 @@ import { Commande } from './Commande.tsx';
 import { Confidentialite } from './Confidentialite.tsx';
 import { Icone, Logo } from './Dessins.tsx';
 import { FournisseurContenu, useContenu, type Contenu } from './Donnees.tsx';
-import { Ecrire } from './Ecrire.tsx';
 import { Expert } from './Expert.tsx';
 import { Fiche } from './Fiche.tsx';
 import { Message } from './Message.tsx';
-import { enNumero } from './mots.ts';
+import { Pied } from './Pied.tsx';
 import { Poulets } from './Poulets.tsx';
 import { premiereVisite, Rideau } from './Rideau.tsx';
 import { Secours } from './Secours.tsx';
@@ -79,22 +78,6 @@ function Tete() {
       </div>
       <a className="admin" {...ENTREE}>Admin</a>
     </div></header>
-  );
-}
-
-function Pied() {
-  const { t } = useLangue();
-  const a = useContenu().contenu?.accueil;
-  return (
-    <footer className="band"><div className="wrap haut">
-      <div><h2>{t('fin_h')}</h2><Ecrire /></div>
-      <ul>
-        <li><Link to="/poulets">{t('n_poulets')}</Link></li>
-        <li><Link to="/babacar">{t('n_babacar')}</Link></li>
-        {a && <li><a href={lienWhatsApp(a.whatsapp, t('bonjour'))} target="_blank" rel="noopener noreferrer">WhatsApp : {enNumero(a.whatsapp)}</a></li>}
-        <li><Link to="/confidentialite">{t('vp_h')}</Link></li>
-      </ul>
-    </div></footer>
   );
 }
 

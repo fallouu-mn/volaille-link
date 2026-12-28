@@ -69,10 +69,17 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
 
   /* Pied */
   footer { background: var(--nuit); color: #fff; }
-  footer .haut { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: end; }
-  footer h2 { margin-bottom: 26px; }
-  footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-  footer li a { min-height: 44px; display: inline-flex; align-items: center; }
+  footer.band { padding-bottom: 28px; }
+  footer .appel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; padding-bottom: clamp(36px, 5vw, 64px); }
+  footer .pied { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px clamp(32px, 6vw, 90px); padding: clamp(28px, 4vw, 48px) 0; border-top: 1px solid rgba(255, 255, 255, .22); }
+  footer .marque p { max-width: 24em; margin-top: 10px; color: rgba(255, 255, 255, .82); }
+  footer .logo { display: inline-flex; }
+  footer nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; align-items: start; }
+  footer ul { list-style: none; padding: 0; margin: 0; }
+  footer li a, footer .fin a { min-height: 44px; display: inline-flex; align-items: center; color: #fff; text-decoration: none; font-weight: 600; }
+  footer li a:hover, footer .fin a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  footer .fin { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 32px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .22); font-size: 15px; color: rgba(255, 255, 255, .82); }
+  footer .fin a { text-decoration: underline; text-underline-offset: 4px; }
 
   /* Les poulets */
   .dtop { background: var(--mais); padding: 108px var(--pad) 26px; }
@@ -201,6 +208,11 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .vp section { display: grid; grid-template-columns: 1fr 1.7fr; gap: 6px clamp(32px, 6vw, 90px); padding: 22px 0; border-bottom: 2px solid var(--brume); }
   .vp h2 { font-size: clamp(22px, 2.1vw, 28px); }
   .vp section p { color: var(--gris); max-width: 40em; }
+  .vp section p + p { margin-top: 10px; }
+  .vp .note { font-weight: 700; margin-top: 18px; }
+  .vp mark { background: var(--mais); color: var(--nuit); font-weight: 600; padding: 1px 6px; border-radius: 6px; }
+  .brouillon { background: var(--brume); border-radius: 18px; padding: 18px 22px; margin: 18px 0 8px; }
+  .brouillon ul { margin: 8px 0 0; padding-left: 20px; }
   .gestes { display: flex; flex-wrap: wrap; gap: 12px; margin: 34px 0 14px; }
 
   /* Les transitions : le tracé vert, et le rideau de la première ouverture. Les autres sont dans transitions.ts. */
@@ -286,7 +298,9 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
     .bas svg { width: 24px; height: 24px; }
     .bas a[aria-current] { color: var(--vert); background: var(--brume); }
     footer.band { padding-bottom: 110px; }
-    footer .haut { grid-template-columns: 1fr; }
+    footer .pied { grid-template-columns: 1fr; gap: 20px; }
+    footer nav { grid-template-columns: 1fr auto; gap: 0 16px; }
+    footer .fin { display: block; }
     .filtres { gap: 10px; }
     .puces { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
     .puces button { flex: none; }

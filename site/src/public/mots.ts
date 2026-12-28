@@ -13,6 +13,9 @@ export function enDate(jour: string, langue: Langue): string {
   return `${j === 1 && langue === 'fr' ? '1er' : j} ${TEXTES.mois[rang(langue)][mois - 1]}`;
 }
 
+/** « Version du 28 décembre 2026 » */
+export const enVersion = (jour: string, modele: string, langue: Langue): string => remplir(modele, { date: `${enDate(jour, langue)} ${jour.slice(0, 4)}` });
+
 /** La vraie date de mise à jour du stock. */
 export function miseAJour(moment: string, langue: Langue): string {
   const jour = jourDakar(new Date(moment)), t = (c: 'maj_jour' | 'maj_hier' | 'maj_le'): string => TEXTES[c][rang(langue)];
