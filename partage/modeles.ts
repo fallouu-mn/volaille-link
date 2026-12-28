@@ -88,6 +88,17 @@ export interface OffreEspace {
   /** Clients qui ont demandé « Prévenez-moi » et n'ont pas encore été prévenus. `enVente` : le site propose ces poulets maintenant. */
   attentes: number; enVente: boolean;
 }
+/** Ce qui sera effacé pour un client, et ce qui reste. */
+export interface AEffacer {
+  numero: string;
+  /** Tous les noms donnés avec ce numéro. */
+  noms: string[]; lieux: string[];
+  commandes: string[]; attentes: number;
+  /** Les mots de ses avis : ils restent sans son nom, à relire. `avisMemeNom` : avis ajoutés sans commande, au même nom. */
+  avis: string[]; avisMemeNom: number;
+  /** Ce qui empêche d'effacer, en phrases simples. Vide : on peut. */
+  empechements: string[];
+}
 /** `commandeId` null : un ancien client, sans commande sur le site. `nomClient` reste dans l'espace. */
 export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accordNom: boolean; recuLe: string }
 export interface AvisADemander { commandeId: number; reference: string; nom: string; genre: GenreClient; telephone: string; quantite: number; region: 'DAKAR' | 'AUTRE_REGION'; livreeLe: string; demandeLe: string | null; message: string }

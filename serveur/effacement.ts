@@ -1,19 +1,9 @@
 import type pg from 'pg';
 import { francs, NOMS_STATUT, normaliserNumeroClient } from '../partage/metier.ts';
+import type { AEffacer } from '../partage/modeles.ts';
 import { transaction, type Base } from './base.ts';
 import { lireCommandes } from './commandes.ts';
 import { Refus } from './refus.ts';
-
-export interface AEffacer {
-  numero: string;
-  /** Tous les noms donnés avec ce numéro. */
-  noms: string[]; lieux: string[];
-  commandes: string[]; attentes: number;
-  /** Avis du client : ses mots restent, ils sont à relire à part. */
-  avis: number;
-  /** Ce qui empêche d'effacer, en phrases simples. Vide : on peut. */
-  empechements: string[];
-}
 
 const lire = async (c: Pick<pg.PoolClient, 'query'>, saisi: string, verrou: boolean): Promise<{ clientId: number | null; vu: AEffacer }> => {
   const numero = normaliserNumeroClient(saisi);
@@ -23,10 +13,13 @@ const lire = async (c: Pick<pg.PoolClient, 'query'>, saisi: string, verrou: bool
   const attentes = (await c.query<{ nom: string }>('SELECT nom FROM attente_retour WHERE telephone = $1', [numero])).rows;
   if (!client && !attentes.length) throw new Refus(404, 'Aucun client et aucun « Prévenez-moi » avec ce numéro.');
   const commandes = client ? await lireCommandes(c, 'WHERE c.client_id = $1 ORDER BY c.id', [client.id]) : [];
-  const avis = client ? (await c.query('SELECT 1 FROM avis a JOIN commande c ON c.id = a.commande_id WHERE c.client_id = $1', [client.id])).rowCount ?? 0 : 0;
+  const avis = client ? (await c.query<{ texte: string; nom: string | null }>('SELECT a.texte, a.nom FROM avis a JOIN commande c ON c.id = a.commande_id WHERE c.client_id = $1 ORDER BY a.id', [client.id])).rows : [];
+  const noms = [...new Set([...(client ? [client.nom] : []), ...commandes.map((x) => x.nom), ...attentes.map((x) => x.nom), ...avis.flatMap((x) => x.nom ?? [])])];
+  // Un avis ajouté sans commande n'a pas de numéro : on ne peut que signaler le même nom.
+  const avisMemeNom = (await c.query('SELECT 1 FROM avis WHERE commande_id IS NULL AND lower(nom) = ANY($1)', [noms.map((n) => n.toLowerCase())])).rowCount ?? 0;
   return { clientId: client?.id ?? null, vu: {
-    numero, avis, attentes: attentes.length, commandes: commandes.map((x) => x.reference),
-    noms: [...new Set([...(client ? [client.nom] : []), ...commandes.map((x) => x.nom), ...attentes.map((x) => x.nom)])], lieux: [...new Set(commandes.map((x) => x.lieu))],
+    numero, avis: avis.map((x) => x.texte), avisMemeNom, attentes: attentes.length, commandes: commandes.map((x) => x.reference),
+    noms, lieux: [...new Set(commandes.map((x) => x.lieu))],
     empechements: commandes.flatMap((x) => (x.aRegler ? [`${x.reference} : il reste ${francs(x.aRegler)} à régler avec le client.`]
       : x.statut === 'TERMINEE' || x.statut === 'ANNULEE' ? [] : [`${x.reference} est « ${NOMS_STATUT[x.statut]} » : elle n’est pas finie.`])),
   } };
@@ -48,6 +41,8 @@ export async function effacerClient(base: Base, saisi: string): Promise<AEffacer
       OR genre = 'ARRIVAGE' AND EXISTS (SELECT 1 FROM jsonb_array_elements(avant->'commandes') x JOIN commande c ON c.id = (x->'commande'->>'id')::bigint WHERE c.client_id = $1)`, [clientId]);
     // Une note écrite par Babacar peut contenir un nom ou un numéro.
     await c.query('UPDATE reglement_client SET note = NULL WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
+    // Ses mots restent, sans son nom : l'accord pour le montrer tombe avec lui.
+    await c.query('UPDATE avis SET nom = NULL, accord_nom = false WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
     await c.query(`UPDATE commande SET nom_donne = NULL, lieu = 'Lieu effacé', cle_envoi = NULL, version = version + 1 WHERE client_id = $1`, [clientId]);
     await c.query(`UPDATE client SET nom = 'Client effacé', telephone = NULL, efface_le = now() WHERE id = $1`, [clientId]);
     return vu;

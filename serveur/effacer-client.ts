@@ -22,7 +22,8 @@ try {
   const vu = await preparerEffacement(base, numero);
   console.log(`\nCe qui sera effacé :\n  Numéro : ${vu.numero}\n  Nom : ${liste(vu.noms)}\n  Lieu de livraison : ${liste(vu.lieux)}\n  « Prévenez-moi » : ${vu.attentes}`);
   console.log(`Ce qui reste, sans son nom :\n  Quantités et montants de ${vu.commandes.length} commande(s) : ${liste(vu.commandes)}`);
-  if (vu.avis) console.log(`  ${vu.avis} avis : ses mots ne sont pas effacés. Relisez-les, ils peuvent contenir un nom.`);
+  if (vu.avis.length) console.log(`  ${vu.avis.length} avis, sans son nom : ses mots ne sont pas effacés. Relisez-les, ils peuvent contenir un nom.`);
+  if (vu.avisMemeNom) console.log(`  ${vu.avisMemeNom} avis sans commande au même nom : regardez dans « Avis » s’il est de lui.`);
   if (vu.empechements.length) {
     console.error(`\nImpossible pour le moment. Rien n’a changé.\n${vu.empechements.map((x) => `  ${x}`).join('\n')}`);
     process.exitCode = 1;

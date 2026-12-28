@@ -3,6 +3,7 @@ import { estFixe, jourDakar } from '../../../partage/metier.ts';
 import type { Benefices as LesBenefices, ClientEspace, ListeCommandes } from '../../../partage/modeles.ts';
 import { LigneCommande } from './Commandes.tsx';
 import { Attente, useDonnees, useLecture } from './Donnees.tsx';
+import { Effacer } from './Effacer.tsx';
 import { enMois, francs, leJour, nomGenre, numero, poulets, useAOuvrir } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -61,6 +62,8 @@ export function Clients() {
 
 function Historique({ client: c, fermer }: { client: ClientEspace; fermer: () => void }) {
   const lecture = useLecture<ListeCommandes>(`/espace/commandes?client=${c.id}`);
+  const [effacer, setEffacer] = useState(false);
+  if (effacer) return <Effacer client={c} retour={() => setEffacer(false)} fermer={fermer} />;
   return (
     <Tiroir titre={c.nom} fermer={fermer}>
       <p>{nomGenre(c.genre)}{c.telephone && <>, <a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a></>}{c.exemple && <small className="note"><br />Client d’exemple</small>}</p>
@@ -68,6 +71,7 @@ function Historique({ client: c, fermer }: { client: ClientEspace; fermer: () =>
       {c.telephone && !estFixe(c.telephone) && <a className="btn" href={`https://wa.me/${c.telephone.slice(1)}`} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>}
       <h3>Ses commandes</h3>
       <div className="dans-t">{lecture.valeur ? lecture.valeur.commandes.map((x) => <LigneCommande key={x.id} commande={x} avant={fermer} />) : <Attente lecture={lecture} />}</div>
+      {c.telephone && <div className="sec"><button type="button" className="non" onClick={() => setEffacer(true)}>Effacer ce client</button></div>}
     </Tiroir>
   );
 }

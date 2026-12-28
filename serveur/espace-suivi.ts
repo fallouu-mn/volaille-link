@@ -1,8 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { jourDakar, partagerMarge } from '../partage/metier.ts';
-import type { Aujourdhui, Benefices, ClientEspace, CommandeEspace, Trouvailles } from '../partage/modeles.ts';
+import type { AEffacer, Aujourdhui, Benefices, ClientEspace, CommandeEspace, Fait, Trouvailles } from '../partage/modeles.ts';
 import type { Base } from './base.ts';
 import { lireCommandes } from './commandes.ts';
+import { effacerClient, preparerEffacement } from './effacement.ts';
+import { parId, Refus, type ParId } from './refus.ts';
 
 const somme = (l: readonly CommandeEspace[], quoi: 'marge' | 'reste' | 'quantite'): number => l.reduce((t, c) => t + c[quoi], 0);
 
@@ -53,6 +55,16 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
     count(c.id) FILTER (WHERE c.statut <> 'ANNULEE')::int AS commandes, coalesce(sum(c.quantite) FILTER (WHERE c.statut <> 'ANNULEE'), 0)::int AS poulets,
     (array_agg(c.lieu ORDER BY c.cree_le DESC, c.id DESC))[1] AS lieu
     FROM client cl LEFT JOIN commande c ON c.client_id = cl.id GROUP BY cl.id ORDER BY max(c.cree_le) DESC NULLS LAST, cl.id DESC`)).rows);
+
+  // Les mêmes règles que « npm run effacer-client », pour un client de la liste.
+  const numeroDe = async (id: string | number): Promise<string> => {
+    const l = (await base.query<{ telephone: string | null }>('SELECT telephone FROM client WHERE id = $1', [id])).rows[0];
+    if (!l) throw new Refus(404, 'Ce client n’existe plus.');
+    if (!l.telephone) throw new Refus(409, 'Ce client est déjà effacé.');
+    return l.telephone;
+  };
+  app.get<ParId>('/clients/:id/effacement', { schema: { params: parId } }, async (req): Promise<AEffacer> => preparerEffacement(base, await numeroDe(req.params.id)));
+  app.post<ParId>('/clients/:id/effacer', { schema: { params: parId } }, async (req): Promise<Fait> => { await effacerClient(base, await numeroDe(req.params.id)); return { action: null }; });
 
   app.get<{ Querystring: { q: string } }>('/recherche', { schema: { querystring: { type: 'object', additionalProperties: false, required: ['q'], properties: { q: { type: 'string', maxLength: 80, pattern: '\\S' } } } } }, async (req): Promise<Trouvailles> => {
     const q = req.query.q.trim();

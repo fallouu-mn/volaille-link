@@ -156,7 +156,7 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Toutes les pages sont 
 ## Avant l'étape 6 : bug, horaires, pied de page, pages légales
 Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. L'étape 5 est validée par Fallou et `main` est à jour avec elle (`a463c3b`).
 
-- **Bug des transitions, corrigé :** la première moitié du tracé vert restait gardée par le navigateur et revenait couvrir l'écran quand la deuxième finissait. 24 passages sur 34 bloqués avant, 0 après. L'ancien test ne regardait pas si l'écran restait couvert. **`main` contient encore ce bug** tant que cette branche n'y est pas.
+- **Bug des transitions, corrigé :** la première moitié du tracé vert restait gardée par le navigateur et revenait couvrir l'écran quand la deuxième finissait. 24 passages sur 34 bloqués avant, 0 après. L'ancien test ne regardait pas si l'écran restait couvert. `main` est à jour avec cette correction.
 - **Sécurité :** transition coupée après 1,2 seconde. Une page en panne ne vide plus l'écran.
 - **Test ajouté :** `tests/ecran/blocages.test.ts`, 146 passages (73 à 390 px, 73 à 1280 px) avec réseau lent et carte en attente. Il échoue bien avec l'ancien code.
 - **Horaires :** 8 h à minuit, `008_heures.sql` passée sur `dev`. Testé à 7 h 59, 8 h, 23 h 59 et minuit.
@@ -169,4 +169,23 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. L'étape 5 est validée
 - **Pas testé :** un vrai téléphone.
 - **Reste :**
   - Relire en wolof avec Babacar : `h_la`, `h_non`, `minuit` (« xaaju guddi »), `pied_p`, `p_conditions` (« Sàrti jaay gi »), `p_confidentialite` (« Sutura »), `p_mentions` (« Ñi yor sit bi »), `realise`, `version`, `en_francais`.
-  - Fallou : accepter ou non que les deux pages légales soient en français seulement.
+
+## Étape 6, parties 1 à 4 et trois idées de design
+Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Fini, en attente de l'avis de Fallou.
+
+- **Réglages :** heures, seuil de l'avance, moyens de paiement, numéro WhatsApp, mot de passe.
+- **Design :** le message WhatsApp se remplit à chaque choix, la barre de stock seulement sous 30 %, le fil orange de l'accueil à la coche.
+- **Prévenir :** la liste des clients qui attendent, un message prêt pour chacun. C'est Babacar qui envoie.
+- **Avis :** bouton « Demander un avis » après une livraison, avis d'un ancien client, deux accords séparés, retrait à tout moment. Sans avis publié, rien sur l'accueil. La page « Confidentialité » en parle, dans les deux langues.
+- **Effacer un client :** bouton dans sa fiche, mêmes règles que `npm run effacer-client`, son nom quitte aussi ses avis.
+- **Preuves :**
+  - `npm run verifier` : 63 tests rapides sur 63, site construit, 15 contrôles à l'écran sur 15, dont 146 passages entre les pages.
+  - `npm run test:base` : 127 sur 127.
+  - Serveur sur `dev` : « Base mise à jour : 010_genre_donne.sql, 011_prevenir.sql, 012_avis.sql », « Serveur prêt ».
+  - Lighthouse mobile, trois mesures par page : accueil, liste et fiche à 99 à chaque fois.
+  - Captures dans `C:\volaille-link-temp\captures\etape6` (hors de Git). Les clients et les avis y sont inventés, dans la base de test seulement.
+- **Pas testé :** un vrai téléphone, et l'envoi réel d'un message WhatsApp.
+- **À savoir :** un avis ajouté sans commande n'a pas de numéro. Effacer un client ne l'efface pas : l'écran le signale si le nom est le même, et Babacar le supprime dans « Avis ».
+- **Reste :**
+  - Accord de Fallou, puis idées 3, 4, 5 et 7, puis parties 5 à 7 (photos et vocal, partage et fêtes, notifications).
+  - Relire en wolof avec Babacar : `lettre_h`, `lettre_n`, `lettre_v` et la page « Sutura » dans `partage/textes.ts`, `messageRetour` et `messageAvis` dans `partage/metier.ts`.

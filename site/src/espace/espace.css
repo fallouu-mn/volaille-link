@@ -223,7 +223,12 @@ label.regl .int:disabled { opacity: .55; cursor: default; }
 .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .photo:focus-within { border-color: var(--vert); }
 .tir label.co { display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 600; }
+.efface { margin: 0; }
+.efface div { display: flex; gap: 14px; padding: 9px 0; border-bottom: 1px solid #e4eee6; }
+.efface dt { flex: 0 0 112px; color: var(--gris); }
+.efface dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .mots { white-space: pre-line; overflow-wrap: anywhere; }
+.avertit + .mots { margin-top: 16px; }
 .rg .mots { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 blockquote.mots { margin: 0 0 14px; font-size: 20px; line-height: 1.4; font-weight: 600; }
 .tir .sec.act a { flex: 1 1 auto; justify-content: center; min-height: 48px; }

@@ -68,6 +68,8 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/avis` | `LesAvis` : avis reçus, et clients livrés depuis moins de 60 jours sans avis, avec la question prête pour WhatsApp |
 | POST | `/api/espace/commandes/{id}/demander-avis` | note que l'avis est demandé. 409 avant la livraison |
 | POST | `/api/espace/avis` | `NouvelAvis`. `commandeId: null` pour un ancien client. 400 sans l'accord du client, ou si le nom doit être montré sans être écrit |
+| GET | `/api/espace/clients/{id}/effacement` | `AEffacer` : ce qui disparaît, ce qui reste, et ce qui empêche. Ne change rien |
+| POST | `/api/espace/clients/{id}/effacer` | mêmes règles que `npm run effacer-client`, et son nom quitte ses avis. Définitif. 409 avec une commande en cours ou de l'argent à régler |
 | PATCH | `/api/espace/avis/{id}` | `{ publie, accordNom }` seulement : les mots du client ne se changent pas |
 | POST | `/api/espace/avis/{id}/supprimer` | définitif, sans « Annuler » |
 | GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |

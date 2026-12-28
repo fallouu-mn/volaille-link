@@ -5,7 +5,7 @@ import type { CommandeEspace } from '../../partage/modeles.ts';
 import { effacerClient, preparerEffacement } from '../../serveur/effacement.ts';
 import { ouvrirEspace } from './espace.ts';
 
-const { base, demander, nouveauType, offre, commander, agir, payer, relire, stock, annuler, surLeSite, envoi, numero, fermer } = await ouvrirEspace('effacement');
+const { base, app, changer, demander, nouveauType, offre, commander, agir, payer, relire, stock, annuler, surLeSite, envoi, numero, fermer } = await ouvrirEspace('effacement');
 after(fermer);
 
 /** Vrai si un texte se trouve quelque part dans la base, dans n'importe quelle table. */
@@ -48,6 +48,31 @@ test('le nom, le numéro et le lieu disparaissent partout ; quantités, montants
   assert.equal((await surLeSite('/commandes', envoi(o, 1, { telephone, nom: 'De retour' }))).statusCode, 201);
   assert.equal((await relire(c)).nom, 'Client effacé');
   assert.equal((await demander('GET', '/clients')).length, 3);
+});
+
+test('le bouton de la fiche : mêmes règles, et le nom disparaît aussi des avis', async () => {
+  const t = await nouveauType(), nom = 'NOM-AVIS-SECRET';
+  await offre(t, 50);
+  const ouverte = await commander(t, 5, { nom, telephone: '77 123 45 67' });
+  const { id } = (await demander('GET', '/clients')).find((x: { nom: string }) => x.nom === nom);
+  const avant = await demander('GET', `/clients/${id}/effacement`);
+  assert.deepEqual([avant.noms, avant.empechements.length], [[nom], 1]);
+  await demander('POST', `/clients/${id}/effacer`, undefined, 409);
+  assert.ok((await partout(nom)).length, 'refusé : rien ne change');
+  const c = await terminer(await changer(ouverte, { prixVente: 3500 }));
+  const avis = { genre: 'PARTICULIER', zone: 'Pikine', nom, accord: true, accordNom: true };
+  await demander('POST', '/avis', { ...avis, commandeId: c.id, texte: 'Merci beaucoup.' }, 201);
+  await demander('POST', '/avis', { ...avis, commandeId: null, texte: 'Un homonyme.' }, 201);
+  const vu = await demander('GET', `/clients/${id}/effacement`);
+  assert.deepEqual([vu.avis, vu.avisMemeNom, vu.empechements], [['Merci beaucoup.'], 1, []]);
+  await demander('POST', `/clients/${id}/effacer`);
+  const publics = (await app.inject('/api/public/accueil')).json().avis;
+  assert.deepEqual(publics.map((x: { texte: string; nom: string | null }) => [x.texte, x.nom]), [['Un homonyme.', nom], ['Merci beaucoup.', null]], 'ses mots restent, sans son nom ; l’autre avis n’est pas à lui');
+  await base.query('DELETE FROM avis WHERE commande_id IS NULL');
+  assert.deepEqual(await partout(nom), []);
+  await demander('POST', `/clients/${id}/effacer`, undefined, 409);
+  await demander('GET', '/clients/999999/effacement', undefined, 404);
+  assert.equal((await app.inject({ method: 'POST', url: `/api/espace/clients/${id}/effacer`, headers: { origin: 'http://localhost:5173' } })).statusCode, 401);
 });
 
 test('« Annuler » ne peut pas ramener un nom effacé', async () => {

@@ -97,6 +97,7 @@
 | Prévenir un client | Toucher « Écrire » ouvre WhatsApp et note le client comme prévenu, avec « Annuler ». Il reste un jour dans la liste, pour rouvrir le message | Personne n'est prévenu deux fois ni oublié. Le site ne peut pas savoir si le message est parti |
 | Avis | Deux accords séparés : montrer l'avis, montrer le nom. La base refuse l'un sans l'autre accord. Le site montre les trois derniers publiés | Demandé par Fallou. Le nom ne sort jamais sans accord |
 | Zone d'un avis | La ville ou le quartier, écrit par Babacar. Jamais repris du lieu de livraison, qui peut être une adresse exacte | Protéger le client |
+| Avis d'un client effacé | Ses mots restent, sans son nom. Babacar les relit avant d'effacer. Un avis ajouté sans commande n'a pas de numéro : le même nom est seulement signalé | On ne sait pas si c'est la même personne |
 | Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
 
 ## Pas dans la V1
