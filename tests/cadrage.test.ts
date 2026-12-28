@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ansDepuis } from '../partage/metier.ts';
-import { borner, CADRES, visible } from '../site/src/espace/cadrage.ts';
+import { borner, CADRES, depart, visible } from '../site/src/espace/cadrage.ts';
 
 test('recadrer : le cadre garde sa forme et ne sort jamais de la photo', () => {
   for (const image of [0.4, 0.75, 1, 4 / 3, 3]) for (const cadre of Object.values(CADRES)) for (const zoom of [1, 1.7, 4]) {
@@ -13,6 +13,13 @@ test('recadrer : le cadre garde sa forme et ne sort jamais de la photo', () => {
     }
   }
   assert.deepEqual([borner({ x: 0.5, y: 0.5, zoom: 0 }, 1, 1).zoom, borner({ x: 0.5, y: 0.5, zoom: 99 }, 1, 1).zoom], [1, 4]);
+});
+
+test('le visage : une photo 4:5 est gardée entière, et une photo plus haute garde la tête', () => {
+  const haut = (image: number) => { const v = depart('photoUrl', image), { l, h } = visible(image, CADRES.photoUrl, v.zoom); return [v.x - l / 2, v.y - h / 2, l, h].map((n) => Math.round(n * 1000) / 1000); };
+  assert.deepEqual(haut(4 / 5), [0, 0, 1, 1]);
+  assert.deepEqual(haut(2 / 3), [0, 0, 1, 0.833]);
+  assert.deepEqual(depart('photoTravailUrl', 2 / 3), { x: 0.5, y: 0.5, zoom: 1 });
 });
 
 test('les années d’expérience se comptent seules, et changent au 1er janvier à Dakar', () => {

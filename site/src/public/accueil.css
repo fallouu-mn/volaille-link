@@ -76,9 +76,15 @@
   .question { text-align: left; background: #dcf5c9; color: var(--nuit); border-radius: 22px 22px 5px; padding: 13px 20px; font-weight: 600; text-decoration: none; min-height: 48px; transition: transform .15s, background .2s; }
   .question:hover { background: #fff; }
   .question:active { transform: scale(.97); }
-  .visage { grid-template-columns: 1.02fr 1fr; align-items: center; }
-  .visage .quest { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; text-align: left; }
+  /* Sa photo à droite : elle tient en entier dans l'écran, sous le menu. */
+  .rencontre.visage { grid-template-columns: 1.12fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
+  .rencontre .portrait { grid-column: 2; grid-row: 1/span 2; }
+  .visage .portrait { justify-self: end; max-width: max(300px, min(560px, calc((100vh - 120px) * .8))); }
+  .visage .quest { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; text-align: left; }
   .visage .quest h3 { flex: 1 0 100%; }
+  /* Avec le vocal, sa phrase remplit déjà la hauteur de la photo : les questions passent dessous, en ligne. */
+  .parlant .quest { grid-column: 1/-1; }
+  .parlant .portrait { grid-row: 1; }
   .portrait { position: relative; aspect-ratio: 4/5; max-width: 608px; width: 100%; border-radius: 36px; background: var(--vert2); overflow: hidden; }
   .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* Les mêmes formes que dans l'espace (CADRES, site/src/espace/cadrage.ts) : Babacar voit exactement ce qui sera montré. */
@@ -231,7 +237,7 @@
   .gros .troupe { position: absolute; right: 0; bottom: 14px; width: min(46%, 620px); }
 
   @media (max-width: 860px) {
-    .rencontre, .visage { grid-template-columns: 1fr; }
+    .rencontre:not(.visage) { grid-template-columns: 1fr; }
     .etal, .seul > .offre { grid-template-columns: 1fr; }
     .seul > .offre .quoi { margin-top: 0; }
     .livre .wrap { grid-template-columns: 1fr; }
@@ -251,6 +257,13 @@
     .rond { width: 104px; }
     .etape strong { font-size: 25px; }
     .nom { margin-block: .42em .5em; }
+    /* Avec sa photo : son nom, son visage, son vocal, puis sa phrase. */
+    .lui { margin-bottom: 56px; }
+    .lui .portrait { border-radius: 28px; }
+    .lui .dit { display: flex; flex-direction: column; align-items: flex-start; }
+    .lui .voix { order: -1; margin-top: 20px; }
+    .lui .qui { margin-top: 32px; }
+    .rencontre.visage { grid-template-columns: 1fr; margin-top: 56px; }
     .chemin .fil path { stroke-width: 7; }
     .chemin .fil .s, .marge path { stroke-width: 4; }
     .autour { gap: 12px; margin-top: 32px; }

@@ -311,7 +311,10 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
 
   @media (max-width: 860px) {
     .parle, .qr, .vp section { grid-template-columns: 1fr; }
-    .parle.visage .portrait { grid-column: 1; grid-row: auto; }
+    /* Son visage juste après son nom, puis son vocal. */
+    .parle.visage .portrait { grid-column: 1; grid-row: auto; order: -1; justify-self: start; max-width: 480px; }
+    .parle.visage > div:not(.portrait) { display: flex; flex-direction: column; align-items: flex-start; }
+    .parle.visage .voix { order: -1; margin: 0 0 24px; }
     .qr h2 { position: static; }
     .ligne, .rangs .ombre { grid-template-columns: clamp(110px, 13vw, 176px) 1fr auto 140px; }
     .fiche { grid-template-columns: 1fr; }

@@ -7,7 +7,8 @@ export const ZOOM_MAX = 4;
 
 /** Le centre du cadre dans l'image, en parts de 0 à 1, et l'agrandissement. */
 export interface Vue { x: number; y: number; zoom: number }
-export const DEPART: Vue = { x: 0.5, y: 0.5, zoom: 1 };
+/** Le cadre au départ. Pour le visage, il part du haut : la tête n'est jamais coupée si la photo est plus haute que le cadre. */
+export const depart = (place: Place, image: number): Vue => borner({ x: 0.5, y: place === 'photoUrl' ? 0 : 0.5, zoom: 1 }, image, CADRES[place]);
 
 /** La part de l'image visible dans le cadre. À `zoom` 1, le cadre est rempli sans bord vide. `image` : largeur / hauteur. */
 export const visible = (image: number, cadre: number, zoom: number): { l: number; h: number } =>

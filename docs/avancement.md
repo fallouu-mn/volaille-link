@@ -231,3 +231,11 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À relire en wolof avec Babacar :** `un_an`, `des_ans`, `voix_dit`, et la partie « Nataal yi ak kàddug Babacar » de `vp`, dans `partage/textes.ts`.
 - **Preuves :** types corrects, 76 tests rapides sur 76, site construit, 27 contrôles à l'écran sur 27, 41 tests avec la base sur 41 (ceux touchés). Serveur sur `dev` : « Base mise à jour : 015_babacar.sql », « Serveur prêt ».
 - **Contrôles sensibles à la vitesse du PC :** quand il ralentit, un des tests de passages entre les pages peut échouer (limite de 1,2 seconde). Comparé en alternance : l'ancienne version a échoué 2 fois sur 4, la nouvelle 0 fois sur 4. Les tests n'ont pas été changés.
+
+### La photo de Babacar, mise en page
+- **Sur ordinateur :** à droite de sa phrase, il regarde vers le texte. **Sur téléphone :** juste après son nom, puis son vocal, puis sa phrase. Même ordre sur la page de l'expert.
+- **La photo reste entière**, au format 4:5, sans filtre ni retouche. Elle tient toujours entre le menu du haut et celui du bas. Le fil orange descend dans la marge, jamais sur elle.
+- **Une seule photo suffit :** aucun cadre vide pour les deux autres.
+- **Dans Réglages :** pour le visage, le cadre part du haut de la photo. Une photo 4:5 est donc gardée en entier.
+- **Essayé sur le PC avec les vrais fichiers de Fallou** (portrait 1240 × 1550, vocal MP3 de 29,7 secondes), sans rien publier et sans les mettre dans Git. Fallou les ajoute lui-même dans Réglages, quand Cloudinary sera branché.
+- **Preuves :** un nouveau contrôle à l'écran, de 320 à 1366 px, avec et sans vocal.

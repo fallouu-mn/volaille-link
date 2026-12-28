@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { jourDakar } from '../../../partage/metier.ts';
 import type { ChangementBabacar, Fait, SurBabacar } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
-import { borner, CADRES, DEPART, visible, ZOOM_MAX, type Place, type Vue } from './cadrage.ts';
+import { borner, CADRES, depart, visible, ZOOM_MAX, type Place, type Vue } from './cadrage.ts';
 import { phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
 import { accord } from './mots.ts';
 import { envoyerPhoto, ILLISIBLE, reduire } from './Photo.tsx';
@@ -52,7 +52,7 @@ function Photo({ place, fermer }: { place: Place; fermer: () => void }) {
   const { faire } = useDonnees();
   const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
   const [choisie, setChoisie] = useState<{ url: string; image: HTMLImageElement } | null>(null);
-  const [vue, setVue] = useState<Vue>(DEPART);
+  const [vue, setVue] = useState<Vue>(() => depart(place, CADRES[place]));
   const url = useRef<string | null>(null);
   const envoyee = useRef<{ vue: Vue; adresse: string } | null>(null); // déjà partie : un deuxième essai ne la renvoie pas
   useEffect(() => () => { if (url.current) URL.revokeObjectURL(url.current); }, []);
@@ -65,7 +65,7 @@ function Photo({ place, fermer }: { place: Place; fermer: () => void }) {
       url.current = image.src = u;
       await image.decode();
       envoyee.current = null;
-      setVue(DEPART); setChoisie({ url: u, image });
+      setVue(depart(place, image.naturalWidth / image.naturalHeight)); setChoisie({ url: u, image });
     } catch { setErreur(ILLISIBLE); }
   };
   const publier = () => void envoyer(async () => {

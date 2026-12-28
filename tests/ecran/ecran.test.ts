@@ -88,6 +88,30 @@ test('une seule photo, ou le vocal seul : la page reste entière, sans cadre vid
   assert.deepEqual(trouves, []);
 });
 
+test('la photo de Babacar : à droite de sa phrase sur ordinateur, juste après son nom sur téléphone, avec le vocal à côté ou dessous', { skip: sauter }, async () => {
+  const seule = { ...NU, photoUrl: PLEIN.photoUrl }, services = await Promise.all([seule, { ...seule, vocalUrl: PLEIN.vocalUrl, vocalTexteFr: PLEIN.vocalTexteFr, vocalTexteWo: PLEIN.vocalTexteWo }].map((a) => servir({ '/api/public/accueil': a, '/api/public/offres': OFFRES }, apercu.dossier)));
+  try {
+    const trouves = (await Promise.all(services.flatMap((s, i) => ([[320, 640], [390, 844], [820, 1100], [1280, 800], [1366, 768]] as const).map(async ([l, h]) => {
+      const o = await preparer('fr', l, h), r: string[] = [];
+      for (const [e, nom] of [[ECRANS[0]!, '.bab .nom'], [ECRANS[7]!, '.apropos h1']] as const) {
+        await aller(o, s.adresse, e); r.push(...(await controler(o)).map((x) => `${e[0]}, ${l} px : ${x}`));
+        type B = { g: number; d: number; h: number; b: number };
+        const v = await o.lire<{ nom: B; photo: B; phrase: B; son: B | null; entre: string[]; filtre: string; menus: number }>(`(()=>{const q=s=>document.querySelector(s),b=e=>{if(!e)return null;const r=e.getBoundingClientRect();return{g:r.left,d:r.right,h:r.top+scrollY,b:r.bottom+scrollY}},p=q('.portrait'),n=b(q('${nom}')),f=b(p),s=getComputedStyle(p.firstChild),bas=q('nav.bas'),z=[...document.querySelectorAll('.etape,.qui,.voix,.heure,.question,main .btn')].filter(e=>{const x=b(e);return x.h>=n.b-1&&x.b<=f.h+1});
+          return{nom:n,photo:f,phrase:b(q('.dit .qui,.parle p')),son:b(q('.voix')),entre:z.map(e=>e.className),filtre:s.filter+s.transform+s.mixBlendMode,menus:q('header').getBoundingClientRect().height+(bas.checkVisibility()?bas.getBoundingClientRect().height:0)}})()`);
+        const dire = `${e[0]}, ${l} px, ${i ? 'avec' : 'sans'} vocal`, { photo: f, phrase: t, son } = v;
+        assert.ok(Math.abs((f.d - f.g) / (f.b - f.h) - 4 / 5) < 0.01, `${dire} : la photo n’est plus au format 4:5`);
+        assert.equal(v.filtre, 'nonenonenormal', `${dire} : la photo est modifiée`);
+        assert.ok(f.b - f.h <= h - v.menus, `${dire} : la photo ne tient pas entre les menus`);
+        assert.equal(Boolean(son), Boolean(i));
+        if (l <= 760) { assert.deepEqual(v.entre, [], `${dire} : quelque chose sépare son nom et sa photo`); assert.ok(f.h >= v.nom.b && t.h >= f.b, `${dire} : nom, photo, phrase`); if (son) assert.ok(son.h >= f.b && son.h - f.b < 40, `${dire} : le vocal n’est pas juste en dessous`); }
+        else if (l > 860 || nom === '.bab .nom') { assert.ok(f.g >= t.d, `${dire} : la photo n’est pas à droite`); if (son) assert.ok(son.d <= f.g && son.h < f.b && son.b > f.h, `${dire} : le vocal n’est pas à côté`); }
+      }
+      return [...r, ...o.erreurs];
+    })))).flat();
+    assert.deepEqual(trouves, []);
+  } finally { services.forEach((s) => s.fermer()); }
+});
+
 test('l’accueil sur tablette, petit ordinateur et grand écran', { skip: sauter }, async () => {
   const trouves = (await Promise.all((['fr', 'wo'] as const).flatMap((langue) => AUTRES.map(async ([l, h]) => { const o = await preparer(langue, l, h); await aller(o, nu[langue].adresse, ECRANS[0]!); return (await controler(o)).map((s) => `${langue}, ${l} px : ${s}`); })))).flat();
   assert.deepEqual(trouves, []);
