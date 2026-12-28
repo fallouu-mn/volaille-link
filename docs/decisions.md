@@ -106,6 +106,7 @@
 | Fin de ligne | « sont-ils », les numéros, « 8 h » et les signes comme « ? » ne se coupent jamais. `sansCouper` s'applique à tous les textes du site | Demandé par Fallou |
 | Occasions | L'accueil propose cinq occasions avec un nombre de départ : famille 2, anniversaire 10, baptême 50, mariage 100, restaurant ou hôtel 50. C'est un exemple, le site ne calcule rien d'après les invités. L'occasion est facultative, s'enlève, et part dans le message et chez Babacar. Elle s'efface avec le client | Demandé par Fallou : parler autant aux familles qu'aux restaurants |
 | Jusqu'à 49 poulets | Le bouton mène à la liste avec ce nombre. À partir de 50, il ouvre « Grande quantité ». La fiche commence à 1 poulet | Demandé par Fallou |
+| Ciel de l'accueil | Il suit le vrai soleil de Dakar, où que soit le client. Le matin est le dessin de la maquette | Demandé par Fallou |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

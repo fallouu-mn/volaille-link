@@ -2,7 +2,13 @@
    Les états cachés ou décalés sont toujours dans les animations, jamais dans le style de base : avec « réduire les animations », tout reste visible. */
 .site {
   /* Ouverture */
-  .hero { position: relative; background: linear-gradient(#ffb52e, #ffd269 62%, #ffe6a8); min-height: clamp(680px, 100vh, 980px); min-height: clamp(680px, 100svh, 980px); display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+  /* Les quatre moments du ciel de Dakar. Le matin est le premier dessin validé. */
+  .hero { --ciel: #ffb52e, #ffd269 62%, #ffe6a8; --astre: #ff8a24; --coeur: #ffa53c; --loin: #8fb96a; --champ: #3f8a55; --pres: #17683f; --devant: #0b4a32; --arbre: #4f8a55; --arbre2: #6fa15f; }
+  .ciel-jour { --ciel: #74c5e8, #b6e2ee 62%, #eef5d6; --astre: #ffe07a; --coeur: #ffcb2e; --loin: #a3d072; --champ: #48a35d; --pres: #1b7847; --arbre: #57985a; --arbre2: #7cb566; }
+  .ciel-soir { --ciel: #fc9880, #ffb07c 58%, #ffdd9e; --astre: #ee4f2e; --coeur: #ff6b3a; --loin: #a08f52; --champ: #55734a; --pres: #1d5539; --devant: #0b3d2b; --arbre: #5c5a3c; --arbre2: #837247; }
+  .ciel-nuit { --ciel: #071a30, #0f3048 62%, #1c4c5c; --astre: #fff3cf; --coeur: #fff3cf; --loin: #3f7f63; --champ: #256548; --pres: #17583c; --arbre: #1c4a45; --arbre2: #27594f; color: #fff6dc; }
+  .ciel-nuit .btn { background: var(--mais); color: var(--nuit); }
+  .hero { position: relative; background: linear-gradient(var(--ciel)); min-height: clamp(680px, 100vh, 980px); min-height: clamp(680px, 100svh, 980px); display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
   /* La scène prend la place qui reste sous le texte : un titre plus long, comme en wolof, la pousse au lieu de passer sur le soleil. Seul le haut du dessin, qui est vide, remonte un peu. */
   .hero .scene { order: 1; flex: 1 0 44.5vw; width: 100%; height: 0; min-height: 44.5vw; margin-top: -44px; z-index: -1; }
   /* Sur un grand écran, le bouton et le nombre tiennent à gauche du soleil. */
@@ -24,6 +30,10 @@
 
   /* Les poulets vivants. --v : la durée d'un tour, --s : où il en est au départ. */
   .soleil { animation: leve 2.4s var(--ease) backwards; }
+  .ciel-soir .soleil { animation-name: couche; }
+  /* La nuit : ils respirent, quelques étoiles brillent. */
+  .souffle { transform-box: view-box; transform-origin: 94px 171px; animation: souffle var(--v) ease-in-out infinite alternate; }
+  .brille { animation: brille 3.6s ease-in-out var(--s) infinite alternate; }
   .marche { animation: marche var(--v) linear var(--s) infinite; }
   .elan { animation: elan var(--v) linear var(--s) infinite; opacity: 0; }
   .pose { animation: pose var(--v) linear var(--s) infinite; }
@@ -258,6 +268,9 @@
 @keyframes aube { from { opacity: 1; } }
 @keyframes roue { from { transform: none; } }
 @keyframes leve { from { transform: translateY(190px); } }
+@keyframes couche { from { transform: translateY(-130px); } }
+@keyframes souffle { from { transform: none; } to { transform: scaleY(1.035); } }
+@keyframes brille { from { opacity: .35; } }
 @keyframes venu { from { transform: translateX(160px); opacity: 0; } }
 @keyframes trace { from { stroke-dashoffset: 1; } }
 @keyframes pose-r { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }

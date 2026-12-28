@@ -7,6 +7,7 @@ import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Babacar } from './Babacar.tsx';
 import { Attente, Image, Jauge, mentionOffre } from './Carte.tsx';
+import { useCiel } from './ciel.ts';
 import { CarteLivraison } from './CarteLivraison.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
@@ -42,10 +43,11 @@ function Ouverture() {
   const [premiere] = useState(premiereVisite);
   const total = contenu?.accueil.disponibles ?? 0, arrivages = contenu?.offres.some((o) => o.disponibleLe && o.stock > 0);
   const { ouvrir } = useFeuille();
+  const ciel = useCiel();
   return (
-    <div className="hero">
+    <div className={`hero ciel-${ciel}`}>
       {/* À la première ouverture, le jour se lève quand le rideau s'en va. */}
-      <Scene attente={premiere ? 450 : 0} /><div className="aube" />
+      <Scene key={ciel} ciel={ciel} attente={premiere ? 450 : 0} />{ciel === 'matin' && <div className="aube" />}
       <div className="txt"><div className="wrap">
         <h1>{t('une_h')}</h1>
         <p className="pour">{t('une_p')}</p>

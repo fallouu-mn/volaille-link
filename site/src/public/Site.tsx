@@ -4,6 +4,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { lienWhatsApp } from '../../../partage/metier.ts';
 import { useLangue } from '../langue.tsx';
 import { Accueil } from './Accueil.tsx';
+import { useCiel } from './ciel.ts';
 import { Commande } from './Commande.tsx';
 import { Confidentialite } from './Confidentialite.tsx';
 import { Icone, Logo } from './Dessins.tsx';
@@ -65,6 +66,7 @@ function Tete() {
   const { langue, changer, t } = useLangue();
   const { pathname } = useLocation();
   const [descendu, setDescendu] = useState(false);
+  const sombre = useCiel() === 'nuit' && pathname === '/' || pathname === '/babacar';
   useEffect(() => {
     const voir = () => setDescendu(window.scrollY > 40);
     voir();
@@ -72,7 +74,7 @@ function Tete() {
     return () => removeEventListener('scroll', voir);
   }, []);
   return (
-    <header className={descendu ? 'on' : pathname === '/babacar' ? 'clair' : undefined}><div className="wrap">
+    <header className={descendu ? 'on' : sombre ? 'clair' : undefined}><div className="wrap">
       <Link className="logo" to="/" aria-label={t('a_accueil')}><Logo />Volaille Link</Link>
       <nav aria-label={t('a_menu')}><Link to="/poulets" aria-current={dansPoulets(pathname)}>{t('n_poulets')}</Link><NavLink to="/babacar">{t('n_babacar')}</NavLink></nav>
       <div className="lang" role="group" aria-label={t('a_langue')}>

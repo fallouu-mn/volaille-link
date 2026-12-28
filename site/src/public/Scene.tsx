@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties } from 'react';
 import { Silhouette } from '../Poulet.tsx';
+import type { Ciel } from './ciel.ts';
 import { Baobab } from './Dessins.tsx';
 import { useApres, usePause, useTelephone } from './mouvement.ts';
 
@@ -17,36 +18,53 @@ function Marcheur({ typeId, x, y, taille, duree, deja, gauche = false, simple = 
 const Pose = ({ rythme, deja, ...p }: { typeId: number; x: number; y: number; taille: number; retourne?: boolean; simple?: boolean; rythme: number; deja: number }) =>
   <g style={{ '--v': `${rythme}s`, '--s': `${-deja}s` } as CSSProperties}><Silhouette {...p} vit /></g>;
 
-/** Le lever du soleil sur la ferme. Chaque poulet a son rythme. Tout s'arrête quand la scène quitte l'écran.
+const Dort = ({ rythme, ...p }: { typeId: number; x: number; y: number; taille: number; retourne?: boolean; simple?: boolean; rythme: number }) => <g style={{ '--v': `${rythme}s` } as CSSProperties}><Silhouette {...p} dort /></g>;
+const ETOILES = [[1068, 84, 2.6], [1130, 176, 2], [1196, 58, 2], [1262, 118, 3], [1330, 70, 2], [1390, 160, 2.4], [1010, 292, 2], [806, 268, 2.4], [560, 296, 2], [470, 262, 2.6], [340, 306, 2]] as const;
+const Nuage = ({ x, y, taille }: { x: number; y: number; taille: number }) => <path transform={`translate(${x} ${y}) scale(${taille})`} d="M20 60C-4 60-6 28 20 28C22 4 60-4 72 18C88 2 122 12 118 36C140 36 142 60 122 60Z" fill="#fff" opacity=".85" />;
+
+/** La ferme, au moment qu'il est à Dakar : le soleil se lève, brille, se couche ; la nuit, les poulets dorment. Les couleurs sont dans accueil.css, une par moment.
+ * Chaque poulet a son rythme. Tout s'arrête quand la scène quitte l'écran.
  * La première image se montre tout de suite, sans bouger ; les mouvements partent de là, `attente` millisecondes plus tard au plus tôt.
  * Sur téléphone, on ne voit que le milieu : 4 poulets simples suffisent, et ils marchent là où on les voit. */
-export function Scene({ attente = 0 }: { attente?: number }) {
+export function Scene({ ciel, attente = 0 }: { ciel: Ciel; attente?: number }) {
   const scene = useRef<SVGSVGElement>(null);
   usePause(scene, useApres(attente));
-  const tel = useTelephone(), milieu = [430, 1010] as const;
+  const tel = useTelephone(), milieu = [430, 1010] as const, nuit = ciel === 'nuit';
+  const [cy, r, dedans] = { matin: [250, 170, 126], jour: [178, 92, 68], soir: [322, 170, 126], nuit: [160, 66, 66] }[ciel] as [number, number, number];
+  const arbres = <><Baobab x={1240} y={352} taille={1} couleur="var(--arbre)" /><Baobab x={700} y={344} taille={0.42} couleur="var(--arbre2)" /></>;
   return (
     <svg className="scene dort" ref={scene} viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <g className="soleil"><circle cx="930" cy="250" r="170" fill="#ff8a24" /><circle cx="930" cy="250" r="126" fill="#ffa53c" /></g>
-      <path d="M0 372C240 318 480 352 760 330C1040 306 1240 330 1440 300V640H0Z" fill="#8fb96a" />
-      <Baobab x={1240} y={352} taille={1} couleur="#4f8a55" /><Baobab x={700} y={344} taille={0.42} couleur="#6fa15f" />
-      <path d="M0 430C300 372 640 420 900 398C1140 378 1300 396 1440 380V640H0Z" fill="#3f8a55" />
+      {nuit && ETOILES.map(([x, y, t], i) => <circle key={x} fill="#fff6dc" className={i % 3 ? undefined : 'brille'} style={i % 3 ? undefined : { '--s': `${-i}s` } as CSSProperties} cx={x} cy={y} r={t} />)}
+      <g className="soleil"><circle cx="930" cy={cy} r={r} fill="var(--astre)" /><circle cx="930" cy={cy} r={dedans} fill="var(--coeur)" />{nuit && <path d="M905 138a13 13 0 1 0 .1 0M948 176a17 17 0 1 0 .1 0M952 124a7 7 0 1 0 .1 0" fill="#e6d9ae" />}</g>
+      {ciel === 'jour' && <><Nuage x={712} y={236} taille={0.9} /><Nuage x={1130} y={96} taille={1.25} /></>}
+      <path d="M0 372C240 318 480 352 760 330C1040 306 1240 330 1440 300V640H0Z" fill="var(--loin)" />
+      {!nuit && arbres}
+      <path d="M0 430C300 372 640 420 900 398C1140 378 1300 396 1440 380V640H0Z" fill="var(--champ)" />
       <g transform="translate(120 352) scale(.8)">
         <path d="M0 0H190V96H0Z" fill="#fff3d6" /><path d="M118 0H190V96H118Z" fill="#f0d79f" /><path d="M-22 4L60-54L212 4Z" fill="#d3322a" /><path d="M60-54L212 4H98Z" fill="#a8231d" />
-        <path d="M26 96V42H66V96Z" fill="#0b4a32" /><path d="M84 36H104V60H84ZM136 36H168V62H136Z" fill="#0b4a32" />
+        <path d="M26 96V42H66V96Z" fill="#0b4a32" />{!nuit && <path d="M84 36H104V60H84ZM136 36H168V62H136Z" fill="#0b4a32" />}
       </g>
-      {tel ? <Marcheur typeId={3} x={600} y={346} taille={0.42} duree={46} deja={0.55} bords={milieu} simple /> : <>
+      {!nuit && (tel ? <Marcheur typeId={3} x={600} y={346} taille={0.42} duree={46} deja={0.55} bords={milieu} simple /> : <>
         <Marcheur typeId={1} x={300} y={356} taille={0.42} duree={96} deja={0.22} />
         <Marcheur typeId={3} x={1330} y={318} taille={0.4} duree={84} deja={0.5} gauche />
         <Marcheur typeId={1} x={860} y={350} taille={0.4} duree={104} deja={0.63} />
-      </>}
-      <path d="M0 520C360 452 760 512 1060 486C1240 470 1360 482 1440 470V640H0Z" fill="#17683f" />
-      {tel ? <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={38} deja={0.6} bords={milieu} simple /> : <>
+      </>)}
+      <path d="M0 520C360 452 760 512 1060 486C1240 470 1360 482 1440 470V640H0Z" fill="var(--pres)" />
+      {nuit ? <>
+        <Dort typeId={3} x={716} y={396} taille={0.74} rythme={5.2} simple={tel} /><Dort typeId={4} x={1012} y={404} taille={0.7} retourne rythme={4.4} simple={tel} />
+        {!tel && <><Dort typeId={1} x={60} y={420} taille={0.72} rythme={5.8} /><Dort typeId={3} x={330} y={408} taille={0.6} retourne rythme={4.8} /></>}
+      </> : tel ? <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={38} deja={0.6} bords={milieu} simple /> : <>
         <Marcheur typeId={2} x={160} y={416} taille={0.8} duree={70} deja={0.31} />
         <Marcheur typeId={4} x={800} y={428} taille={0.62} duree={58} deja={0.52} />
         <Marcheur typeId={1} x={1040} y={404} taille={0.78} duree={78} deja={0.34} gauche />
       </>}
-      <path d="M0 604C420 556 900 616 1440 566V640H0Z" fill="#0b4a32" />
-      <Pose typeId={1} x={400} y={336} taille={1.68} rythme={7} deja={1} simple={tel} /><Pose typeId={2} x={1200} y={380} taille={1.42} retourne rythme={9.4} deja={6.2} simple={tel} />
+      <path d="M0 604C420 556 900 616 1440 566V640H0Z" fill="var(--devant)" />
+      {nuit ? <>
+        <Dort typeId={1} x={400} y={336} taille={1.68} rythme={6} simple={tel} /><Dort typeId={2} x={1200} y={380} taille={1.42} retourne rythme={5.4} simple={tel} />
+        {/* L'ombre de la nuit se pose sur la ferme, pas sur le ciel. La fenêtre reste allumée. */}
+        <path d="M0 372C240 318 480 352 760 330C1040 306 1240 330 1440 300V640H0Z" fill="#06182b" opacity=".3" />{arbres}
+        <path d="M187 381H203V400H187ZM229 381H254V402H229Z" fill="#ffd35c" />
+      </> : <><Pose typeId={1} x={400} y={336} taille={1.68} rythme={7} deja={1} simple={tel} /><Pose typeId={2} x={1200} y={380} taille={1.42} retourne rythme={9.4} deja={6.2} simple={tel} /></>}
       <path d="M0 632C420 598 900 646 1440 606V640H0Z" fill="#07281c" />
     </svg>
   );

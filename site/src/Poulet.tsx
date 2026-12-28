@@ -32,31 +32,32 @@ const allure = (typeId: number): Allure => ALLURES[typeId] ?? AUTRE;
 export const fondPoulet = (typeId: number, stock: number): string => (stock ? allure(typeId).fond : '#cdd8d1');
 
 /** `simple` : le même poulet avec moins de traits, pour les téléphones. `vit` : il picore et bouge la tête. `marche` : en plus, ses pattes avancent. Les mouvements sont dans accueil.css. */
-interface Place { simple?: boolean; vit?: boolean; marche?: boolean; typeId: number; x?: number; y?: number; taille?: number; retourne?: boolean; ombre?: boolean }
+/** `dort` : couché sur ses pattes, la tête rentrée et l'œil fermé. */
+interface Place { dort?: boolean; simple?: boolean; vit?: boolean; marche?: boolean; typeId: number; x?: number; y?: number; taille?: number; retourne?: boolean; ombre?: boolean }
 /** Un poulet à placer dans un dessin plus grand. Chaque type a sa forme. */
-export function Silhouette({ typeId, x = 0, y = 0, taille = 1, retourne = false, ombre = true, vit = false, marche = false, simple = false }: Place) {
+export function Silhouette({ typeId, x = 0, y = 0, taille = 1, retourne = false, ombre = true, vit = false, marche = false, simple = false, dort = false }: Place) {
   const f = allure(typeId), [a, b, q, h] = f.couleurs;
   const gauche = `M88 ${f.haut}L86 166M86 166l13 5M86 166l-9 5M86 166l5 6`, droite = `M106 ${f.haut}L108 166M108 166l13 5M108 166l-9 5M108 166l5 6`;
   return (
-    <g transform={`translate(${x} ${y}) scale(${retourne ? -taille : taille} ${taille})`}>
-      {ombre && <ellipse cx="98" cy="171" rx="62" ry="6" fill="#07281c" opacity={0.22} />}
-      <g fill="none" stroke={typeId === 1 ? '#f09a2c' : '#d99a35'} strokeWidth={f.pattes} strokeLinecap="round" strokeLinejoin="round">
+    <g transform={`translate(${x} ${y}) scale(${retourne ? -taille : taille} ${taille})`}>{dort && <ellipse cx="94" cy="171" rx="74" ry="7" fill="#07281c" opacity={0.3} />}<g className={dort ? 'souffle' : undefined}><g transform={dort ? `translate(0 ${162 - f.haut})` : undefined}>
+      {ombre && !dort && <ellipse cx="98" cy="171" rx="62" ry="6" fill="#07281c" opacity={0.22} />}
+      {!dort && <g fill="none" stroke={typeId === 1 ? '#f09a2c' : '#d99a35'} strokeWidth={f.pattes} strokeLinecap="round" strokeLinejoin="round">
         {marche && <g className="elan"><path className="pas" d={gauche} /><path className="pas b" d={droite} /></g>}
         <path className={marche ? 'pose' : undefined} d={gauche + droite} />
-      </g>
+      </g>}
       <path d={f.queue} fill={q} />
       {!simple && <path d={f.plis} fill="none" stroke={b} strokeWidth={3} strokeLinecap="round" opacity={0.6} />}
       <path d={`${f.dos}${f.ventre}Z`} fill={a} />
       <path d={`M${f.poitrine}${f.ventre}${f.creux}Z`} fill={b} />
-      <g transform={f.tete}><g className={vit || marche ? 'tete' : undefined}><g className={marche ? 'hoche' : undefined}>
+      <g transform={f.tete}><g transform={dort ? `translate(-16 ${34 - Number(/ (\d+)\)/.exec(f.tete)![1])}) rotate(14 126 96)` : undefined} className={vit || marche ? 'tete' : undefined}><g className={marche ? 'hoche' : undefined}>
         <path d={f.crete} fill={typeId in ALLURES ? '#d3322a' : h} />
         <path d="M102 82C118 72 124 54 127 39C130 22 145 15 157 21C167 26 170 37 166 48C163 64 163 88 152 112C138 124 110 110 102 82Z" fill={a} />
         {!simple && <path d="M127 40C122 62 116 76 103 86C108 96 114 104 122 109C132 90 134 62 127 40Z" fill={h} opacity={0.7} />}
         <path d="M165 33L184 41L164 47Z" fill="#f09a2c" />
         {!simple && <path d="M165 40L184 41L164 47Z" fill="#cf7516" />}
         <path d="M162 47C171 50 171 66 163 66C155 64 155 52 162 47Z" fill="#d3322a" />
-        <circle cx="153" cy="34" r="4.6" fill="#07281c" />
-        {!simple && <circle cx="154.6" cy="32.4" r="1.5" fill="#fff" />}
+        {dort ? <path d="M147 34c3 4 9 4 12 0" fill="none" stroke="#07281c" strokeWidth={3} strokeLinecap="round" /> : <circle cx="153" cy="34" r="4.6" fill="#07281c" />}
+        {!simple && !dort && <circle cx="154.6" cy="32.4" r="1.5" fill="#fff" />}
       </g></g></g>
       <g transform={f.aile}>
         <path d="M58 96C78 82 108 88 120 104C112 126 84 134 66 118C58 110 54 102 58 96Z" fill={h} />
@@ -64,7 +65,7 @@ export function Silhouette({ typeId, x = 0, y = 0, taille = 1, retourne = false,
         {!simple && <path d="M76 100C84 106 94 107 104 104M72 109C80 116 92 117 104 113" fill="none" stroke={b} strokeWidth={3} strokeLinecap="round" />}
       </g>
       {f.taches && <path d={f.taches} stroke={q} strokeWidth={3.4} strokeLinecap="round" />}
-    </g>
+    </g></g></g>
   );
 }
 

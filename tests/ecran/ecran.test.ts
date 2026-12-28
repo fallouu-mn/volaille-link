@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
 import { messageClient } from '../../partage/metier.ts';
+import { cielDe, CIELS } from '../../site/src/public/ciel.ts';
 import { CHROME, construireApercu, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 import { superpositions } from './superpositions.ts';
 
@@ -213,4 +214,29 @@ test('« Où êtes-vous ? » : un trait part de Dakar, « Gratuite » ou « Paya
     assert.deepEqual(await controler(o), []);
     assert.deepEqual(o.erreurs, []);
   }));
+});
+
+test('les quatre moments du ciel : rien ne se superpose, et la nuit tout se lit en clair', { skip: sauter }, async () => {
+  const trouves = (await Promise.all(([['fr', 390, 844], ['wo', 320, 640], ['fr', 1280, 800], ['wo', 1280, 800]] as const).map(async ([langue, l, h]) => {
+    const o = await preparer(langue, l, h), r: string[] = [];
+    for (const c of CIELS) {
+      await aller(o, nu[langue].adresse, ['ciel', '/']); await o.cmd('Page.navigate', { url: `${nu[langue].adresse}/?ciel=${c}` });
+      await o.jusqua(`location.search&&document.querySelector('.ciel-${c} .compteur')&&document.querySelector('nav.bas a[href^="https://wa.me"]')`);
+      await o.lire(`document.fonts.ready.then(()=>{const s=document.createElement('style');s.textContent='.duo input{pointer-events:none}';document.head.append(s)})`);
+      assert.deepEqual(await o.lire(`[getComputedStyle(document.querySelector('header')).color,getComputedStyle(document.querySelector('.hero h1')).color,document.querySelectorAll('.souffle').length>0,document.querySelectorAll('.marche').length>0]`),
+        c === 'nuit' ? ['rgb(255, 255, 255)', 'rgb(255, 246, 220)', true, false] : ['rgb(7, 40, 28)', 'rgb(7, 40, 28)', false, true], c);
+      r.push(...(await controler(o)).map((s) => `${c}, ${langue}, ${l} px : ${s}`));
+    }
+    return [...r, ...o.erreurs];
+  }))).flat();
+  assert.deepEqual(trouves, []);
+});
+
+test('le site construit pour la mise en ligne suit la vraie heure de Dakar et ignore « ?ciel= »', { skip: sauter }, async () => {
+  const s = await servir({ '/api/public/accueil': NU, '/api/public/offres': OFFRES });
+  try {
+    const o = await preparer('fr', 390, 844), vrai = cielDe(new Date());
+    await o.cmd('Page.navigate', { url: `${s.adresse}/?ciel=${CIELS.find((c) => c !== vrai)}` }); await o.jusqua(`document.querySelector('.hero')`);
+    assert.match(await o.lire<string>(`document.querySelector('.hero').className`), new RegExp(`ciel-(${vrai}|${cielDe(new Date())})\\b`));
+  } finally { s.fermer(); }
 });
