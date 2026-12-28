@@ -159,7 +159,7 @@ function Avis() {
   if (!avis?.length) return null;
   return (
     <div className="avis band"><div className="wrap"><h2>{t('av_h')}</h2><p>{t('av_p')}</p>
-      <div className="liste">{avis.map((a) => <blockquote key={a.id}>{a.texte}<cite>{nomGenre(a.genre, langue)}</cite></blockquote>)}</div>
+      <div className="liste">{avis.map((a) => <blockquote key={a.id} className={a.texte.length > 150 ? 'long' : undefined}><p>{a.texte}</p><cite>{a.nom && <b>{a.nom}</b>}<span>{nomGenre(a.genre, langue)}</span>{a.zone && <span>{a.zone}</span>}</cite></blockquote>)}</div>
     </div></div>
   );
 }

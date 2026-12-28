@@ -162,12 +162,21 @@
   .livre dd.r.p { background: #7fb592; color: var(--nuit); }
   .livre dd.x { grid-column: 1/-1; color: var(--gris); }
 
-  /* Avis : le premier en grand, les autres à côté */
-  .avis h2 { margin-bottom: 14px; }
-  .avis .liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 48px; margin-top: 40px; }
-  .avis blockquote { font-size: 20px; line-height: 1.4; border-top: 4px solid var(--mais); padding-top: 18px; }
-  .avis blockquote:first-child { grid-column: 1/-1; font: 700 clamp(28px, 4vw, 50px)/1.15 var(--titres); border: 0; padding: 0; max-width: 20em; }
-  .avis cite { display: block; margin-top: 14px; font: 700 15px 'Figtree Variable', 'Figtree Plus', sans-serif; }
+  /* Avis : trois au plus. Le dernier reçu parle fort, les deux autres lui répondent, décalés. Ni étoile, ni carte. */
+  .avis h2 { font-size: clamp(24px, 2.6vw, 32px); margin-bottom: 8px; }
+  .avis .liste { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(44px, 6vw, 84px) clamp(32px, 7vw, 110px); margin-top: clamp(36px, 5vw, 64px); }
+  .avis blockquote { margin: 0; font-size: 20px; line-height: 1.45; }
+  .avis blockquote p { white-space: pre-line; overflow-wrap: break-word; }
+  .avis blockquote p::before { content: "«\a0"; }
+  .avis blockquote p::after { content: "\a0»"; }
+  .avis blockquote:first-child { grid-column: 1/-1; font: 800 clamp(36px, 6.4vw, 88px)/1.04 var(--titres); letter-spacing: -.025em; max-width: 13em; text-wrap: balance; }
+  .avis blockquote.long:first-child { font-size: clamp(25px, 3.2vw, 42px); line-height: 1.2; letter-spacing: -.015em; max-width: 24em; text-wrap: pretty; }
+  .avis blockquote + blockquote { font-weight: 500; max-width: 28em; }
+  .avis blockquote + blockquote + blockquote { margin-top: clamp(0px, 7vw, 90px); }
+  .avis cite { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 16px; font: 600 16px/1.4 'Figtree Variable', 'Figtree Plus', sans-serif; letter-spacing: 0; color: var(--gris); }
+  .avis cite b { color: var(--nuit); }
+  .avis blockquote:first-child cite { margin-top: 24px; font-size: 18px; }
+  @media (max-width: 760px) { .avis .liste { grid-template-columns: 1fr; } .avis blockquote + blockquote { margin-left: 12vw; } .avis blockquote + blockquote + blockquote { margin: 0 12vw 0 0; } }
 
   .fete { background: var(--crete); color: #fff; padding: 26px var(--pad); }
   .fete .wrap { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; }

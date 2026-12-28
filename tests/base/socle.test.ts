@@ -30,7 +30,7 @@ test('aucune réponse publique ne contient un prix ou un éleveur', async () => 
 const PERMIS = {
   offre: ['disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
   accueil: ['avis', 'disponibles', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoLivraisonUrl', 'photoTravailUrl', 'photoUrl', 'seuilAvance', 'vocalUrl', 'whatsapp'],
-  fete: ['texteFr', 'texteWo', 'titreFr', 'titreWo'], avis: ['genre', 'id', 'texte'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
+  fete: ['texteFr', 'texteWo', 'titreFr', 'titreWo'], avis: ['genre', 'id', 'nom', 'texte', 'zone'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
 };
 const champs = (x: object): string[] => Object.keys(x).sort();
 

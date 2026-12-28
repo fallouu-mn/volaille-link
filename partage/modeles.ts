@@ -53,8 +53,8 @@ export interface Accueil {
   vocalUrl: string | null;
   /** Babacar : son visage, au travail, en livraison. Une photo absente ne laisse aucune trace sur le site. */
   photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null;
-  /** Les mots du client et son genre (« Restaurant »), jamais son nom. */
-  avis: { id: number; texte: string; genre: GenreClient }[];
+  /** Trois au plus. Les mots du client, son genre (« Restaurant ») et sa zone. `nom` seulement s'il a donné un accord à part. */
+  avis: { id: number; texte: string; genre: GenreClient; zone: string | null; nom: string | null }[];
 }
 
 /* Espace de Babacar : ces données ne sortent jamais vers le site public. */
@@ -88,6 +88,12 @@ export interface OffreEspace {
   /** Clients qui ont demandé « Prévenez-moi » et n'ont pas encore été prévenus. `enVente` : le site propose ces poulets maintenant. */
   attentes: number; enVente: boolean;
 }
+/** `commandeId` null : un ancien client, sans commande sur le site. `nomClient` reste dans l'espace. */
+export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accordNom: boolean; recuLe: string }
+export interface AvisADemander { commandeId: number; reference: string; nom: string; genre: GenreClient; telephone: string; quantite: number; region: 'DAKAR' | 'AUTRE_REGION'; livreeLe: string; demandeLe: string | null; message: string }
+export interface LesAvis { avis: AvisEspace[]; aDemander: AvisADemander[] }
+export interface NouvelAvis { commandeId: number | null; genre: GenreClient; zone: string; nom: string | null; texte: string; accord: boolean; accordNom: boolean }
+export type ChangementAvis = Partial<Pick<AvisEspace, 'publie' | 'accordNom'>>;
 /** Un « Prévenez-moi », avec le message prêt dans la langue du client. */
 export interface ClientAPrevenir { id: number; nom: string; telephone: string; langue: 'fr' | 'wo'; demandeLe: string; prevenuLe: string | null; message: string }
 export interface NouvelleOffre {

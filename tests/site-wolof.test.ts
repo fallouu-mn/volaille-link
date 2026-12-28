@@ -16,7 +16,7 @@ const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudin
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
   fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
-  avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
+  avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
 const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
@@ -25,7 +25,7 @@ const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => me
 const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -121,6 +121,9 @@ test('une partie sans contenu n’apparaît pas', () => {
     assert.ok(plein.includes(marque), `${quoi} absent quand il existe`);
     assert.ok(!vide.includes(marque), `${quoi} visible sans contenu`);
   }
+  // Le nom du client et sa zone seulement s'ils sont donnés.
+  const seul = dessiner('fr', '/', { ...COMPLET, accueil: { ...PLEIN, avis: [{ ...PLEIN.avis[0]!, nom: null, zone: null }] } });
+  assert.ok(/<cite><b>Awa<\/b><span>Restaurant<\/span><span>Rufisque<\/span><\/cite>/.test(plein) && /<cite><span>Restaurant<\/span><\/cite>/.test(seul));
   // Une fête sans texte wolof ne montre pas du français.
   assert.ok(!dessiner('wo', '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, titreWo: null } } }).includes('Korité'));
   for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /à venir|exemple d|maquette/i, nom);

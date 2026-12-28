@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -19,6 +19,7 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
+  avis: ['publie', 'accord_nom'],
   reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
@@ -50,6 +51,8 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     }
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'REGLAGE') await revenir(c, 'reglage', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'AVIS') await revenir(c, 'avis', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'DEMANDE_AVIS') await c.query('UPDATE commande SET avis_demande_le = NULL WHERE id = $1', [a.cible_id]);
     else if (a.genre === 'COMMANDE') {
       const avant = a.avant as Photo, apres = a.apres as Photo;
       await revenirCommande(c, a.cible_id, avant, apres);
@@ -71,7 +74,7 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     else {
       try {
         if (a.genre === 'AJOUT_OFFRE') await c.query('DELETE FROM mouvement_stock WHERE offre_id = $1', [a.cible_id]);
-        await c.query(`DELETE FROM ${{ AJOUT_OFFRE: 'offre', AJOUT_ELEVEUR: 'eleveur', AJOUT_TYPE: 'type_poulet' }[a.genre]} WHERE id = $1`, [a.cible_id]);
+        await c.query(`DELETE FROM ${{ AJOUT_OFFRE: 'offre', AJOUT_ELEVEUR: 'eleveur', AJOUT_TYPE: 'type_poulet', AJOUT_AVIS: 'avis' }[a.genre]} WHERE id = $1`, [a.cible_id]);
       } catch (e) {
         if ((e as { code?: string }).code === '23503') throw new Refus(409, 'Impossible d’annuler : cet ajout a déjà servi.');
         throw e;

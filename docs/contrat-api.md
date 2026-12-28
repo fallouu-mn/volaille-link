@@ -7,7 +7,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
-| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, fête en cours, vocal, trois photos de Babacar (visage, au travail, en livraison), avis publiés (texte et genre du client, jamais son nom). Une partie vide vaut `null` ou `[]` |
+| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, fête en cours, vocal, trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee` |
@@ -65,7 +65,11 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/actions/{id}/annuler` | annuler la dernière action, dans les 30 secondes |
 | GET | `/api/espace/benefices?mois=AAAA-MM` | `Benefices` du mois de livraison, et le reste à encaisser de tous les mois |
 | GET | `/api/espace/clients` | clients avec leurs totaux. Leurs commandes : `commandes?client=` |
-| GET, POST, PATCH | `/api/espace/avis` | avis reçus |
+| GET | `/api/espace/avis` | `LesAvis` : avis reçus, et clients livrés depuis moins de 60 jours sans avis, avec la question prête pour WhatsApp |
+| POST | `/api/espace/commandes/{id}/demander-avis` | note que l'avis est demandé. 409 avant la livraison |
+| POST | `/api/espace/avis` | `NouvelAvis`. `commandeId: null` pour un ancien client. 400 sans l'accord du client, ou si le nom doit être montré sans être écrit |
+| PATCH | `/api/espace/avis/{id}` | `{ publie, accordNom }` seulement : les mots du client ne se changent pas |
+| POST | `/api/espace/avis/{id}/supprimer` | définitif, sans « Annuler » |
 | GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |
 | POST | `/api/espace/attentes/{id}/prevenir` | noté comme prévenu : `{ action }`. 409 si les poulets ne sont plus en vente. Le serveur n'envoie rien : Babacar envoie depuis WhatsApp |
 | GET, PATCH | `/api/espace/reglages` | `Reglages` : numéro WhatsApp, heures, seuil de l'avance, moyens de paiement. On envoie seulement ce qui change. S'annule comme le reste |

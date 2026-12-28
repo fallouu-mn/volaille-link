@@ -13,6 +13,7 @@ import { routesCommandes } from './espace-commandes.ts';
 import { routesEleveurs } from './espace-eleveurs.ts';
 import { routesOffres } from './espace-offres.ts';
 import { routesAttentes } from './espace-attentes.ts';
+import { routesAvis } from './espace-avis.ts';
 import { routesReglages } from './espace-reglages.ts';
 import { routesSuivi } from './espace-suivi.ts';
 import { lirePage } from './page.ts';
@@ -75,6 +76,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     await espace.register(routesPhotos, { cloudinary });
     await espace.register(routesReglages, { base });
     await espace.register(routesAttentes, { base });
+    await espace.register(routesAvis, { base });
     await espace.register(routesActions, { base });
   }, { prefix: '/api/espace' });
   await app.register(routesPubliques, { prefix: '/api/public', base });

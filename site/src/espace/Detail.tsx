@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { calculer, estFixe, jourDakar, lienWhatsApp, manquePourPrix, messagePrix, resteAReserver } from '../../../partage/metier.ts';
 import type { ChangementCommande, CommandeChangee, CommandeEspace, DetailCommande, Moyen, Somme } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { DemanderAvis } from './Avis.tsx';
 import { Corriger, Etiquette } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
 import { Nombre, Sur, useDeuxAppuis, Volontaire } from './Gestes.tsx';
@@ -185,6 +186,8 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
         {c.recu > 0 && <p className="somme">Déjà reçu : {francs(c.recu)}</p>}
         <Encaisser texte={`J’ai reçu le reste : ${francs(c.reste)}`} propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser((x) => (x.statut === 'TERMINEE' ? 'Tout est payé' : 'Somme notée'))} />
       </>}
+
+      {(c.statut === 'LIVREE' || c.statut === 'TERMINEE') && <DemanderAvis commandeId={c.id} />}
 
       {c.sommes.length > 0 && <Sommes commande={c} occupe={occupe} barrer={(somme, raison) => agir(`sommes/${somme}/barrer`, 'Somme barrée', { raison })} />}
 

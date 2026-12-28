@@ -235,5 +235,10 @@ export function messageRetour(nom: string, type: string, zone: string, arrivage:
   return `Bonjour ${nom}, c’est Babacar de Volaille Link. ${jour ? `Vous pouvez de nouveau réserver les poulets que vous attendiez : ${type}, ${zone}, prêts le ${jour}` : `Les poulets que vous attendiez sont de retour : ${type}, ${zone}`}. Combien en voulez-vous ?`;
 }
 
+/** Après la livraison. Le client reste libre : rien n'est affiché sans son accord. */
+export const messageAvis = (nom: string, quantite: number, langue: Langue): string => (langue === 'wo'
+  ? `Salaamaalekum ${nom}, man la, Babacar bu Volaille Link. Jërëjëf ci sa komaandu ${quantite} ginaar. Ndax neex na la ? Su nga ko nangoo, bëgg naa wane say wax ci sit bi.`
+  : `Bonjour ${nom}, c’est Babacar de Volaille Link. Merci pour votre commande de ${poulets(quantite)}. Êtes-vous satisfait ? Si vous êtes d’accord, j’aimerais afficher votre avis sur le site.`);
+
 export const lienWhatsApp = (numero: string, texte: string): string =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`;
