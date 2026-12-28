@@ -23,6 +23,20 @@ test('une photo avec une position GPS n’en a plus après traitement', async ()
   }
 });
 
+test('rien de caché ne reste dans une photo : commentaire, vignette, couleurs, texte ou vidéo collée au bout', async () => {
+  const bloc = (code: number, texte: string) => { const t = Buffer.from(texte), b = Buffer.alloc(4); b.writeUInt16BE(0xff00 | code); b.writeUInt16BE(t.length + 2, 2); return Buffer.concat([b, t]); };
+  const simple = await image().withExif(GPS).jpeg().toBuffer();
+  // Un iPhone ou un Samsung peut écrire partout : après le début (COM, APP1, APP2, APP13), et derrière la fin de l'image (photo animée).
+  const chargee = Buffer.concat([simple.subarray(0, 2), bloc(0xfe, 'SECRET-COM'), bloc(0xe1, 'SECRET-APP1'), bloc(0xe2, 'SECRET-APP2'), bloc(0xed, 'SECRET-IPTC'), simple.subarray(2), Buffer.from('ftypmp42 SECRET-VIDEO +14.7500-017.3500/')]);
+  const apres = await preparerPhoto(chargee), texte = apres.toString('latin1');
+  assert.doesNotMatch(texte, /SECRET|ftyp|14\.75|GPS|Exif/);
+  // Il ne reste que l'image : ni commentaire (FE), ni aucun bloc d'application (E1 à EF).
+  const codes: number[] = [];
+  for (let i = 2; apres[i] === 0xff && apres[i + 1] !== 0xda; i += 2 + apres.readUInt16BE(i + 2)) codes.push(apres[i + 1]!);
+  assert.deepEqual(codes.filter((c) => c === 0xfe || (c >= 0xe1 && c <= 0xef)), []);
+  assert.deepEqual([...apres.subarray(-2)], [0xff, 0xd9], 'rien après la fin de l’image');
+});
+
 test('la photo est réduite à 1600 px, jamais agrandie, et remise à l’endroit', async () => {
   const taille = async (o: Buffer) => { const m = await sharp(await preparerPhoto(o)).metadata(); return [m.width, m.height]; };
   assert.deepEqual(await taille(await image(3200, 1600).jpeg().toBuffer()), [1600, 800]);

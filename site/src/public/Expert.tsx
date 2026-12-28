@@ -19,7 +19,7 @@ export function Expert() {
         <div className="wrap">
           <h1>{t('ap_h')}</h1>
           <div className={accueil?.photoUrl ? 'parle visage' : 'parle'}>
-            <div><p>{t('ap_p')}</p>{accueil?.vocalUrl && <Voix url={accueil.vocalUrl} />}<Heure /><Ecrire />{accueil && <Question texte={t('ex_resto')} numero={accueil.whatsapp} />}</div>
+            <div><p>{t('ap_p')}</p>{accueil && <Voix accueil={accueil} />}<Heure /><Ecrire />{accueil && <Question texte={t('ex_resto')} numero={accueil.whatsapp} />}</div>
             <Reperes />
             {accueil?.photoUrl && <div className="portrait"><img src={accueil.photoUrl} alt="Babacar" /></div>}
           </div>

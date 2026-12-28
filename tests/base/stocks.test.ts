@@ -35,13 +35,14 @@ before(async () => {
   app = await creerApp(base, { cloudinary: NUAGE });
   await base.query(`INSERT INTO administrateur (telephone, mot_de_passe) VALUES ('+221770001122', 'x')`);
   await base.query('INSERT INTO session (empreinte, administrateur_id) VALUES ($1, 1)', [createHash('sha256').update('jeton').digest('hex')]);
+  await base.query(`INSERT INTO fichier (nom, genre) VALUES ('abc', 'image')`); // PHOTO, envoyée par Babacar
   eleveurId = (await demander('POST', '/eleveurs', { nom: 'ELEVEUR-SECRET', zone: 'Keur Massar', telephone: '77 111 22 33', adresse: 'ADRESSE-SECRETE', notes: 'NOTE-SECRETE' }, 201)).id;
 });
 after(async () => { await app?.close(); await base?.end(); });
 
 test('toutes les routes de l’espace sont fermées sans session', async () => {
   for (const [method, url] of [['GET', 'eleveurs'], ['POST', 'eleveurs'], ['PUT', 'eleveurs/1'], ['GET', 'types'], ['POST', 'types'], ['GET', 'offres'], ['POST', 'offres'], ['PATCH', 'offres/1'], ['POST', 'offres/1/stock'],
-    ['POST', 'offres/1/verifier'], ['POST', 'offres/1/arriver'], ['GET', 'photos'], ['POST', 'photos'], ['POST', 'actions/1/annuler']] as const)
+    ['POST', 'offres/1/verifier'], ['POST', 'offres/1/arriver'], ['GET', 'photos'], ['POST', 'photos'], ['POST', 'vocal'], ['GET', 'babacar'], ['PATCH', 'babacar'], ['POST', 'actions/1/annuler']] as const)
     for (const debut of ['/api/espace/', '/%61pi/%65space/']) assert.equal((await app.inject({ method, url: debut + url, headers: { origin: 'http://localhost:5173' } })).statusCode, 401, `${method} ${debut}${url}`);
 });
 

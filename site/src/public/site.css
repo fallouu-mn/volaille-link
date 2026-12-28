@@ -311,7 +311,7 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
 
   @media (max-width: 860px) {
     .parle, .qr, .vp section { grid-template-columns: 1fr; }
-    .parle.visage .portrait { grid-column: 1; grid-row: auto; aspect-ratio: 1; }
+    .parle.visage .portrait { grid-column: 1; grid-row: auto; }
     .qr h2 { position: static; }
     .ligne, .rangs .ombre { grid-template-columns: clamp(110px, 13vw, 176px) 1fr auto 140px; }
     .fiche { grid-template-columns: 1fr; }

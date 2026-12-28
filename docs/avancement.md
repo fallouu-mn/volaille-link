@@ -217,3 +217,17 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Test réparé :** « l'accueil suit les réglages » écrivait un avis sans date d'accord, refusé par la base depuis `e98f56f`. Seule la donnée d'essai a changé. `main` contient encore l'ancien test.
 - **Pas vérifié :** aucun essai sur un vrai téléphone, aucun message WhatsApp réellement envoyé.
 - **Reste à faire, après l'accord de Fallou :** parties 5 à 7 (photos et vocal de Babacar, partage et fêtes, notifications).
+
+## Étape 6, partie 5 : photos et vocal de Babacar
+- **⚠️ Pas encore testé avec le vrai Cloudinary :** `CLOUDINARY_URL` est vide. L'envoi, la suppression et surtout **la conversion du son en MP3** n'ont parlé qu'à un faux service sur le PC, qui ne convertit rien.
+- **Photos :** visage, au travail, en livraison, depuis Réglages. Aperçu, cadre à glisser, agrandir, changer, retirer, « Annuler ». La même porte sert aux photos des poulets : chaque photo est réécrite sans position GPS ni donnée cachée.
+- **Vocal :** WhatsApp, iPhone, Android, une minute au maximum. Babacar écoute la version convertie avant de publier, et écrit les mêmes mots en français et en wolof. Il ne démarre jamais tout seul.
+- **Rappel** avant de publier : « Aucun éleveur ne doit être reconnaissable. »
+- **Année des débuts :** le site compte seul les années. Sans elle, il garde « 5 ans ».
+- **Fichiers remplacés, retirés ou jamais publiés :** supprimés de Cloudinary un peu après, une fois « Annuler » passé.
+- **Page Confidentialité :** une partie de plus, sur Cloudinary.
+- **Défaut trouvé dans un vrai navigateur et corrigé :** les règles de sécurité du site empêchaient de lire la durée du vocal avant l'envoi.
+- **Quand `CLOUDINARY_URL` sera là, à vérifier :** une photo prise au téléphone ; un vocal WhatsApp, un iPhone et un Android, écoutés aussi sur un iPhone ; aucun titre ni lieu dans le MP3 ; l'ancien fichier parti après un remplacement.
+- **À relire en wolof avec Babacar :** `un_an`, `des_ans`, `voix_dit`, et la partie « Nataal yi ak kàddug Babacar » de `vp`, dans `partage/textes.ts`.
+- **Preuves :** types corrects, 76 tests rapides sur 76, site construit, 27 contrôles à l'écran sur 27, 41 tests avec la base sur 41 (ceux touchés). Serveur sur `dev` : « Base mise à jour : 015_babacar.sql », « Serveur prêt ».
+- **Contrôles sensibles à la vitesse du PC :** quand il ralentit, un des tests de passages entre les pages peut échouer (limite de 1,2 seconde). Comparé en alternance : l'ancienne version a échoué 2 fois sur 4, la nouvelle 0 fois sur 4. Les tests n'ont pas été changés.

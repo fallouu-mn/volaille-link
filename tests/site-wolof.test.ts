@@ -15,9 +15,9 @@ const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique =>
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }],
-  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
+  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', vocalTexteFr: 'Bonjour, c’est Babacar.', vocalTexteWo: 'Salaamaalekum, Babacar laa.', experience: 6, photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
-const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
+const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
 const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, gros: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
@@ -25,7 +25,7 @@ const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => me
 const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null, occasion: nomOccasion('MARIAGE', 'wo') })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'salaamaalekum, babacar laa.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -131,20 +131,24 @@ test('une partie sans contenu n’apparaît pas', () => {
 
 test('Babacar au centre : le titre, puis sa section avant les offres, belle même sans photo ni vocal', () => {
   for (const langue of ['fr', 'wo'] as const) for (const accueil of [PLEIN, VIDE]) {
-    const html = dessiner(langue, '/', { accueil, offres: OFFRES }), rang = langue === 'wo' ? 1 : 0, vus = lisible(html);
+    const html = dessiner(langue, '/', { accueil, offres: OFFRES }), rang = langue === 'wo' ? 1 : 0, vus = lisible(html), pleine = accueil === PLEIN;
+    // L'année des débuts donnée par Babacar : le site compte. Sans elle : les 5 ans donnés par Fallou.
+    const avecAns = (s: string): string => s.replace('{ans}', langue === 'wo' ? `${pleine ? 6 : 5}\u00a0at` : `${pleine ? 6 : 5}\u00a0ans`), phraseBab = avecAns(TEXTES.bab_p[rang]), reperes = TEXTES.bab_r[rang].map(avecAns);
     assert.ok(vus.includes(TEXTES.une_h[rang]), 'le grand titre');
     const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
     assert.ok(section > 0 && section < offres, 'sa section vient avant les offres');
     assert.ok(vus.includes(TEXTES.ecrire[rang]) && /class="heure/.test(html), 'WhatsApp et heures de réponse');
-    assert.ok(vus.includes(TEXTES.bab_p[rang]), 'sa phrase');
+    assert.ok(vus.includes(phraseBab), 'sa phrase');
     // Les deux repères répètent la phrase : ils sont seulement sur la page de l'expert, où elle n'est pas.
-    for (const phrase of TEXTES.bab_r[rang]) assert.ok(!vus.includes(phrase), phrase);
+    for (const phrase of reperes) assert.ok(!vus.includes(phrase), phrase);
     const expert = lisible(dessiner(langue, '/babacar', { accueil, offres: OFFRES }));
-    for (const phrase of TEXTES.bab_r[rang]) assert.ok(expert.includes(phrase), phrase);
-    assert.ok(!expert.includes(TEXTES.bab_p[rang]), 'la phrase entière reste sur l’accueil');
-    const bab = html.slice(html.indexOf('class="bab'), offres), pleine = accueil === PLEIN;
+    for (const phrase of reperes) assert.ok(expert.includes(phrase), phrase);
+    assert.ok(!expert.includes(phraseBab), 'la phrase entière reste sur l’accueil');
+    const bab = html.slice(html.indexOf('class="bab'), offres);
     assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 3 : 0, 'aucune image à la place d’une photo absente');
     assert.equal(/<audio|class="voix"/.test(bab), pleine, 'aucun bouton vocal vide');
+    assert.equal(vus.some((v) => v.trim() === (rang ? PLEIN.vocalTexteWo : PLEIN.vocalTexteFr)), pleine, 'le texte du message, à côté du son');
+    if (pleine) assert.ok(/<audio[^>]*preload="none"/.test(bab) && !/autoplay/i.test(bab), 'le son ne part jamais tout seul');
     assert.equal(/class="(portrait|autour)"/.test(bab), pleine, 'aucun cadre vide');
   }
 });

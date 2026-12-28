@@ -174,6 +174,8 @@ export const francs = (n: number): string => `${String(n).replace(/\B(?=(\d{3})+
 
 /** Le jour à Dakar, « AAAA-MM-JJ ». Dakar est à l'heure universelle toute l'année. */
 export const jourDakar = (quand: Date = new Date()): string => quand.toISOString().slice(0, 10);
+/** Les années d'expérience, comptées depuis l'année des débuts. */
+export const ansDepuis = (annee: number, quand: Date = new Date()): number => Math.max(1, Number(jourDakar(quand).slice(0, 4)) - annee);
 
 /**
  * Où en est une offre dans l'espace de Babacar.

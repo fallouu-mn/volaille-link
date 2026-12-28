@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AjoutCommande, CommandeChangee, CommandeEspace, NouvelleCommande } from '../../partage/modeles.ts';
 import { creerApp } from '../../serveur/app.ts';
+import type { Cloudinary } from '../../serveur/photos.ts';
 import { baseDeTest } from './preparer.ts';
 
 /** Un espace vide avec trois éleveurs et une session ouverte, et de quoi passer des commandes en une ligne. */
-export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis') {
+export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis' | 'babacar' | 'fete', cloudinary: Cloudinary | null = null) {
   const base = await baseDeTest(partie);
-  const app = await creerApp(base);
+  const app = await creerApp(base, { cloudinary });
   await base.query(`INSERT INTO administrateur (telephone, mot_de_passe) VALUES ('+221770001122', 'x')`);
   await base.query('INSERT INTO session (empreinte, administrateur_id) VALUES ($1, 1)', [createHash('sha256').update('jeton').digest('hex')]);
   const eleveurs: number[] = [];

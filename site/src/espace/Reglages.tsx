@@ -5,6 +5,7 @@ import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { Chiffre, Volontaire } from './Gestes.tsx';
 import { MOYENS, numero as enNumero } from './mots.ts';
+import { SurLeSite } from './SurLeSite.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
 /** Un numéro ne se coupe pas en fin de ligne : il se relit mieux. */
@@ -46,6 +47,7 @@ export function Reglages() {
         const actif = r.moyensPaiement.includes(m), dernier = actif && r.moyensPaiement.length === 1;
         return <label className="regl" key={m}><span><b>{nom}</b>{dernier && <small>Il en faut au moins un</small>}</span><input className="int" type="checkbox" checked={actif} disabled={dernier} onChange={() => basculer(m, nom)} /></label>;
       })}</div>
+      <SurLeSite />
       <h2>Connexion</h2>
       <div className="bloc"><div className="regl"><span><b>Mot de passe</b><small>Pour entrer dans cet espace</small></span><span className="act"><button type="button" onClick={() => setOuvert('motDePasse')}>Changer</button></span></div></div>
       {ouvert === 'numero' && <Numero actuel={r.whatsapp} fermer={fermer} enregistrer={(whatsapp) => changer('Numéro changé sur le site', { whatsapp })} />}

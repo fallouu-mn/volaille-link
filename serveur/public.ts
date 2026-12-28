@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
-import { lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
+import { ansDepuis, lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
 import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, Occasion, OffrePublique } from '../partage/modeles.ts';
 import { nomGenre, nomOccasion, OCCASIONS } from '../partage/textes.ts';
 import { transaction, type Base } from './base.ts';
@@ -57,17 +57,17 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
 
   app.get('/accueil', async (): Promise<Accueil> => {
     const [reglages, types, avis] = await Promise.all([
-      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete'> & { moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
+      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete' | 'experience'> & { depuis: number | null; moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
-          moyens_paiement AS moyens, vocal_url AS "vocalUrl", babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
+          moyens_paiement AS moyens, vocal_url AS "vocalUrl", CASE WHEN vocal_url IS NOT NULL THEN vocal_texte_fr END AS "vocalTexteFr", CASE WHEN vocal_url IS NOT NULL THEN vocal_texte_wo END AS "vocalTexteWo", babacar_depuis AS depuis, babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
           fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
       base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo" FROM type_poulet ORDER BY ordre, id'),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, CASE WHEN a.accord_nom THEN a.nom END AS nom
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND c.exemple IS NOT TRUE ORDER BY a.recu_le DESC, a.id DESC LIMIT 3`),
     ]);
-    const { moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
-    return { ...r, moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
+    const { depuis, moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
+    return { ...r, experience: depuis && ansDepuis(depuis), moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
   });
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);

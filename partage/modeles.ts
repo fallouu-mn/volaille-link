@@ -57,7 +57,10 @@ export interface Accueil {
   /** Les types que Babacar vend, pour « Quel poulet ? ». */
   types: { id: number; nomFr: string; nomWo: string }[];
   fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
-  vocalUrl: string | null;
+  /** Le message vocal ne va jamais sans son texte, dans les deux langues. */
+  vocalUrl: string | null; vocalTexteFr: string | null; vocalTexteWo: string | null;
+  /** Années d'expérience, comptées depuis l'année donnée par Babacar. null : il ne l'a pas donnée. */
+  experience: number | null;
   /** Babacar : son visage, au travail, en livraison. Une photo absente ne laisse aucune trace sur le site. */
   photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null;
   /** Trois au plus. Les mots du client, son genre (« Restaurant ») et sa zone. `nom` seulement s'il a donné un accord à part. */
@@ -122,6 +125,10 @@ export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVen
 
 /** Ce que Babacar change dans Réglages. */
 export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 'seuilAvance' | 'moyensPaiement'>;
+
+/** Ce que Babacar montre de lui sur le site. `depuis` : l'année de ses débuts. */
+export interface SurBabacar { photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null; vocal: { url: string; texteFr: string; texteWo: string } | null; depuis: number | null }
+export type ChangementBabacar = Partial<SurBabacar>;
 
 /** Réponse à chaque changement. `action` sert à l'annuler pendant 30 secondes. */
 export interface Fait { action: number | null }

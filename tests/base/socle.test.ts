@@ -29,7 +29,7 @@ test('aucune réponse publique ne contient un prix ou un éleveur', async () => 
 /** Les seuls champs que le site peut recevoir. Un champ de plus fait échouer le test, même avec un nom inoffensif. */
 const PERMIS = {
   offre: ['disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
-  accueil: ['avis', 'disponibles', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoLivraisonUrl', 'photoTravailUrl', 'photoUrl', 'seuilAvance', 'types', 'vocalUrl', 'whatsapp'], type: ['id', 'nomFr', 'nomWo'],
+  accueil: ['avis', 'disponibles', 'experience', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoLivraisonUrl', 'photoTravailUrl', 'photoUrl', 'seuilAvance', 'types', 'vocalTexteFr', 'vocalTexteWo', 'vocalUrl', 'whatsapp'], type: ['id', 'nomFr', 'nomWo'],
   fete: ['texteFr', 'texteWo', 'titreFr', 'titreWo'], avis: ['genre', 'id', 'nom', 'texte', 'zone'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
 };
 const champs = (x: object): string[] => Object.keys(x).sort();

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { lienWhatsApp } from '../../../partage/metier.ts';
-import { remplir } from '../../../partage/textes.ts';
+import { EXPERIENCE, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { Poulet } from '../Poulet.tsx';
 import { Assiette } from './Dessins.tsx';
@@ -51,10 +51,18 @@ function useFil() {
   return chemin;
 }
 
+/** « 5 ans », compté depuis l'année de ses débuts quand Babacar l'a donnée. */
+function useAns(): { ans: string } {
+  const { t } = useLangue();
+  const n = useContenu().contenu?.accueil.experience ?? EXPERIENCE;
+  return { ans: remplir(t(n > 1 ? 'des_ans' : 'un_an'), { n }).replace(' ', '\u00a0') };
+}
+
 /** Sa licence et son expérience, en deux mots, pour la page de l'expert. Sur l'accueil, sa phrase le dit déjà. */
 export function Reperes() {
   const { t } = useLangue();
-  return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{r}</li>)}</ul>;
+  const ans = useAns();
+  return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{remplir(r, ans)}</li>)}</ul>;
 }
 
 /** Une question toute prête, qui s'ouvre dans WhatsApp. */
@@ -67,7 +75,7 @@ export function Question({ texte, numero }: { texte: string; numero: string }) {
 export function Babacar() {
   const { t } = useLangue();
   const { contenu } = useContenu();
-  const chemin = useFil();
+  const chemin = useFil(), ans = useAns();
   const a = contenu?.accueil;
   // Les zones viennent des offres visibles, jamais d'une liste écrite d'avance.
   const zones = [...new Set(contenu?.offres.filter((o) => o.stock > 0).map((o) => o.zone))];
@@ -82,8 +90,8 @@ export function Babacar() {
       <div className={a?.photoUrl ? 'rencontre visage' : 'rencontre'}>
         {a?.photoUrl && <div className="portrait"><img src={a.photoUrl} alt="Babacar" loading="lazy" /></div>}
         <div className="dit">
-          <p className="qui">{t('bab_p')}</p>
-          {a?.vocalUrl && <Voix url={a.vocalUrl} />}
+          <p className="qui">{remplir(t('bab_p'), ans)}</p>
+          {a && <Voix accueil={a} />}
           <Heure />
           <Ecrire />
         </div>
@@ -92,7 +100,7 @@ export function Babacar() {
       {(a?.photoTravailUrl || a?.photoLivraisonUrl) && (
         <div className="autour">
           {a.photoTravailUrl && <img src={a.photoTravailUrl} alt={t('a_travail')} loading="lazy" />}
-          {a.photoLivraisonUrl && <img src={a.photoLivraisonUrl} alt={t('a_livraison')} loading="lazy" />}
+          {a.photoLivraisonUrl && <img className="livre-l" src={a.photoLivraisonUrl} alt={t('a_livraison')} loading="lazy" />}
         </div>
       )}
     </div></div>

@@ -31,6 +31,7 @@ test('la carte n’appelle qu’un service extérieur, et le site n’en autoris
     assert.deepEqual(regles['connect-src'], ["'self'", SERVICE]);
     assert.deepEqual(regles['script-src'], ["'self'"]);
     assert.equal(regles['worker-src'], undefined);
+    assert.deepEqual(regles['media-src'], ["'self'", 'blob:', 'https://res.cloudinary.com'], 'un son choisi sur le téléphone se lit avant l’envoi');
     assert.deepEqual(regles['img-src'], ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com']);
   } finally { await app.close(); }
 });

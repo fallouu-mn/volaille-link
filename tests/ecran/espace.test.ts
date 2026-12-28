@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { AvisADemander, ClientAPrevenir, CommandeEspace, OffreEspace, OffrePossible } from '../../partage/modeles.ts';
 import type { Statut } from '../../partage/metier.ts';
-import { CHROME, ouvrirNavigateur, servir } from './navigateur.ts';
+import sharp from 'sharp';
+import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 
 // L'espace de Babacar dans un vrai navigateur, avec des réponses d'essai : ni base, ni internet.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : l’espace n’est pas contrôlé';
@@ -103,4 +104,70 @@ test('la vibration : une fois quand une commande est confirmée ou une somme not
     essayer(livree1, 'encaisser', payee, SOMME), essayer(attendue, 'confirmer', confirmee, ['Confirmer la commande', 'Oui, confirmer'], { offres: [{ ...part, stock: 60, prixVente: 3500 }] }), essayer(confirmee, 'livrer', de('LIVREE', { livreeLe: LA }), ['C’est livré']),
     essayer(livree1, 'encaisser', payee, SOMME, { prepare: 'delete Navigator.prototype.vibrate;window.__v=[];' }), essayer(livree1, 'encaisser', payee, SOMME, { calme: true })]);
   assert.deepEqual([somme, confirmer, livrer, sans, calme], [[40], [40], [], [], []]);
+});
+
+/** Met un fichier dans un champ, comme si Babacar l'avait choisi. */
+const donner = (o: Onglet, quoi: string, octets: Buffer, nom: string, type: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(quoi)}),d=new DataTransfer();d.items.add(new File([Uint8Array.from(atob('${octets.toString('base64')}'),x=>x.charCodeAt(0))],'${nom}',{type:'${type}'}));c.files=d.files;c.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+const bouton = (texte: string) => `[...document.querySelectorAll('button')].find(b=>b.checkVisibility()&&(b.ariaLabel??b.textContent)===${JSON.stringify(texte)})`;
+const VIDE = { photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, vocal: null, depuis: null };
+
+test('photo de Babacar : l’aperçu et le rappel avant de publier, et c’est la partie cadrée qui part', { skip: sauter }, async () => {
+  // Quatre bandes de couleur : on reconnaît la partie gardée.
+  const bandes = await sharp({ create: { width: 800, height: 400, channels: 3, background: '#ff0000' } }).composite((['#ff0000', '#00ff00', '#0000ff', '#ffffff'] as const).map((background, i) => ({ input: { create: { width: 200, height: 400, channels: 3 as const, background } }, left: i * 200, top: 0 }))).jpeg({ quality: 95 }).toBuffer();
+  const url = 'https://res.cloudinary.com/nuage/image/upload/v1/volaille-link/a.jpg';
+  for (const [l, h] of [[390, 844], [1280, 800]] as const) {
+    const s = await servir({ ...REPONSES, '/api/espace/photos': { disponibles: true, photoUrl: url }, '/api/espace/babacar': { ...VIDE, action: 4 } });
+    try {
+      const o = await nav.onglet(l, h), envois = () => s.recus.filter((r) => r.methode !== 'GET').map((r) => r.chemin);
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+      await o.jusqua(bouton('Ajouter la photo : En livraison'));
+      assert.equal(await o.lire(`document.querySelectorAll('.vous img').length`), 0, 'aucun cadre vide');
+      await o.lire(`${bouton('Ajouter la photo : En livraison')}.click()`); await o.jusqua(`document.querySelector('.tir input[type=file]')`);
+      await donner(o, '.tir input[type=file]', bandes, 'p.jpg', 'image/jpeg'); await o.jusqua(`document.querySelector('.cadreur img')`);
+      assert.match(await o.lire<string>(`document.querySelector('.tir').innerText`), /Aucun éleveur ne doit être reconnaissable\./);
+      assert.deepEqual(envois(), [], 'rien ne part avant « Mettre sur le site »');
+      const forme = await o.lire<number>(`(()=>{const b=document.querySelector('.cadreur').getBoundingClientRect();return b.width/b.height})()`);
+      assert.ok(Math.abs(forme - 1) < 0.01);
+      // Glisser loin vers la gauche : la photo s'arrête à son bord droit (bleu puis blanc).
+      await o.attendre(500); // le panneau finit de monter
+      const p = await o.lire<{ x: number; y: number }>(`(()=>{const e=document.querySelector('.cadreur');e.scrollIntoView({block:'center',behavior:'instant'});const b=e.getBoundingClientRect();return{x:b.x+b.width/2,y:b.y+b.height/2}})()`);
+      for (const [type, x] of [['mousePressed', p.x], ['mouseMoved', p.x - 60], ['mouseMoved', 1], ['mouseReleased', 1]] as const) await o.cmd('Input.dispatchMouseEvent', { type, x, y: p.y, button: 'left', buttons: 1, clickCount: 1 });
+      await o.lire(`(()=>{const f=window.fetch;window.fetch=async(u,q)=>{if(q?.body instanceof Blob)window.__envoi=await createImageBitmap(q.body);return f(u,q)}})()`);
+      await o.attendre(80); await o.lire(`${bouton('Mettre sur le site')}.click()`); await o.jusqua(`!document.querySelector('.tir')`);
+      const [taille, ...points] = await o.lire<number[][]>(`(()=>{const i=window.__envoi,c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);return[[i.width,i.height],...[.02,.25,.75,.98].map(x=>[...g.getImageData(i.width*x,i.height/2,1,1).data].map(v=>v>128?1:0))]})()`);
+      assert.deepEqual(taille, [400, 400], 'jamais agrandie');
+      assert.deepEqual(points.map((c) => c.slice(0, 3)), [[0, 0, 1], [0, 0, 1], [1, 1, 1], [1, 1, 1]], 'la partie choisie, sans bord vide');
+      assert.deepEqual(envois(), ['/api/espace/photos', '/api/espace/babacar']);
+      assert.deepEqual(JSON.parse(s.recus.find((r) => r.methode === 'PATCH')!.corps), { photoLivraisonUrl: url });
+      assert.deepEqual(o.erreurs, []);
+    } finally { s.fermer(); }
+  }
+});
+
+test('vocal de Babacar : écouté avant d’être publié, avec son texte dans les deux langues, et jamais plus d’une minute', { skip: sauter }, async () => {
+  /** Un vrai son WAV : silence de quelques secondes. */
+  const wav = (secondes: number): Buffer => { const n = 8000 * secondes, t = Buffer.alloc(44); t.write('RIFF'); t.writeUInt32LE(36 + n, 4); t.write('WAVEfmt ', 8); t.writeUInt32LE(16, 16); t.writeUInt16LE(1, 20); t.writeUInt16LE(1, 22); t.writeUInt32LE(8000, 24); t.writeUInt32LE(8000, 28); t.writeUInt16LE(1, 32); t.writeUInt16LE(8, 34); t.write('data', 36); t.writeUInt32LE(n, 40); return Buffer.concat([t, Buffer.alloc(n, 128)]); };
+  const url = 'https://res.cloudinary.com/nuage/video/upload/v1/volaille-link/a.mp3';
+  const s = await servir({ ...REPONSES, '/api/espace/photos': { disponibles: true }, '/api/espace/babacar': { ...VIDE, action: 4 }, '/api/espace/vocal': { vocalUrl: url, duree: 3 } });
+  try {
+    const o = await nav.onglet(390, 844), dernier = () => o.lire<[string, boolean]>(`(()=>{const b=document.querySelector('.tir form .btn');return[b.textContent,b.disabled]})()`), envois = () => s.recus.filter((r) => r.methode !== 'GET').map((r) => r.chemin);
+    await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `window.__joue=0;HTMLMediaElement.prototype.play=function(){window.__joue++;return Promise.resolve()}` });
+    await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+    await o.jusqua(bouton('Ajouter le message vocal')); await o.lire(`${bouton('Ajouter le message vocal')}.click()`); await o.jusqua(`document.querySelector('.tir input[type=file]')`);
+    await donner(o, '.tir input[type=file]', wav(62), 'long.wav', 'audio/wav');
+    await o.jusqua(`/62 secondes/.test(document.querySelector('.tir [role=alert]').textContent)`);
+    assert.deepEqual(envois(), [], 'un message trop long ne part pas');
+    await donner(o, '.tir input[type=file]', wav(3), 'vocal.wav', 'audio/wav'); await o.jusqua(`document.querySelector('.tir audio')`);
+    assert.deepEqual(await o.lire(`[document.querySelector('.tir audio').autoplay,document.querySelector('.tir audio').preload,window.__joue]`), [false, 'none', 0], 'il ne démarre pas tout seul');
+    assert.match(await o.lire<string>(`document.querySelector('.tir').innerText`), /Aucun éleveur ne doit être reconnaissable\./);
+    assert.deepEqual(await dernier(), ['Écoutez-le d’abord', true]);
+    await o.lire(`document.querySelector('.tir audio').dispatchEvent(new Event('play'))`); await o.attendre(80);
+    assert.deepEqual(await dernier(), ['Mettre sur le site', false]);
+    await o.lire(`document.querySelector('.tir form .btn').click()`); await o.jusqua(`/français et en wolof/.test(document.querySelector('.tir [role=alert]').textContent)`);
+    await o.lire(`document.querySelectorAll('.tir textarea').forEach((c,i)=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(c,['Bonjour.','Salaam.'][i]);c.dispatchEvent(new Event('input',{bubbles:true}))})`); await o.attendre(80);
+    await o.lire(`document.querySelector('.tir form .btn').click()`); await o.jusqua(`!document.querySelector('.tir')`);
+    assert.deepEqual(envois(), ['/api/espace/vocal', '/api/espace/babacar']);
+    assert.deepEqual(JSON.parse(s.recus.find((r) => r.methode === 'PATCH')!.corps), { vocal: { url, texteFr: 'Bonjour.', texteWo: 'Salaam.' } });
+    assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
 });

@@ -11,6 +11,7 @@ import type { Base } from './base.ts';
 import { routesConnexion, sessionOuverte } from './connexion.ts';
 import { routesCommandes } from './espace-commandes.ts';
 import { routesEleveurs } from './espace-eleveurs.ts';
+import { routesBabacar } from './espace-babacar.ts';
 import { routesOffres } from './espace-offres.ts';
 import { routesAttentes } from './espace-attentes.ts';
 import { routesAvis } from './espace-avis.ts';
@@ -18,8 +19,10 @@ import { routesReglages } from './espace-reglages.ts';
 import { routesSuivi } from './espace-suivi.ts';
 import { lirePage } from './page.ts';
 import { routesPhotos, type Cloudinary } from './photos.ts';
+import { prevoirMenage } from './fichiers.ts';
 import { routesPubliques } from './public.ts';
 import { Refus } from './refus.ts';
+import { routesVocal } from './vocal.ts';
 
 const SITE = new URL('../site/dist/', import.meta.url);
 
@@ -33,7 +36,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
 
   await app.register(helmet, { contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], fontSrc: ["'self'", 'data:'],
-    imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'], mediaSrc: ["'self'", 'https://res.cloudinary.com'],
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'], mediaSrc: ["'self'", 'blob:', 'https://res.cloudinary.com'],
     // Seul service extérieur : les morceaux de la carte de livraison (`site/src/public/fond.ts`).
     connectSrc: ["'self'", 'https://tiles.openfreemap.org'], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: enLigne ? [] : null,
   } } });
@@ -68,12 +71,19 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   });
   await app.register(routesConnexion, { prefix: '/api', base, enLigne });
   const cloudinary = options.cloudinary ?? null;
+  // Une photo changée, retirée ou annulée laisse un fichier derrière elle : il part de Cloudinary un peu après.
+  const menage = prevoirMenage(base, cloudinary);
+  app.addHook('onReady', async () => { menage.bientot(); });
+  app.addHook('onClose', async () => { menage.arreter(); });
   await app.register(async (espace) => {
+    espace.addHook('onResponse', async (req) => { if (req.method !== 'GET' && /\/(offres|photos|vocal|babacar|actions)\b/.test(req.routeOptions.url ?? '')) menage.bientot(); });
     await espace.register(routesEleveurs, { base });
     await espace.register(routesOffres, { base, cloudinary });
     await espace.register(routesCommandes, { base });
     await espace.register(routesSuivi, { base });
-    await espace.register(routesPhotos, { cloudinary });
+    await espace.register(routesPhotos, { base, cloudinary });
+    await espace.register(routesVocal, { base, cloudinary });
+    await espace.register(routesBabacar, { base, cloudinary });
     await espace.register(routesReglages, { base });
     await espace.register(routesAttentes, { base });
     await espace.register(routesAvis, { base });

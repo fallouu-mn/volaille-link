@@ -1,12 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyPluginAsync } from 'fastify';
 import sharp from 'sharp';
+import type { Base } from './base.ts';
 import { Refus } from './refus.ts';
 import { creerFile, Occupe } from './secret.ts';
 
 export interface Cloudinary { nuage: string; cle: string; secret: string; api: string }
+/** Pour Cloudinary, un son est une « video ». */
+export type GenreFichier = 'image' | 'video';
 export const DOSSIER = 'volaille-link';
-const POIDS_MAX = 8 * 1024 * 1024;
+export const POIDS_MAX = 8 * 1024 * 1024;
 
 /** Lit CLOUDINARY_URL (cloudinary://clé:secret@nuage). Vide ou mal écrite : pas de photos, mais le serveur démarre. */
 export function lireCloudinary(valeur: string | undefined): Cloudinary | null {
@@ -14,8 +17,9 @@ export function lireCloudinary(valeur: string | undefined): Cloudinary | null {
   return m ? { cle: m[1]!, secret: m[2]!, nuage: m[3]!, api: 'https://api.cloudinary.com' } : null;
 }
 
-export const photoDuDossier = (c: Cloudinary | null, url: string): boolean =>
-  c !== null && new RegExp(`^https://res\\.cloudinary\\.com/${c.nuage}/image/upload/(v\\d+/)?${DOSSIER}/[\\w-]+\\.jpg$`).test(url);
+export const duDossier = (c: Cloudinary | null, url: string, genre: GenreFichier): boolean =>
+  c !== null && new RegExp(`^https://res\\.cloudinary\\.com/${c.nuage}/${genre}/upload/(v\\d+/)?${DOSSIER}/[\\w-]+\\.${genre === 'image' ? 'jpg' : 'mp3'}$`).test(url);
+export const photoDuDossier = (c: Cloudinary | null, url: string): boolean => duDossier(c, url, 'image');
 
 // Une photo à la fois : une grande image ouverte occupe plus de 100 Mo.
 sharp.cache(false);
@@ -44,31 +48,50 @@ export async function preparerPhoto(octets: Buffer): Promise<Buffer> {
   });
 }
 
-/** Envoi signé : le secret ne quitte jamais le serveur. Renvoie l'adresse publique de la photo. */
-export async function envoyerPhoto(c: Cloudinary, photo: Buffer): Promise<string> {
-  // asset_folder range la photo dans la médiathèque, et public_id met le même dossier dans son adresse.
-  const champs: Record<string, string> = { asset_folder: DOSSIER, public_id: `${DOSSIER}/${randomBytes(12).toString('hex')}`, timestamp: String(Math.floor(Date.now() / 1000)) };
-  const signature = createHash('sha1').update(Object.keys(champs).sort().map((k) => `${k}=${champs[k]}`).join('&') + c.secret).digest('hex');
+/** Une demande signée : le secret ne quitte jamais le serveur. `null` : panne ou refus, sans détail. */
+async function demander(c: Cloudinary, genre: GenreFichier, quoi: 'upload' | 'destroy', champs: Record<string, string>, fichier?: Blob, patience = 30_000): Promise<Record<string, unknown> | null> {
+  const tous: Record<string, string> = { ...champs, timestamp: String(Math.floor(Date.now() / 1000)) };
+  const signature = createHash('sha1').update(Object.keys(tous).sort().map((k) => `${k}=${tous[k]}`).join('&') + c.secret).digest('hex');
   const corps = new FormData();
-  for (const [k, v] of Object.entries({ ...champs, api_key: c.cle, signature })) corps.set(k, v);
-  corps.set('file', new Blob([new Uint8Array(photo)], { type: 'image/jpeg' }), 'photo.jpg');
-  let url: unknown;
+  for (const [k, v] of Object.entries({ ...tous, api_key: c.cle, signature })) corps.set(k, v);
+  if (fichier) corps.set('file', fichier, genre === 'image' ? 'photo.jpg' : 'vocal');
   try {
-    const r = await fetch(`${c.api}/v1_1/${c.nuage}/image/upload`, { method: 'POST', body: corps, signal: AbortSignal.timeout(30_000) });
-    if (r.ok) url = ((await r.json()) as { secure_url?: unknown }).secure_url;
-  } catch { /* la même phrase pour toutes les pannes */ }
+    const r = await fetch(`${c.api}/v1_1/${c.nuage}/${genre}/${quoi}`, { method: 'POST', body: corps, signal: AbortSignal.timeout(patience) });
+    return r.ok ? ((await r.json()) as Record<string, unknown>) : null;
+  } catch { return null; }
+}
+
+export const nouveauNom = (): string => randomBytes(12).toString('hex');
+/** asset_folder range le fichier dans la médiathèque, et public_id met le même dossier dans son adresse. */
+export const envoyer = (c: Cloudinary, genre: GenreFichier, nom: string, octets: Buffer, type: string, plus: Record<string, string> = {}, patience?: number) =>
+  demander(c, genre, 'upload', { asset_folder: DOSSIER, public_id: `${DOSSIER}/${nom}`, ...plus }, new Blob([new Uint8Array(octets)], { type }), patience);
+
+/** Renvoie l'adresse publique de la photo. */
+export async function envoyerPhoto(c: Cloudinary, photo: Buffer, nom = nouveauNom()): Promise<string> {
+  const url = (await envoyer(c, 'image', nom, photo, 'image/jpeg'))?.secure_url;
   if (typeof url !== 'string' || !photoDuDossier(c, url)) throw new Refus(503, 'La photo n’est pas partie. Réessayez dans un moment.');
   return url;
 }
 
-export const routesPhotos: FastifyPluginAsync<{ cloudinary: Cloudinary | null }> = async (app, { cloudinary }) => {
+/** Vrai si le fichier n'est plus chez Cloudinary, qu'il vienne d'être supprimé ou qu'il n'y ait jamais été. */
+export async function supprimerFichier(c: Cloudinary, genre: GenreFichier, nom: string): Promise<boolean> {
+  // invalidate : les copies gardées ailleurs par Cloudinary partent aussi.
+  const resultat = (await demander(c, genre, 'destroy', { public_id: `${DOSSIER}/${nom}`, invalidate: 'true' }))?.result;
+  return resultat === 'ok' || resultat === 'not found';
+}
+
+export const routesPhotos: FastifyPluginAsync<{ base: Base; cloudinary: Cloudinary | null }> = async (app, { base, cloudinary }) => {
   app.get('/photos', async () => ({ disponibles: cloudinary !== null }));
 
-  // La photo arrive telle quelle, sans formulaire autour.
+  // La photo arrive telle quelle, sans formulaire autour. La même porte pour les poulets et pour Babacar : aucune photo n'évite le nettoyage.
   app.addContentTypeParser(['image/jpeg', 'image/png', 'image/webp'], { parseAs: 'buffer' }, (_req, corps, fini) => { fini(null, corps); });
   app.post<{ Body: Buffer }>('/photos', { bodyLimit: POIDS_MAX, onRequest: async () => { if (!cloudinary) throw new Refus(503, 'Les photos seront bientôt disponibles.'); } }, async (req, rep) => {
     if (!Buffer.isBuffer(req.body)) throw new Refus(400, PAS_UNE_PHOTO);
-    try { return rep.code(201).send({ photoUrl: await envoyerPhoto(cloudinary!, await preparerPhoto(req.body)) }); } catch (e) {
+    try {
+      const photo = await preparerPhoto(req.body), nom = nouveauNom();
+      await base.query(`INSERT INTO fichier (nom, genre) VALUES ($1, 'image')`, [nom]);
+      return rep.code(201).send({ photoUrl: await envoyerPhoto(cloudinary!, photo, nom) });
+    } catch (e) {
       if (e instanceof Occupe) throw new Refus(503, 'Plusieurs photos partent déjà. Réessayez dans un moment.');
       throw e;
     }

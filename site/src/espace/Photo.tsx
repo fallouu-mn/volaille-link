@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { appeler } from './api.ts';
 import { useDonnees } from './Donnees.tsx';
 
-const ILLISIBLE = 'Cette image ne s’ouvre pas. Essayez une photo JPEG ou PNG.';
+export const ILLISIBLE = 'Cette image ne s’ouvre pas. Essayez une photo JPEG ou PNG.';
 
 /** Réduit la photo sur le téléphone, pour un envoi rapide. Le serveur la contrôle et la nettoie de toute façon. */
-async function reduire(fichier: File): Promise<Blob> {
+export async function reduire(fichier: File, cote = 1600): Promise<Blob> {
   const image = await createImageBitmap(fichier).catch(() => { throw new Error(ILLISIBLE); });
-  const r = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const r = Math.min(1, cote / Math.max(image.width, image.height));
   const toile = document.createElement('canvas');
   toile.width = Math.max(1, Math.round(image.width * r));
   toile.height = Math.max(1, Math.round(image.height * r));
@@ -30,7 +30,7 @@ export function ChampPhoto({ actuelle = null, choisir, refuser }: { actuelle?: s
   const image = apercu ?? actuelle;
   return (
     <label className="photo">
-      <span><b>{image ? 'Changer la photo' : 'Ajouter une photo'}</b><br />Sans adresse ni visage visible</span>
+      <span><b>{image ? 'Changer la photo' : 'Ajouter une photo'}</b><br />Sans adresse ni éleveur reconnaissable</span>
       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
         const fichier = e.target.files?.[0];
         if (fichier) reduire(fichier).then((b) => { setApercu(URL.createObjectURL(b)); choisir(b); }).catch((x: Error) => refuser(x.message));

@@ -5,6 +5,7 @@ import type { Arrivee, ChangementOffre, NouvelleOffre, OffreEspace, Reservations
 import { noter } from './actions.ts';
 import { unParUn, type Base } from './base.ts';
 import { lireCommandes, photographier } from './commandes.ts';
+import { publier } from './fichiers.ts';
 import { photoDuDossier, type Cloudinary } from './photos.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 import { confirmerPayees, mettreEnVente, suivreArrivage } from './reservations.ts';
@@ -68,6 +69,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     return rep.code(201).send(await unParUn(base, async (c) => {
       if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
       if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
+      if (o.photoUrl) await publier(c, o.photoUrl);
       const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, exemple)
         SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
       [o.typeId, o.eleveurId, o.poids?.trim() || null, o.stock, o.prixEleveur, o.prixVente, o.photoUrl ?? null, Boolean(o.photoUrl && o.photoIllustration), o.disponibleLe ?? null])).rows[0]!.id;
@@ -90,6 +92,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
         await c.query('UPDATE offre SET compte_le = NULL, prevus = NULL, prevus_le = NULL, arrives = NULL WHERE id = $1', [avant.id]);
       }
       const photo = o.photoUrl === undefined ? avant.photo_url : o.photoUrl;
+      if (o.photoUrl && o.photoUrl !== avant.photo_url) await publier(c, o.photoUrl);
       await c.query('UPDATE offre SET prix_eleveur = $2, prix_vente = $3, poids = $4, visible = $5, disponible_le = $6, photo_url = $7, photo_illustration = $8, version = version + 1 WHERE id = $1',
         [avant.id, o.prixEleveur ?? avant.prix_eleveur, o.prixVente ?? avant.prix_vente, o.poids === undefined ? avant.poids : o.poids?.trim() || null, o.visible ?? avant.visible,
           o.disponibleLe ?? avant.disponible_le, photo, Boolean(photo) && (o.photoIllustration ?? avant.photo_illustration)]);

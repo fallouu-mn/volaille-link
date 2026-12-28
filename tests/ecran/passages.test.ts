@@ -6,7 +6,7 @@ import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 // Les cinq transitions et le bouton retour, dans un vrai navigateur, sur téléphone et sur ordinateur.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : les transitions ne sont pas contrôlées';
 const OFFRES: OffrePublique[] = [1, 2, 3, 4].flatMap((typeId) => [0, 4].map((plus) => ({ id: typeId + plus, typeId, nomFr: `Type ${typeId}`, nomWo: `Type ${typeId}`, zone: plus ? 'Rufisque' : 'Keur Massar', poids: '1,5 kg', stock: 400 + typeId + plus, stockReference: 500, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString() })));
-const ACCUEIL: Accueil = { disponibles: 3236, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], types: [], fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const ACCUEIL: Accueil = { disponibles: 3236, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], types: [], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
 
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, site: Awaited<ReturnType<typeof servir>>;
 before(async () => { if (!sauter) [nav, site] = await Promise.all([ouvrirNavigateur(), servir({ '/api/public/accueil': ACCUEIL, '/api/public/offres': OFFRES })]); });

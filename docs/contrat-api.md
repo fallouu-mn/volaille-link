@@ -7,7 +7,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
-| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête en cours, vocal, trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
+| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête en cours, vocal avec son texte, années d'expérience (`null` sans l'année des débuts), trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee`. Sans `offreId` (grande quantité), `typeId` est le type voulu, ou `null` pour « Babacar me conseille ». Avec une offre, le type est celui de l'offre. `occasion` : une de la liste `OCCASIONS`, ou `null` |
@@ -45,7 +45,10 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/offres/{id}/terminer` | aucun arrivé, plus aucune réservation et pas de nouvelle date |
 | GET | `/api/espace/offres/{id}/reservations` | `ReservationsArrivage` : réservations acceptées, et demandes pas encore acceptées |
 | GET | `/api/espace/photos` | `{ "disponibles": false }` tant que Cloudinary n'est pas réglé |
-| POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), renvoie `{ photoUrl }`. 503 sans Cloudinary |
+| POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), pour un poulet ou pour Babacar. Renvoie `{ photoUrl }`. 503 sans Cloudinary |
+| POST | `/api/espace/vocal` | le son lui-même (`application/octet-stream`, 8 Mo) : Ogg, M4A, 3GP, AMR, MP3 ou AAC. Converti en MP3, renvoie `{ vocalUrl, duree }`. 400 au-dessus d'une minute, 503 sans Cloudinary. Rien n'est encore publié |
+| GET | `/api/espace/babacar` | `SurBabacar` : les trois photos, le vocal avec son texte en français et en wolof, l'année des débuts |
+| PATCH | `/api/espace/babacar` | seulement ce qui change ; `null` retire. `vocal` va toujours avec ses deux textes. Renvoie `{ action }`. 409 si le fichier n'est plus disponible |
 | GET | `/api/espace/commandes?statut=&client=` | `ListeCommandes` : les 200 plus récentes, et le nombre par statut |
 | POST | `/api/espace/commandes` | `AjoutCommande` : reçue par téléphone ou en personne |
 | GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, les stocks où prendre, et l'arrivage choisi |

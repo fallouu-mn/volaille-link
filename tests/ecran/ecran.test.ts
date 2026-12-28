@@ -13,8 +13,8 @@ const HIER = new Date(Date.now() - 864e5).toISOString();
 const offre = (id: number, typeId: number, nomFr: string, nomWo: string, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId, nomFr, nomWo, zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: HIER, ...plus });
 const OFFRES = [offre(1, 1, 'Poulet de chair', 'Ginaaru yàpp', { stock: 1250, stockReference: 1300 }), offre(2, 2, 'Poulet du pays', 'Ginaaru réew mi', { stock: 45, photoUrl: '/images/vivant.webp', photoIllustration: true }), offre(3, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 0 }),
   offre(4, 4, 'Coquelet', 'Ginaar gu ndaw', { disponibleLe: '2027-09-10', stock: 300, stockReference: 300 }), offre(5, 1, 'Poulet de chair', 'Ginaaru yàpp', { disponibleLe: '2027-09-12', stock: 0 }), offre(6, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 260 })];
-const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }], fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
-const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', photoUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 3, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Restaurant Chez Mame Diarra' }, { id: 2, texte: 'Ginaar yu neex lool, yóbbu nañu leen ci waxtu wi. '.repeat(5).trim(), genre: 'PARTICULIER', zone: 'Keur Massar', nom: null }, { id: 1, texte: 'Jërëjëf Babacar.', genre: 'TRAITEUR', zone: null, nom: null }] };
+const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', vocalTexteFr: 'Bonjour, c’est Babacar. Choisissez vos poulets, puis écrivez-moi sur WhatsApp.', vocalTexteWo: 'Salaamaalekum, Babacar laa. Tànnal sa ginaar yi, bind ma ci WhatsApp.', experience: 6, photoUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 3, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Restaurant Chez Mame Diarra' }, { id: 2, texte: 'Ginaar yu neex lool, yóbbu nañu leen ci waxtu wi. '.repeat(5).trim(), genre: 'PARTICULIER', zone: 'Keur Massar', nom: null }, { id: 1, texte: 'Jërëjëf Babacar.', genre: 'TRAITEUR', zone: null, nom: null }] };
 
 const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
 const ACHAT = { quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true };
@@ -65,6 +65,25 @@ for (const langue of ['fr', 'wo'] as const) test(`rien ne se superpose, ${langue
     // Avec les photos, le vocal, une fête et un avis.
     for (const e of [ECRANS[0]!, ECRANS[7]!]) { await aller(o, plein[langue].adresse, e); r.push(...(await controler(o)).map((s) => `${e[0]} avec photos, ${l} px : ${s}`)); }
     return [...r, ...o.erreurs];
+  }))).flat();
+  assert.deepEqual(trouves, []);
+});
+
+test('une seule photo, ou le vocal seul : la page reste entière, sans cadre vide', { skip: sauter }, async () => {
+  const SEULS = { photoUrl: { photoUrl: PLEIN.photoUrl }, photoTravailUrl: { photoTravailUrl: PLEIN.photoTravailUrl }, photoLivraisonUrl: { photoLivraisonUrl: PLEIN.photoLivraisonUrl }, vocal: { vocalUrl: PLEIN.vocalUrl, vocalTexteFr: PLEIN.vocalTexteFr, vocalTexteWo: PLEIN.vocalTexteWo } };
+  const trouves = (await Promise.all(Object.entries(SEULS).map(async ([nom, seul]) => {
+    const s = await servir({ '/api/public/accueil': { ...NU, ...seul }, '/api/public/offres': OFFRES }, apercu.dossier), r: string[] = [];
+    try {
+      for (const [l, h] of [[390, 844], [1280, 800]] as const) {
+        const o = await preparer('fr', l, h);
+        for (const e of [ECRANS[0]!, ECRANS[7]!]) {
+          await aller(o, s.adresse, e); r.push(...(await controler(o)).map((x) => `${nom}, ${e[0]}, ${l} px : ${x}`));
+          const vus = await o.lire<{ cadres: number; images: number; sons: number }>(`({cadres:[...document.querySelectorAll('.portrait,.autour')].filter(x=>!x.querySelector('img')).length,images:document.querySelectorAll('.portrait img,.autour img').length,sons:document.querySelectorAll('audio,.voix').length})`);
+          assert.deepEqual(vus, { cadres: 0, images: nom === 'photoUrl' || (nom !== 'vocal' && e[0] === 'accueil') ? 1 : 0, sons: nom === 'vocal' ? 2 : 0 }, `${nom}, ${e[0]}`);
+        }
+      }
+    } finally { s.fermer(); }
+    return r;
   }))).flat();
   assert.deepEqual(trouves, []);
 });
