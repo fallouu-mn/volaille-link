@@ -276,3 +276,5 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
   - **En touchant seulement les liens, sans recharger (250 passages) :** le plus long a pris 0,7 seconde.
   - **Cause exacte pas trouvée.** Une page nue n'a pas montré d'arrêt certain, mais l'essai est trop court pour conclure. Rien changé dans le site ni dans le test. À regarder sur un vrai téléphone.
 - **Guide de l'essai réécrit** pour quelqu'un qui ne connaît ni Render ni Neon. `/essai/adresse` montre maintenant l'adresse que donnerait chaque `PROXYS` : une seule visite suffit.
+- **Preuves de ce dernier changement :** types sans erreur, 97 tests rapides sur 97, copie neuve du dépôt construite avec les commandes du guide, 4 contrôles d'écran de l'essai et des notifications sur 4. Avec la base : 48 tests sur 48 dans 8 fichiers, dont ceux de l'essai (5 sur 5).
+- **PAS REFAIT EN ENTIER :** `npm run test:base`. Internet coupait le 28 décembre au soir, et 10 fichiers sur 18 n'ont pas pu finir. Le dernier passage complet (157 sur 157) date d'avant ce changement, qui ne touche que la version d'essai. À relancer avec une bonne connexion.
