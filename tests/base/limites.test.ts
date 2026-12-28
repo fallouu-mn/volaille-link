@@ -54,7 +54,7 @@ test('l’accueil suit les réglages : heures, seuil, moyens, numéro, fête, av
   assert.deepEqual([await fete(dans(-3), dans(-1)), await fete(dans(1), dans(4)), await fete(dans(0), dans(0))], [null, null, 'Korité'], 'elle s’arrête toute seule');
 
   const id = (await trouver(r.reference)).id;
-  await base.query(`INSERT INTO avis (commande_id, texte, accord, publie) VALUES ($1, 'Secret', true, false), ($1, 'Très bien', true, true)`, [id]);
+  await base.query(`INSERT INTO avis (commande_id, texte, accord, accord_le, publie) VALUES ($1, 'Secret', true, now(), false), ($1, 'Très bien', true, now(), true)`, [id]);
   assert.deepEqual((await accueil()).avis.map((x) => [x.texte, x.genre]), [['Très bien', 'RESTAURANT']]);
 });
 
