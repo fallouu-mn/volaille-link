@@ -5,7 +5,7 @@
 - [x] 2. Éleveurs, stocks et photos (**envoi réel vers Cloudinary PAS ENCORE TESTÉ**)
 - [x] 3. Commandes, prix, avance et bénéfices
 - [x] 4. Site public et commande WhatsApp
-- [ ] 5. Animations et finitions
+- [x] 5. Animations et finitions
 - [ ] 6. Notifications, rappel, partage, avis et fêtes
 - [ ] 7. Vérification finale et mise en ligne
 
@@ -152,3 +152,21 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Toutes les pages sont 
   - Avis de Fallou sur les derniers écrans.
   - Recevoir de Babacar : 3 photos, un vocal, et de vraies photos des poulets.
   - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`), `epuises_h` (« Yi jeex léegi »), `prix` (« Babacar dina la wax njëg li ci WhatsApp. »), `illu` (« Nataal bu ñu defar »), et la barre « Komaande 10 ginaar » / « Reserwe 10 ginaar » dans `partage/textes.ts`.
+
+## Avant l'étape 6 : bug, horaires, pied de page, pages légales
+Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. L'étape 5 est validée par Fallou et `main` est à jour avec elle (`a463c3b`).
+
+- **Bug des transitions, corrigé :** la première moitié du tracé vert restait gardée par le navigateur et revenait couvrir l'écran quand la deuxième finissait. 24 passages sur 34 bloqués avant, 0 après. L'ancien test ne regardait pas si l'écran restait couvert. **`main` contient encore ce bug** tant que cette branche n'y est pas.
+- **Sécurité :** transition coupée après 1,2 seconde. Une page en panne ne vide plus l'écran.
+- **Test ajouté :** `tests/ecran/blocages.test.ts`, 146 passages (73 à 390 px, 73 à 1280 px) avec réseau lent et carte en attente. Il échoue bien avec l'ancien code.
+- **Horaires :** 8 h à minuit, `008_heures.sql` passée sur `dev`. Testé à 7 h 59, 8 h, 23 h 59 et minuit.
+- **Pied de page et pages légales :** faits. Conditions générales et mentions légales pas publiées : la liste des manques est dans `docs/pages-legales.md`.
+- **Preuves :**
+  - `npm run verifier` : 62 tests rapides sur 62, site construit, 14 contrôles à l'écran sur 14.
+  - `npm run test:base` : 114 sur 114.
+  - Serveur sur `dev` : « Base mise à jour : 008_heures.sql », « Serveur prêt ».
+  - Captures dans `C:\volaille-link-temp\captures\etape6` (hors de Git).
+- **Pas testé :** un vrai téléphone.
+- **Reste :**
+  - Relire en wolof avec Babacar : `h_la`, `h_non`, `minuit` (« xaaju guddi »), `pied_p`, `p_conditions` (« Sàrti jaay gi »), `p_confidentialite` (« Sutura »), `p_mentions` (« Ñi yor sit bi »), `realise`, `version`, `en_francais`.
+  - Fallou : accepter ou non que les deux pages légales soient en français seulement.
