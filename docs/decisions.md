@@ -63,6 +63,7 @@
 | Scène de l'accueil | 8 poulets sur ordinateur, 4 plus simples sur téléphone. Une image fixe d'abord, puis le mouvement part de cette image | Demandé par Fallou |
 | Zones de l'accueil | Seulement celles des offres visibles avec du stock | Aucune zone promise sans poulet |
 | Réglages du site | Heures, seuil, moyens de paiement et numéro WhatsApp viennent de la base, jamais du code | Babacar pourra les changer (étape 6) |
+| Heures de réponse | De 8 h à minuit. Dans la base, minuit s'écrit 24 ; sur le site, toujours « minuit ». Une page laissée ouverte change seule à l'heure juste | Demandé par Fallou |
 | Limite d'envois | 30 par heure et par adresse, 5 par heure et par numéro | Beaucoup de clients partagent la même adresse sur le réseau mobile |
 | Commande envoyée | Enregistrée d'abord, puis WhatsApp. Un grand bouton « Ouvrir WhatsApp » reste toujours affiché, même après un rechargement | Beaucoup de téléphones bloquent l'ouverture automatique |
 | Envoi répété | Chaque envoi porte un code au hasard | Une coupure de réseau ne crée pas deux commandes |

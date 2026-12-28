@@ -8,7 +8,7 @@ import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 // et l'ancien test ne le voyait pas : il regardait seulement si quelque chose bougeait encore. Celui-ci regarde aussi l'image de l'écran.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : les passages ne sont pas contrôlés';
 const OFFRES: OffrePublique[] = [1, 2, 3, 4].map((id) => ({ id, typeId: id, nomFr: `Type ${id}`, nomWo: `Type ${id}`, zone: 'Rufisque', poids: '1,5 kg', stock: 400 + id, stockReference: 500, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString() }));
-const ACCUEIL: Accueil = { disponibles: 1610, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['WAVE'], fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const ACCUEIL: Accueil = { disponibles: 1610, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
 
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, site: Awaited<ReturnType<typeof servir>>;
 before(async () => { if (!sauter) [nav, site] = await Promise.all([ouvrirNavigateur(), servir({ '/api/public/accueil': ACCUEIL, '/api/public/offres': OFFRES })]); });

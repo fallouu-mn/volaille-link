@@ -76,7 +76,7 @@ Le site compte quatre pages, pensées d’abord pour le téléphone. Le client n
 
 **Rencontrez l’expert du marché :** une section de l’accueil présente Babacar avec sa vraie photo, son message vocal en wolof et trois questions prêtes à envoyer sur WhatsApp, par exemple « Quel poulet choisir pour un mariage ? ».
 
-**Heure de réponse :** le site affiche si Babacar est disponible, de 8 h à 20 h. Il change ces heures dans ses réglages.
+**Heure de réponse :** le site affiche si Babacar est disponible, de 8 h à minuit. Il change ces heures dans ses réglages.
 
 **Prévenez-moi :** sur une offre épuisée, le client laisse son nom et son téléphone. Au retour du stock, Babacar voit combien de clients attendent et leur écrit sur WhatsApp.
 

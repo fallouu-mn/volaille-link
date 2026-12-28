@@ -13,7 +13,7 @@ const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique =>
   photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
-const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
+const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
   fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
@@ -135,6 +135,23 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     assert.equal(/<audio|class="voix"/.test(bab), pleine, 'aucun bouton vocal vide');
     assert.equal(/class="(portrait|autour)"/.test(bab), pleine, 'aucun cadre vide');
   }
+});
+
+test('Babacar répond de 8 h à minuit, heure de Dakar : 7 h 59, 8 h, 23 h 59 et minuit', (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const avec = (heureFin: number) => ({ accueil: { ...PLEIN, heureFin }, offres: OFFRES });
+  for (const [moment, la] of [['2026-12-28T07:59:59Z', false], ['2026-12-28T08:00:00Z', true], ['2026-12-28T23:59:59Z', true], ['2026-12-29T00:00:00Z', false]] as const) {
+    t.mock.timers.setTime(Date.parse(moment));
+    for (const ou of ['/', '/babacar']) {
+      const fr = dessiner('fr', ou, avec(24)), wo = dessiner('wo', ou, avec(24));
+      assert.ok(lisible(fr).includes(la ? 'Babacar est disponible. Il répond de 8 h à minuit.' : 'Babacar répond de 8 h à minuit. Vous pouvez déjà lui écrire.'), `${moment} ${ou}`);
+      assert.ok(lisible(wo).includes(la ? 'Babacar mungi fi. Dafay tontu 8h ba xaaju guddi.' : 'Babacar dafay tontu 8h ba xaaju guddi. Mën nga ko bind ba noppi.'), `${moment} ${ou}, wolof`);
+      assert.equal(/class="heure la"/.test(fr), la, `le point vert, ${moment}`);
+      for (const s of [...lisible(fr), ...lisible(wo)]) assert.doesNotMatch(s, /(à|ba) 24 ?h/);
+    }
+  }
+  // Si Babacar choisit une autre heure plus tard.
+  assert.ok(lisible(dessiner('fr', '/', avec(22))).includes('Babacar répond de 8 h à 22 h. Vous pouvez déjà lui écrire.'));
 });
 
 test('l’étal : une offre en grand, celle qui a une photo, puis les autres, sans les épuisées', () => {

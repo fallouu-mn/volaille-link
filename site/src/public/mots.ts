@@ -34,6 +34,9 @@ export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, ' �
 /** Le numéro de Babacar, facile à lire : « +221 77 483 63 90 ». */
 export const enNumero = (n: string): string => n.replace(/^(\+221)(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5');
 
+/** « 8 h », et « minuit » pour 0 ou 24, jamais « 24 h ». */
+export const enHeure = (h: number, langue: Langue): string => (h % 24 === 0 ? TEXTES.minuit : TEXTES.heure)[rang(langue)].replace('{n}', String(h));
+
 /** Babacar répond-il maintenant ? L'heure de Dakar est l'heure universelle. */
 export const repond = (a: Pick<Accueil, 'heureDebut' | 'heureFin'>, maintenant: Date = new Date()): boolean => {
   const h = maintenant.getUTCHours();

@@ -38,7 +38,7 @@ test('limite : 30 envois par heure et par adresse, même tous ensemble', async (
 
 test('l’accueil suit les réglages : heures, seuil, moyens, numéro, fête, avis', async () => {
   const depart = await accueil();
-  assert.deepEqual([depart.heureDebut, depart.heureFin, depart.seuilAvance, depart.whatsapp, depart.fete, depart.vocalUrl, depart.photoUrl, depart.avis], [8, 20, 50, '+221774836390', null, null, null, []]);
+  assert.deepEqual([depart.heureDebut, depart.heureFin, depart.seuilAvance, depart.whatsapp, depart.fete, depart.vocalUrl, depart.photoUrl, depart.avis], [8, 24, 50, '+221774836390', null, null, null, []]);
   const o = await offre(await nouveauType(), 70);
   await offre(await nouveauType(), 900, { disponibleLe: dans(5) });
   assert.equal((await accueil()).disponibles, depart.disponibles + 70, 'un arrivage ne compte pas');
