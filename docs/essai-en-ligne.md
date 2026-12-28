@@ -2,6 +2,8 @@
 
 Pour essayer le site et les notifications sur de vrais téléphones, avec des poulets inventés. Ce n'est pas le vrai site.
 
+**À qui sont les comptes ?** L'essai utilise **tes** comptes GitHub, Neon et Render. Le vrai site utilisera ceux **de Babacar**, créés avec lui le moment venu.
+
 **Compte environ une heure.** Fais les étapes dans l'ordre. Chacune dit où cliquer, ce que tu dois voir, et quoi faire si ça échoue. Ne passe à la suivante que si tu vois ce qui est écrit.
 
 Les noms en **gras** sont ceux des boutons, lus dans la documentation de Render et de Neon le 28 décembre 2026. Le signe (?) veut dire que leur documentation ne donne pas le nom ou l'endroit exact : cherche le mot le plus proche.
@@ -24,6 +26,8 @@ Les noms en **gras** sont ceux des boutons, lus dans la documentation de Render 
 - N'écris pas aux clients et aux éleveurs inventés depuis l'espace. Leurs numéros sont faux, mais pourraient appartenir à quelqu'un.
 
 ## Étape 1. Préparer les clés et les mots de passe
+
+> **Ne fais aucune capture de cet écran.** On y voit les clés.
 
 **Où :** sur ton PC. Ouvre le menu Démarrer, tape `PowerShell`, ouvre-le, puis lance ces deux lignes :
 
@@ -61,13 +65,15 @@ Choisis ensuite deux mots de passe **différents**, d'au moins 12 caractères, e
 
 ## Étape 3. Copier l'adresse de la base
 
+> **Ne fais aucune capture de cet écran.** L'adresse contient un mot de passe.
+
 **Où**
 1. Vérifie en haut de la page que tu es bien dans `volaille-link-essai`.
 2. Clique sur **Connect**. Une fenêtre **Connect to your branch** s'ouvre.
 3. Laisse **Connection pooling** allumé.
 4. Copie l'adresse **entière** et garde-la dans ton gestionnaire de mots de passe : elle contient un mot de passe.
 
-**Tu dois voir :** une adresse qui commence par `postgresql://` et contient `-pooler`.
+**Tu dois voir :** une adresse qui commence par `postgresql://` et contient `-pooler`. C'est la bonne : je l'ai essayée avec le site le 28 décembre 2026.
 
 **Si ça échoue**
 - Tu vois des étoiles à la place du mot de passe : cherche un bouton pour l'afficher (?), puis copie de nouveau. Une adresse avec des étoiles ne marche pas.
@@ -76,8 +82,10 @@ Choisis ensuite deux mots de passe **différents**, d'au moins 12 caractères, e
 
 ## Étape 4. Créer le service, chez Render
 
+**Avec quel compte ?** L'essai utilise **ton** compte Render, relié à **ton** GitHub. Le vrai site sera créé plus tard, à part, avec les comptes **de Babacar** : ne commence pas le vrai site ici.
+
 **Où**
-1. Ouvre `https://dashboard.render.com` et connecte-toi avec GitHub.
+1. Ouvre `https://dashboard.render.com` et connecte-toi avec **ton** GitHub.
 2. En haut à droite, clique sur **+ New**, puis **Web Service**.
 3. Reste sur l'onglet **Git Provider**. Choisis `volaille-link` dans la liste, puis **Connect**.
 4. Remplis la page :
@@ -101,6 +109,8 @@ Choisis ensuite deux mots de passe **différents**, d'au moins 12 caractères, e
 - **Free** n'est pas proposé : vérifie que tu crées bien un **Web Service**.
 
 ## Étape 5. Remplir les réglages
+
+> **Ne fais aucune capture de cet écran.** On y voit tous les mots de passe.
 
 **Où :** sur la même page, plus bas. Ouvre **Advanced** et ajoute ces variables une par une. Le nom va à gauche, la valeur à droite. Copie les noms exactement, en majuscules.
 
@@ -195,12 +205,37 @@ L'adresse du site est affichée sur la page du service (?) et finit par `.onrend
 
 Ici, le bon chiffre est **2**. La règle : **le plus petit chiffre en face de ton adresse**.
 
-4. Si le « Réglage actuel », écrit en haut, est déjà ce chiffre, c'est fini. Sinon, chez Render : **Environment**, **Edit**, change `PROXYS`, puis **Save and deploy**.
+4. Si le « Réglage actuel », écrit en haut, est déjà ce chiffre, passe au point 6. Sinon, chez Render : **Environment**, **Edit**, change `PROXYS`, puis **Save and deploy**.
 5. Attends « Serveur prêt », recharge `/essai/adresse`. **Attendu :** « Avec lui, le site voit » suivi de **ton** adresse.
-6. Dernière preuve : coupe le Wi-Fi d'un téléphone, ouvre la même page avec la 4G. **Attendu :** une adresse **différente** de celle du PC.
+6. Coupe le Wi-Fi d'un téléphone, ouvre la même page avec la 4G. **Attendu :** une adresse **différente** de celle du PC.
+
+**Ton adresse n'est pas dans le tableau ?** Ta connexion utilise peut-être l'autre sorte d'adresse, dite IPv6. Ouvre `https://api64.ipify.org` : l'adresse est plus longue, avec des lettres et des « : », comme `2001:db8::77`. Cherche celle-là dans le tableau. La règle ne change pas.
+
+**Dernière preuve : une fausse adresse ne trompe pas le site.** Fais-la **après** le réglage. Sur ton PC, colle ce bloc dans le Bloc-notes et remplace `TON-ADRESSE` sur la deuxième ligne. Copie ensuite le tout dans PowerShell, puis appuie sur Entrée :
+
+```powershell
+& {
+  $site = 'https://TON-ADRESSE'
+  $secret = Read-Host "Mot de passe de l'entrée" -AsSecureString
+  $mot = [Net.NetworkCredential]::new('', $secret).Password
+  try {
+    $null = Invoke-WebRequest "$site/essai" -Method Post -Body @{ mot = $mot; vers = '/essai/adresse' } -Headers @{ Origin = $site } -SessionVariable visite -UseBasicParsing
+    $page = Invoke-WebRequest "$site/essai/adresse" -WebSession $visite -Headers @{ 'X-Forwarded-For' = '1.2.3.4' } -UseBasicParsing
+    if ($page.Content -match 'le site voit <b>([^<]+)</b>') { "Le site voit : $($Matches[1])" }
+  } catch { "Erreur : $($_.Exception.Message)" }
+}
+```
+
+Il demande le mot de passe de l'entrée, puis visite le site en prétendant venir de `1.2.3.4`.
+
+**Tu dois voir :** « Le site voit : » suivi de **ta vraie adresse**, celle d'`api.ipify.org` ou celle d'`api64.ipify.org`.
 
 **Si ça échoue**
-- Ton adresse n'est pas dans le tableau : coupe un éventuel VPN, recharge les deux pages et compare de nouveau.
+- Tu lis `1.2.3.4` : `PROXYS` est trop grand. Enlève 1, **Save and deploy**, et recommence. Ne donne l'adresse du site à personne avant que ce soit réglé.
+- Tu lis une autre adresse, qui n'est pas la tienne : `PROXYS` est trop petit. Reprends le tableau.
+- « Erreur » avec 401 : le mot de passe n'est pas celui de **l'entrée**. Avec 429 : attends 15 minutes.
+- « Erreur : Le nom distant n'a pas pu être résolu » : `TON-ADRESSE` est mal écrite.
+- Ton adresse n'est nulle part, ni l'une ni l'autre : coupe un éventuel VPN, recharge les pages et compare de nouveau.
 - Elle n'y est toujours pas, ou tu lis « Aucun intermédiaire » : laisse `PROXYS` à `1` et dis-le-moi.
 - N'essaie pas un chiffre plus grand « pour voir ». Trop grand, quelqu'un pourrait inventer son adresse et essayer autant de mots de passe qu'il veut. Trop petit, tout le monde partage les cinq essais : c'est gênant, mais sans danger.
 

@@ -110,12 +110,14 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   const pageDuSite = site ? lirePage(`${dossier}index.html`, enLigne, essai ? BANDEAU : '') : null;
   // Le téléphone du client demande les poulets en même temps que le code, sans attendre de l'avoir lu. Pas pour l'espace de Babacar : il ne s'en sert pas.
   const AVANCE = ['accueil', 'offres'].map((x) => `</api/public/${x}>; rel=preload; as=fetch; crossorigin=anonymous`).join(', ');
+  // Sur le vrai site, la version d'essai n'existe pas : une vraie réponse 404, même si l'adresse est déguisée (/%65ssai).
+  const versEssai = (url: string): boolean => { try { return /^\/+essai(\/|$)/i.test(decodeURIComponent(url.split('?')[0]!)); } catch { return false; } };
   const dansEspace = (url: string): boolean => /^\/espace(?![^/?])/i.test(url);
   const envoyerPage = (page: (hote: string | undefined) => string, req: FastifyRequest, rep: FastifyReply) => (dansEspace(req.url) ? rep : rep.header('Link', AVANCE)).header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page(req.headers.host));
   // Sans cette ligne, « / » est pris pour un dossier et refusé.
   if (pageDuSite) app.get('/', (req, rep) => envoyerPage(pageDuSite, req, rep));
   app.setNotFoundHandler((req, rep) => {
-    const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url);
+    const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url) && (essai !== null || !versEssai(req.url));
     // Google ne doit pas montrer l'espace de Babacar. Sa page reste lisible : bloquée par robots.txt, Google ne verrait pas cette consigne.
     if (dansEspace(req.url) && !essai) void rep.header('X-Robots-Tag', 'noindex');
     return pageDuSite && page ? envoyerPage(pageDuSite, req, rep) : rep.code(404).send({ message: 'Introuvable.' });
