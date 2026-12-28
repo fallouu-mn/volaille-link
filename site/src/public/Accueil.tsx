@@ -29,7 +29,7 @@ function Compteur({ n }: { n: number }) {
   const ecrit = nombre(n);
   return (
     <span className="num compteur" role="img" aria-label={ecrit}>
-      {[...ecrit].map((c, i) => (/\d/.test(c) ? <span className="roue" key={i} style={{ '--n': c, '--i': i } as CSSProperties}>{Array.from({ length: 10 }, (_, k) => <b key={k}>{k}</b>)}</span> : <span key={i}>{c}</span>))}
+      {[...ecrit].map((c, i) => (/\d/.test(c) ? <span className="chiffre" key={i}><i>{c}</i><span className="roue" style={{ '--n': c, '--i': i } as CSSProperties}>{Array.from({ length: 10 }, (_, k) => <b key={k}>{k}</b>)}</span></span> : <span key={i}>{c}</span>))}
     </span>
   );
 }
@@ -92,6 +92,7 @@ function Offres() {
   return (
     <div className="band"><div className="wrap">
       <h2>{t(contenu && !presentes.length ? 'arr_h' : 'offres_h')}</h2>
+      <p className="prix-une">{t('prix')}</p>
       <div className={`etal${autres.length ? '' : ' seul'}${vu ? ' vu' : ''}`} ref={etal}>
         {offres[0] ? <Etal offre={offres[0]} /> : <Attente nombre={1} />}
         {autres.length > 0 && <div className="lignes">{autres.map((o) => <Etal key={o.id} offre={o} />)}{offres.length > 5 && <Link className="link" to="/poulets">{t('voir')}</Link>}</div>}
@@ -110,7 +111,7 @@ function Etal({ offre: o }: { offre: OffrePublique }) {
         <h3>{nomType(o, langue)}</h3>
         <span className="z">{o.zone}{o.poids && `, ${enPoids(o.poids)}`}</span>
         <Jauge offre={o} />
-        <span className="prix">{mention && <span className="bientot">{mention}</span>}{t('prix')}</span>
+        {mention && <span className="bientot">{mention}</span>}
       </span>
     </Link>
   );
@@ -125,7 +126,7 @@ function Duo() {
       <div className="band haut-duo"><div className="wrap"><h2>{t('duo_h')}</h2><p>{t('duo_p')}</p></div></div>
       <div className="duo" style={{ '--x': `${part}%` } as CSSProperties}>
         <div className="p1"><h2>{t('vivant')}</h2><p>{t('vivant_p')}</p><img className="g" src="/images/vivant.webp" width="1024" height="1024" loading="lazy" alt={t('a_vivant')} /></div>
-        <div className="p2"><h2>{t('pret')}</h2><p>{t('pret_p')}</p><img className="g" src="/images/pret.webp" width="1024" height="1024" loading="lazy" alt={t('a_pret')} /><small className="illu">{t('illu')}</small></div>
+        <div className="p2"><h2>{t('pret')}</h2><p>{t('pret_p')}</p><img className="g" src="/images/pret.webp" width="1024" height="1024" loading="lazy" alt={t('a_pret')} /><small className="illu">{t('illus')}</small></div>
         <input type="range" min="6" max="94" value={part} aria-label={t('a_duo')} onChange={(e) => setPart(Number(e.target.value))} />
         <div className="barre"><b><svg viewBox="0 0 30 20" fill="none" stroke="#07281c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3L2 10l7 7M21 3l7 7-7 7" /></svg></b></div>
       </div>

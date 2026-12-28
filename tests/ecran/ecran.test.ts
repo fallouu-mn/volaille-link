@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
+import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
+import { superpositions } from './superpositions.ts';
+
+// Le site construit, dans un vrai navigateur, avec des données d'essai : ni base, ni internet. `npm run verifier` construit le site juste avant.
+const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : les écrans ne sont pas contrôlés';
+const HIER = new Date(Date.now() - 864e5).toISOString();
+const offre = (id: number, typeId: number, nomFr: string, nomWo: string, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId, nomFr, nomWo, zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: HIER, ...plus });
+const OFFRES = [offre(1, 1, 'Poulet de chair', 'Ginaaru yàpp', { stock: 1250, stockReference: 1300 }), offre(2, 2, 'Poulet du pays', 'Ginaaru réew mi', { stock: 45, photoUrl: '/images/vivant.webp', photoIllustration: true }), offre(3, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 0 }),
+  offre(4, 4, 'Coquelet', 'Ginaar gu ndaw', { disponibleLe: '2027-09-10', stock: 300, stockReference: 300 }), offre(5, 1, 'Poulet de chair', 'Ginaaru yàpp', { disponibleLe: '2027-09-12', stock: 0 }), offre(6, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 260 })];
+const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 20, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', photoUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT' }] };
+
+const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
+const ACHAT = { quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true };
+type Ecran = readonly [nom: string, ou: string, state?: object];
+const ECRANS: readonly Ecran[] = [
+  ['accueil', '/'], ['poulets', '/poulets'], ['fiche', '/offre/1'], ['fiche avec photo', '/offre/2'], ['fiche épuisée', '/offre/3'], ['fiche arrivage', '/offre/4'], ['fiche arrivage complet', '/offre/5'], ['expert', '/babacar'], ['vie privée', '/confidentialite'], ['page inconnue', '/xyz'],
+  ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['grande quantité', '/', demande({ quoi: 'gros', quantite: 200 })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
+  ['confirmation', '/offre/1', demande(ACHAT, { reference: 'VL-0001', message: 'Salaamaalekum Babacar.\n60 ginaar', lienWhatsApp: 'https://wa.me/221774836390' })], ['demande notée', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
+];
+
+type Service = Awaited<ReturnType<typeof servir>>;
+// Une adresse par langue : le téléphone retient la langue pour chaque adresse.
+let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, nu: Record<'fr' | 'wo', Service>, plein: typeof nu;
+before(async () => {
+  if (sauter) return;
+  const offres = { '/api/public/offres': OFFRES };
+  const deux = async (accueil: Accueil) => { const r = { '/api/public/accueil': accueil, ...offres }; return { fr: await servir(r), wo: await servir(r) }; };
+  [nav, nu, plein] = await Promise.all([ouvrirNavigateur(), deux(NU), deux(PLEIN)]);
+});
+after(async () => { for (const s of [nu, plein]) { s?.fr.fermer(); s?.wo.fermer(); } await nav?.fermer(); });
+
+const preparer = async (langue: 'fr' | 'wo', largeur: number, hauteur: number, calme = true): Promise<Onglet> => {
+  const o = await nav.onglet(largeur, hauteur);
+  // Sans animations, tout est à sa place d'arrivée tout de suite.
+  if (calme) await o.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage.setItem('vl-vu','1');localStorage.setItem('vl-langue','${langue}')` });
+  return o;
+};
+const aller = async (o: Onglet, adresse: string, [, ou, state]: Ecran): Promise<void> => {
+  await o.cmd('Page.navigate', { url: adresse + ou });
+  // Tout le contenu est là quand le lien WhatsApp du menu connaît son numéro.
+  const pret = `document.readyState==='complete'&&document.querySelector('nav.bas a[href^="https://wa.me"]')`;
+  await o.jusqua(`location.pathname===${JSON.stringify(ou)}&&${pret}`);
+  if (state) { await o.lire(`history.replaceState({usr:${JSON.stringify(state)},key:'x',idx:0},'');window.__ancienne=1`); await o.cmd('Page.reload'); await o.jusqua(`!window.__ancienne&&${pret}&&document.querySelector('dialog[open]')`); }
+  // La poignée invisible du « vivant ou prêt à cuire » couvre tout exprès.
+  await o.lire(`document.fonts.ready.then(()=>{const s=document.createElement('style');s.textContent='.duo input{pointer-events:none}';document.head.append(s)})`);
+};
+const controler = (o: Onglet) => o.lire<string[]>(`(${superpositions.toString()})()`);
+
+const TAILLES = [[320, 640], [390, 844], [1280, 800]] as const;
+/** L'accueil change le plus d'une largeur à l'autre : on regarde aussi une tablette, un petit ordinateur et un grand écran. */
+const AUTRES = [[768, 1024], [1100, 700], [1920, 1080]] as const;
+for (const langue of ['fr', 'wo'] as const) test(`rien ne se superpose, ${langue === 'fr' ? 'en français' : 'en wolof'}, à 320, 390 et 1280 px`, { skip: sauter }, async () => {
+  const trouves = (await Promise.all(TAILLES.map(async ([l, h]) => {
+    const o = await preparer(langue, l, h), r: string[] = [];
+    for (const e of ECRANS) { await aller(o, nu[langue].adresse, e); r.push(...(await controler(o)).map((s) => `${e[0]}, ${l} px : ${s}`)); }
+    // Avec les photos, le vocal, une fête et un avis.
+    for (const e of [ECRANS[0]!, ECRANS[7]!]) { await aller(o, plein[langue].adresse, e); r.push(...(await controler(o)).map((s) => `${e[0]} avec photos, ${l} px : ${s}`)); }
+    return [...r, ...o.erreurs];
+  }))).flat();
+  assert.deepEqual(trouves, []);
+});
+
+test('l’accueil sur tablette, petit ordinateur et grand écran', { skip: sauter }, async () => {
+  const trouves = (await Promise.all((['fr', 'wo'] as const).flatMap((langue) => AUTRES.map(async ([l, h]) => { const o = await preparer(langue, l, h); await aller(o, nu[langue].adresse, ECRANS[0]!); return (await controler(o)).map((s) => `${langue}, ${l} px : ${s}`); })))).flat();
+  assert.deepEqual(trouves, []);
+});
+
+test('le contrôle voit bien une superposition', { skip: sauter }, async () => {
+  const o = await preparer('wo', 320, 640);
+  await aller(o, nu.wo.adresse, ECRANS[0]!);
+  // Les trois défauts trouvés par Fallou le 28 décembre 2026, remis exprès.
+  await o.lire(`(()=>{const s=document.createElement('style');s.textContent='.site .livre dl div{grid-template-columns:auto 1fr}.site .hero .scene{margin-top:-190px}.site .gros .troupe{bottom:-70px}';document.head.append(s)})()`);
+  const vus = await controler(o);
+  for (const attendu of [/Yeneen diiwaan yi.*Dañuy fay/, /ginaar a am tey/, /pattes coupées/]) assert.ok(vus.some((v) => attendu.test(v)), `${attendu} n’a pas été vu dans ${JSON.stringify(vus)}`);
+});
+
+test('la liste : toute la ligne ouvre la fiche, avec un bouton sur ordinateur et une flèche sur téléphone', { skip: sauter }, async () => {
+  await Promise.all(TAILLES.map(async ([l, h]) => {
+    const o = await preparer('fr', l, h);
+    await aller(o, nu.fr.adresse, ECRANS[1]!);
+    const lignes = await o.lire<{ href: string; partout: boolean; bouton: string | null; fleche: boolean }[]>(`[...document.querySelectorAll('a.ligne')].map(a=>{a.scrollIntoView({block:'center',behavior:'instant'});const b=a.getBoundingClientRect(),v=s=>{const e=a.querySelector(s);return e&&e.checkVisibility()?e:null};
+      let partout=true;for(let x=b.left+2;x<b.right;x+=9)for(const y of [b.top+2,(b.top+b.bottom)/2,b.bottom-2])if(document.elementFromPoint(x,y)?.closest('a')!==a)partout=false;return{href:a.getAttribute('href'),partout,bouton:v('.btn')?.textContent??null,fleche:!!v('.fleche')}})`);
+    assert.equal(lignes.length, OFFRES.length);
+    assert.ok(lignes.every((x) => x.partout), `${l} px : un endroit de la ligne ne répond pas`);
+    const tel = l < 760, de = (id: number) => lignes.find((x) => x.href === `/offre/${id}`)!;
+    assert.deepEqual([de(1).bouton, de(4).bouton, de(5).bouton, de(3).bouton], tel ? [null, null, null, null] : ['Commander', 'Réserver', null, null]);
+    assert.equal(de(1).fleche, tel);
+  }));
+});
+
+test('la fiche sur téléphone : la barre « Commander » vient après un choix, ne cache rien, et laisse la place au vrai bouton', { skip: sauter }, async () => {
+  await Promise.all(([['fr', 320, 640], ['fr', 390, 844], ['wo', 320, 640], ['wo', 390, 844]] as const).map(async ([langue, l, h]) => {
+    const o = await preparer(langue, l, h), wo = langue === 'wo', { adresse } = nu[langue];
+    const barre = () => o.lire<string | null>(`document.querySelector('.barre-c')?.textContent??null`), toucher = (q: string) => o.lire(`document.querySelector(${JSON.stringify(q)}).click()`);
+    await aller(o, adresse, ECRANS[2]!);
+    assert.equal(await barre(), null, 'rien avant un choix');
+    await toucher('.choix button:last-child'); await o.attendre(80);
+    assert.equal(await barre(), wo ? 'Komaande 10 ginaar' : 'Commander 10 poulets');
+    await toucher('.pas-q button:last-child'); await toucher('.vite button:nth-child(3)'); await o.attendre(900);
+    assert.equal(await barre(), wo ? 'Komaande 50 ginaar' : 'Commander 50 poulets');
+    // Ce que le client vient de toucher, et la phrase sur la moitié à verser, restent visibles.
+    assert.ok(await o.lire(`document.querySelector('.avance').getBoundingClientRect().bottom<=document.querySelector('.barre-c').getBoundingClientRect().top`), 'la barre cache le nombre');
+    // Chaque information peut se lire au-dessus de la barre et du menu.
+    const caches = await o.lire<string[]>(`(async()=>{const r=[];for(const e of document.querySelectorAll('.fiche .d h1,.fiche .d p,.fiche .d dt,.fiche .d dd,.fiche .d button,.fiche .d input,footer a')){e.scrollIntoView({block:'nearest',behavior:'instant'});await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const b=e.getBoundingClientRect(),t=document.elementFromPoint(b.x+Math.min(b.width/2,20),b.bottom-3);if(!t||!(e.contains(t)||t.contains(e)))r.push(e.textContent.slice(0,30)+' < '+t?.className)}return r})()`);
+    assert.deepEqual(caches, []);
+    await o.lire(`document.querySelector('.agir .btn').scrollIntoView({block:'center',behavior:'instant'})`); await o.attendre(80);
+    assert.equal(await barre(), null, 'le vrai bouton est visible');
+    await o.lire('scrollTo({top:0,behavior:"instant"})'); await o.attendre(80);
+    assert.ok(await barre(), 'elle revient plus haut');
+    await toucher('.barre-c button'); await o.jusqua(`document.querySelector('dialog[open] .choisi')`);
+    assert.match(await o.lire<string>(`document.querySelector('.choisi').textContent`), /50/);
+    // Un arrivage se réserve ; une offre épuisée n'a pas de barre.
+    await aller(o, adresse, ECRANS[5]!); await toucher('.pas-q button:last-child'); await o.attendre(80);
+    assert.equal(await barre(), wo ? 'Reserwe 11 ginaar' : 'Réserver 11 poulets');
+  }));
+});

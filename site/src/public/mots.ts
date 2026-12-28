@@ -29,8 +29,8 @@ export function listeMoyens(moyens: readonly Moyen[], langue: Langue): string {
 
 /** Le type du poulet dans la langue choisie, tel que Babacar l'a écrit. */
 export const nomType = (o: Pick<OffrePublique, 'nomFr' | 'nomWo'>, langue: Langue): string => (langue === 'wo' ? o.nomWo : o.nomFr);
-/** « 1,5 à 1,8 kg » devient « 1,5 – 1,8 kg » : se lit dans les deux langues. */
-export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, ' – ');
+/** « 1,5 à 1,8 kg » devient « 1,5 – 1,8 kg » : se lit dans les deux langues. « kg » ne passe jamais seul à la ligne. */
+export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, ' – ').replace(/\s+kg$/, '\u00a0kg');
 /** Le numéro de Babacar, facile à lire : « +221 77 483 63 90 ». */
 export const enNumero = (n: string): string => n.replace(/^(\+221)(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5');
 

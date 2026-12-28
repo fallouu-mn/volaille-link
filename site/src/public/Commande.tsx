@@ -4,7 +4,9 @@ import { devinerRegion, jourDakar, normaliserNumeroClient } from '../../../parta
 import type { CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, OffrePublique } from '../../../partage/modeles.ts';
 import { GENRES, nomGenre, remplir, type CleTexte } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
+import { fondPoulet } from '../Poulet.tsx';
 import { Icone, Relie } from './Dessins.tsx';
+import { Image } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille, type Demande } from './Feuille.tsx';
@@ -137,7 +139,7 @@ function Formulaire({ demande }: { demande: Demande }) {
   const faux = (c: Champ, ...e: Erreur[]) => (erreur && e.includes(erreur) && (erreur !== 'err' && erreur !== 'err_nom' || !client[c].trim()) ? true : undefined);
   return (
     <>
-      <p className="recap">{gros ? t('gros_p') : prevenir ? `${t('prev_p')} ${nomType(offre!, langue)}, ${offre!.zone}` : <Recap offre={offre!} quantite={quantite} pret={pret} />}</p>
+      {gros ? <p className="recap">{t('gros_p')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
       <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
         {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
         {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
@@ -165,7 +167,14 @@ function Formulaire({ demande }: { demande: Demande }) {
   );
 }
 
-function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite: number; pret: boolean }) {
+/** Ce que le client a choisi, comme une ligne de la liste : l'image, le type, le nombre en grand. Sans `quantite` : le poulet attendu. */
+function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite?: number; pret?: boolean }) {
   const { langue, t } = useLangue();
-  return <>{nombre(quantite)} × {nomType(o, langue)}, {t(pret ? 'pret' : 'vivant').toLowerCase()}<br />{o.zone}{o.disponibleLe && `. ${remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}`}</>;
+  return (
+    <div className="choisi">
+      <span className="img" style={{ background: fondPoulet(o.typeId, 1) }}><Image offre={o} mention={false} /></span>
+      <p><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{t(pret ? 'pret' : 'vivant')}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
+      {quantite !== undefined && <p className="combien"><span className="num">{nombre(quantite)}</span><span>{t(quantite > 1 ? 'poulets' : 'poulet')}</span></p>}
+    </div>
+  );
 }

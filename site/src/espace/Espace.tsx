@@ -1,8 +1,16 @@
 import './espace.css';
 import { useCallback, useEffect, useState } from 'react';
+import { premiereVisite, Rideau } from '../public/Rideau.tsx';
 import { appeler, ErreurApi, quandSessionFinie, reprendre } from './api.ts';
 import { Cadre } from './Cadre.tsx';
 import { Connexion } from './Connexion.tsx';
+
+const VU = 'vl-espace-vu';
+/** Le rideau à l'entrée, une fois par visite. Son style est celui du site. */
+function Entree() {
+  const [premiere] = useState(() => premiereVisite(VU));
+  return <div className="site"><Rideau premiere={premiere} cle={VU} /></div>;
+}
 
 type Etat = 'inconnu' | 'panne' | 'dehors' | 'dedans' | 'finie';
 
@@ -41,7 +49,7 @@ export default function Espace() {
       {etat === 'inconnu' && <div className="porte" aria-busy="true" />}
       {etat === 'panne' && <div className="porte"><div className="carte"><h1>Le serveur ne répond pas.</h1><button type="button" className="btn or" onClick={() => { setEtat('inconnu'); verifier(); }}>Réessayer</button></div></div>}
       {etat === 'dehors' && <Connexion entrer={() => setEtat('dedans')} />}
-      {(etat === 'dedans' || etat === 'finie') && <div inert={etat === 'finie'}><Cadre sortir={sortir} erreur={erreur} /></div>}
+      {(etat === 'dedans' || etat === 'finie') && <div inert={etat === 'finie'}><Cadre sortir={sortir} erreur={erreur} /><Entree /></div>}
       {etat === 'finie' && <Connexion reprise entrer={() => { setEtat('dedans'); reprendre(); }} />}
     </div>
   );

@@ -52,6 +52,21 @@ export function Scene({ attente = 0 }: { attente?: number }) {
   );
 }
 
+/** Le bas de la page de l'expert : quelques poulets qui picorent sur la colline. Les plus proches sont à droite, là où le téléphone regarde. */
+export function Colline() {
+  const colline = useRef<SVGSVGElement>(null);
+  usePause(colline);
+  return (
+    <svg className="colline" ref={colline} viewBox="0 0 1440 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <path d="M0 190C300 120 700 210 1000 158C1200 124 1340 142 1440 122V300H0Z" fill="#17683f" />
+      <Pose typeId={1} x={250} y={84} taille={0.5} rythme={8.2} deja={3} /><Pose typeId={3} x={620} y={92} taille={0.56} retourne rythme={6.6} deja={1.4} />
+      <Pose typeId={4} x={815} y={104} taille={0.5} rythme={7.4} deja={4} /><Pose typeId={2} x={935} y={54} taille={0.86} rythme={9} deja={2.2} />
+      <path d="M0 262C420 226 900 284 1440 232V300H0Z" fill="#0b4a32" /><Pose typeId={1} x={1410} y={30} taille={1.28} retourne rythme={7.8} deja={5} />
+      <path d="M0 290C420 270 900 296 1440 276V300H0Z" fill="#07281c" />
+    </svg>
+  );
+}
+
 // La troupe grandit avec le nombre demandé. Du fond vers l'avant, pour que chacun se place derrière le suivant.
 const TROUPE: readonly (readonly [seuil: number, typeId: number, x: number, y: number, taille: number, retourne?: boolean])[] = [
   [300, 3, 60, 28, 0.6], [200, 1, 176, 20, 0.62], [300, 2, 330, 22, 0.62, true], [300, 4, 392, 26, 0.58], [100, 1, 20, 90, 0.8], [200, 3, 140, 70, 0.86], [50, 2, 270, 84, 0.84, true],
@@ -61,7 +76,7 @@ export function Troupe({ quantite }: { quantite: number }) {
   const troupe = useRef<SVGSVGElement>(null);
   usePause(troupe);
   return (
-    <svg className="troupe" ref={troupe} viewBox="0 0 580 320" aria-hidden="true">
+    <svg className="troupe" ref={troupe} viewBox="0 0 610 324" aria-hidden="true">
       {TROUPE.map(([seuil, typeId, x, y, taille, retourne], i) => quantite >= seuil && (
         <g className="venu" key={i} style={{ '--v': `${5.4 + i * 0.83}s`, '--s': `${-i * 1.7}s`, '--i': i % 5 } as CSSProperties}><Silhouette typeId={typeId} x={x} y={y} taille={taille} retourne={retourne} vit /></g>
       ))}

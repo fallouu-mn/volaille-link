@@ -14,7 +14,7 @@ const fin = (nom: string): number => {
 
 test('aucune transition ne dépasse une seconde', () => {
   assert.ok(DUREES.trait * 2 <= 1000, 'le tracé vert : couvrir, puis découvrir');
-  assert.ok(DUREES.deplie + 60 + 5 * 50 <= 1000, 'le dépliage, dernière carte comprise');
+  assert.ok(DUREES.deplie + 5 * DUREES.ligne <= 800, 'le dépliage, dernière carte comprise');
   assert.ok(DUREES.zoom <= 1000 && DUREES.retour < DUREES.zoom, 'le retour est plus court');
   for (const nom of ['monte', 'feuille1', 'feuille2', 'feuille3', 'voile']) { const d = fin(nom); assert.ok(d > 0.2 && d <= 1, `${nom} : ${d} s`); }
 });

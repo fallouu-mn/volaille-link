@@ -3,15 +3,29 @@ import { useLangue } from '../langue.tsx';
 import { Reperes } from './Babacar.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
+import { Heure } from './Heure.tsx';
+import { Colline } from './Scene.tsx';
 import { useTitre } from './titre.ts';
+import { Voix } from './Voix.tsx';
 
+/** La page de Babacar. Comme sur l'accueil, sa photo et son vocal n'apparaissent que s'ils existent. */
 export function Expert() {
   const { t } = useLangue();
   const accueil = useContenu().contenu?.accueil;
   useTitre(t('ap_h'));
   return (
     <>
-      <div className="apropos band"><div className="wrap"><h1>{t('ap_h')}</h1><p>{t('ap_p')}</p><Reperes /><Ecrire /></div></div>
+      <div className="apropos">
+        <div className="wrap">
+          <h1>{t('ap_h')}</h1>
+          <div className={accueil?.photoUrl ? 'parle visage' : 'parle'}>
+            <div><p>{t('ap_p')}</p>{accueil?.vocalUrl && <Voix url={accueil.vocalUrl} />}<Heure /><Ecrire /></div>
+            <Reperes />
+            {accueil?.photoUrl && <div className="portrait"><img src={accueil.photoUrl} alt="Babacar" /></div>}
+          </div>
+        </div>
+        <Colline />
+      </div>
       {/* La réponse sur le paiement dépend des réglages : les questions attendent de les connaître. */}
       {accueil && <div className="band"><div className="wrap qr"><h2>{t('qr_h')}</h2><div>{t('qr').map(([q, r]) => <details key={q}><summary>{q}</summary><p>{remplir(r, { seuil: accueil.seuilAvance })}</p></details>)}</div></div></div>}
     </>

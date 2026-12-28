@@ -40,7 +40,8 @@ Si tu n'as pas pu vérifier, écris-le clairement. Ne supprime pas et n'affaibli
 ```powershell
 npm run dev         # serveur, http://localhost:8081
 npm run site        # site, http://localhost:5173 (dans une deuxième fenêtre)
-npm run verifier    # types, tests rapides et construction du site
+npm run verifier    # types, tests rapides, construction du site et contrôle des écrans
+npm run test:ecran  # contrôle des écrans seul, sur le site déjà construit
 npm run test:base   # tests avec la base de TEST, qui est vidée
 ```
 Quand Fallou doit lancer une commande lui-même, donne le dossier exact, la commande exacte et le résultat attendu.

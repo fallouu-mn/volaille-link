@@ -96,7 +96,7 @@ test('aucun texte français ne reste quand le wolof est choisi', () => {
 
 test('le contrôle du wolof voit bien le français', () => {
   const trouves = lisible(dessiner('fr', '/', COMPLET)).filter((s) => !enWolof(s));
-  for (const s of ['Voir les poulets', 'Poulet vivant', 'Réserver', 'Restaurant', 'Prix sur WhatsApp']) assert.ok(trouves.includes(s), `« ${s} » n’a pas été vu`);
+  for (const s of ['Voir les poulets', 'Poulet vivant', 'Réserver', 'Restaurant', 'Babacar vous donne le prix sur WhatsApp.']) assert.ok(trouves.includes(s), `« ${s} » n’a pas été vu`);
   assert.equal(enWolof('Bonjour Babacar.'), false);
 });
 
@@ -124,8 +124,9 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
     assert.ok(section > 0 && section < offres, 'sa section vient avant les offres');
     assert.ok(vus.includes(TEXTES.ecrire[rang]) && /class="heure/.test(html), 'WhatsApp et heures de réponse');
-    for (const phrase of [TEXTES.bab_p[rang], ...TEXTES.bab_r[rang]]) assert.ok(vus.includes(phrase), phrase);
-    // La page de l'expert dit la même chose, sans répéter toute la phrase.
+    assert.ok(vus.includes(TEXTES.bab_p[rang]), 'sa phrase');
+    // Les deux repères répètent la phrase : ils sont seulement sur la page de l'expert, où elle n'est pas.
+    for (const phrase of TEXTES.bab_r[rang]) assert.ok(!vus.includes(phrase), phrase);
     const expert = lisible(dessiner(langue, '/babacar', { accueil, offres: OFFRES }));
     for (const phrase of TEXTES.bab_r[rang]) assert.ok(expert.includes(phrase), phrase);
     assert.ok(!expert.includes(TEXTES.bab_p[rang]), 'la phrase entière reste sur l’accueil');
@@ -175,6 +176,22 @@ test('un arrivage complet le dit dans les deux langues, sans bouton pour réserv
 
 test('la date du jour sert de premier jour possible', () => {
   assert.ok(dessiner('fr', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })).includes(`min="${jourDakar()}"`));
+});
+
+test('l’accueil dit une seule fois comment avoir le prix, sous le titre des offres', () => {
+  for (const langue of ['fr', 'wo'] as const) {
+    const html = dessiner(langue, '/', COMPLET), rang = langue === 'wo' ? 1 : 0;
+    assert.equal(html.split(TEXTES.prix[rang]).length, 2, langue);
+    assert.ok(html.includes(`<h2>${TEXTES.offres_h[rang]}</h2><p class="prix-une">${TEXTES.prix[rang]}</p>`), langue);
+  }
+});
+
+test('« Photo d’illustration » : seulement quand Babacar l’a coché, et au singulier pour une seule image', () => {
+  const mention = (ou: string, photoIllustration: boolean): string[] => lisible(dessiner('fr', ou, { accueil: PLEIN, offres: [{ ...OFFRES[0]!, photoUrl: '/vraie.jpg', photoIllustration }] })).filter((s) => /illustration/.test(s));
+  for (const ou of ['/poulets', '/offre/1']) { assert.deepEqual(mention(ou, true), ['Photo d’illustration'], ou); assert.deepEqual(mention(ou, false), [], ou); }
+  // Sur l'accueil, « vivant ou prêt à cuire » montre deux images du site, qui ne sont pas de Babacar.
+  assert.deepEqual(mention('/', false), ['Photos d’illustration']);
+  assert.deepEqual(mention('/', true), ['Photo d’illustration', 'Photos d’illustration']);
 });
 
 test('la liste des poulets : le prix une seule fois, et trois états à trois endroits', () => {

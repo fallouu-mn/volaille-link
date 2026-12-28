@@ -110,8 +110,8 @@ Travail fait dans `C:\volaille-link-temp`, branche `etape-4-en-cours`, parce que
 - **Reste :**
   - Relire avec Babacar les nouveaux textes en wolof : « Fees na », « Ginaar yiy ñëw yépp am nañu boroom », et les deux messages quand il ne reste pas assez de poulets.
 
-## Étape 5 : design et animations (en cours)
-Branche `etape-5-design`, dans `C:\volaille-link-temp`. **L'accueil, « Les poulets » et la fiche sont faits. Les deux dernières pages attendent la validation de Fallou avant la suite.**
+## Étape 5 : design et animations
+Branche `etape-5-design`, dans `C:\volaille-link-temp`. **Toutes les pages sont faites.** L'accueil, « Les poulets » et la fiche sont validés par Fallou, avec des corrections faites. Les autres écrans attendent son avis.
 
 - **Marche :** nouveau titre. Scène vivante, en pause hors de l'écran. Section de Babacar avec le trait qui se dessine, sa licence et ses 5 ans d'expérience (les deux repères sont aussi sur la page de l'expert). Offres en étal. Poignée « vivant ou prêt à cuire ». Vraie carte de la livraison, avec « Dakar » et « Tout le Sénégal », et la carte dessinée en secours. Troupe qui grandit avec le nombre demandé.
 - **Transitions :** rideau, tracé vert, dépliage, zoom de la photo, pile de couleurs. Un appui pendant une transition la remplace.
@@ -138,9 +138,17 @@ Branche `etape-5-design`, dans `C:\volaille-link-temp`. **L'accueil, « Les poul
   - `npm run verifier` : 57 tests réussis sur 57, site construit. Le serveur et la base n'ont pas changé.
   - Navigateur : rien ne déborde ni n'est caché à 390, 1280 et 320 px (en wolof). Les 13 contrôles de l'accueil et des transitions refaits, tous réussis.
   - Captures dans `C:\volaille-link-temp\captures\etape5\pages` (hors de Git).
-- **Pas testé :** une vraie photo envoyée par Cloudinary (essayé avec une image d'essai). Lighthouse n'a pas été refait après les nouveaux dessins.
+- **Fin de l'étape, 28 décembre 2026 :**
+  - Accueil : plus rien ne se superpose, le prix est dit une seule fois, les deux repères sont seulement sur la page de l'expert, la troupe garde ses pattes.
+  - Liste : toute la ligne s'ouvre, bouton « Commander » ou « Réserver » sur ordinateur, flèche sur téléphone. Fiche : barre « Commander 10 poulets » sur téléphone après un choix.
+  - Même style pour l'expert, le formulaire, la confirmation, « Prévenez-moi » et « Votre nom et votre numéro ». Rideau à l'entrée de l'espace.
+  - **Contrôle automatique :** `npm run test:ecran`, compris dans `npm run verifier`. Il ouvre le site construit dans le Chrome du PC, sans base ni internet : superpositions en français et en wolof à 320, 390 et 1280 px, lignes, barre, cinq transitions et retour. Il a trouvé deux défauts de plus, corrigés : le titre wolof sur le soleil à 1280 px, et le dernier lien du pied de page caché par le menu du téléphone.
+  - `npm run verifier` : 59 tests rapides sur 59, site construit, 9 contrôles à l'écran sur 9. `npm run test:base` : 114 sur 114.
+  - Lighthouse mobile, trois mesures : accueil 91, 99, 99 ; liste 99, 99, 99 ; fiche 91, 90, 90. Avant de réserver la place des offres pendant le chargement : liste 97, fiche 84.
+  - Captures dans `C:\volaille-link-temp\captures\etape5\final` (hors de Git).
+- **Pas testé :** une vraie photo envoyée par Cloudinary (essayé avec une image d'essai).
 - **Pas mesuré :** un vrai téléphone Android ou iPhone, et la carte sur un vrai réseau lent.
 - **Reste :**
-  - Valider « Les poulets » et la fiche, puis faire les autres pages, le rideau à l'entrée de l'espace et le bouton qui devient une coche.
+  - Avis de Fallou sur les derniers écrans.
   - Recevoir de Babacar : 3 photos, un vocal, et de vraies photos des poulets.
-  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`), `epuises_h` (« Yi jeex léegi ») dans `partage/textes.ts`.
+  - Relire en wolof avec Babacar : `une_h` (le titre), `bab_p` et `bab_r` (sa licence et ses 5 ans d'expérience), `gros_h`, `gros_n`, `gros_p`, `a_travail`, `a_livraison`, `a_duo`, tous les textes `carte_…` et « Kàrtu yóbbu bi » (dernière partie de `vp`), `epuises_h` (« Yi jeex léegi »), `prix` (« Babacar dina la wax njëg li ci WhatsApp. »), `illu` (« Nataal bu ñu defar »), et la barre « Komaande 10 ginaar » / « Reserwe 10 ginaar » dans `partage/textes.ts`.

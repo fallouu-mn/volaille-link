@@ -45,7 +45,7 @@ function useFil() {
   return chemin;
 }
 
-/** Sa licence et son expérience, en deux mots. */
+/** Sa licence et son expérience, en deux mots, pour la page de l'expert. Sur l'accueil, sa phrase le dit déjà. */
 export function Reperes() {
   const { t } = useLangue();
   return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{r}</li>)}</ul>;
@@ -71,7 +71,6 @@ export function Babacar() {
         {a?.photoUrl && <div className="portrait"><img src={a.photoUrl} alt="Babacar" loading="lazy" /></div>}
         <div className="dit">
           <p className="qui">{t('bab_p')}</p>
-          <Reperes />
           {a?.vocalUrl && <Voix url={a.vocalUrl} />}
           <Heure />
           <Ecrire />

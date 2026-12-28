@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { OffrePublique } from '../../../partage/modeles.ts';
 import { remplir } from '../../../partage/textes.ts';
@@ -9,15 +9,46 @@ import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { useFeuille } from './Feuille.tsx';
 import { Message } from './Message.tsx';
+import { calme } from './mouvement.ts';
 import { enDate, enPoids, miseAJour, nombre, nomType } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
 import { useTitre } from './titre.ts';
 
+/**
+ * La barre « Commander 10 poulets » du téléphone. Elle vient dès que le client a choisi, et s'en va quand le vrai bouton est au-dessus du menu, ou déjà passé.
+ * `choix` compte ses choix. Si la barre recouvre ce qu'il vient de toucher, la page monte un peu, seulement une fois ses appuis finis : rien ne bouge sous son doigt.
+ */
+function useBarre(choix: number) {
+  const bouton = useRef<HTMLButtonElement>(null), barre = useRef<HTMLDivElement>(null), touche = useRef<Element | null>(null);
+  const [dessous, setDessous] = useState(false);
+  useEffect(() => {
+    const voir = () => {
+      const menu = document.querySelector('nav.bas')?.getBoundingClientRect(), b = bouton.current?.getBoundingClientRect();
+      setDessous(Boolean(b && b.top >= (menu?.height ? menu.top : innerHeight)));
+    };
+    voir();
+    addEventListener('scroll', voir, { passive: true });
+    addEventListener('resize', voir);
+    return () => { removeEventListener('scroll', voir); removeEventListener('resize', voir); };
+  }, [choix]);
+  const montree = choix > 0 && dessous;
+  useEffect(() => {
+    if (!montree) return;
+    const minuteur = setTimeout(() => {
+      const haut = barre.current?.getBoundingClientRect(), bas = touche.current?.getBoundingClientRect().bottom ?? 0;
+      touche.current = null;
+      if (haut?.height && bas > haut.top - 10) scrollBy({ top: bas - haut.top + 10, behavior: calme() ? 'instant' : 'smooth' });
+    }, 600);
+    return () => clearTimeout(minuteur);
+  }, [choix, montree]);
+  return { bouton, barre, touche, montree };
+}
+
 export function Fiche() {
   const { t } = useLangue();
-  const { contenu } = useContenu();
+  const { contenu, panne } = useContenu();
   const id = Number(useParams().id), offre = contenu?.offres.find((o) => o.id === id);
-  if (!contenu) return <div className="band seule"><div className="wrap rangs"><Attente nombre={1} /></div></div>;
+  if (!contenu) return panne ? <div className="band seule"><div className="wrap"><Attente /></div></div> : <div className="fiche attente"><div className="img" /><div className="d ombre"><Attente nombre={0} /><span className="trait" /><span className="trait court" /></div></div>;
   if (!offre) return <Message texte={t('partie')} />;
   return <Offre key={id} offre={offre} seuil={contenu.accueil.seuilAvance} />;
 }
@@ -27,8 +58,14 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
   const { ouvrir } = useFeuille();
   const [voulue, setVoulue] = useState(10);
   const [pret, setPret] = useState(false);
+  const [choix, setChoix] = useState(0);
+  const { bouton, barre, touche, montree } = useBarre(choix);
+  const partie = useRef<HTMLDivElement>(null), nombres = useRef<HTMLDivElement>(null);
+  const choisir = (n: number) => { touche.current = nombres.current; setVoulue(n); setChoix((c) => c + 1); };
+  const preparer = (p: boolean) => { touche.current = partie.current; setPret(p); setChoix((c) => c + 1); };
   // Le stock peut baisser pendant que la page est ouverte.
   const quantite = Math.min(voulue, Math.max(1, o.stock));
+  const commander = () => ouvrir({ quoi: 'offre', offreId: o.id, quantite, pretACuire: pret }), action = t(o.disponibleLe ? 'reserver' : 'commander');
   useTitre(nomType(o, langue));
   return (
     <>
@@ -48,23 +85,25 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
           </dl>
           {o.stock > 0 && (
             <>
-              <span className="lab">{t('comment')}</span>
-              <Choix pret={pret} changer={setPret} />
+              <div ref={partie}><span className="lab">{t('comment')}</span><Choix pret={pret} changer={preparer} /></div>
+              <div ref={nombres}>
               <label className="lab" htmlFor="q">{t('combien')}</label>
-              <Quantite id="q" valeur={quantite} changer={setVoulue} max={o.stock} />
-              <div className="vite">{[10, 25, 50, 100].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => setVoulue(n)}>{n}</button>)}</div>
+              <Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} />
+              <div className="vite">{[10, 25, 50, 100].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
               <div className={quantite >= seuil ? 'avance on' : 'avance'} aria-hidden={quantite < seuil}><div><p>{remplir(t('avance'), { seuil })}</p></div></div>
+              </div>
               <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret })}>{t('gros_b')}</button></p>
             </>
           )}
           <div className="agir">
             {o.stock > 0
-              ? <button type="button" className="btn or" onClick={() => ouvrir({ quoi: 'offre', offreId: o.id, quantite, pretACuire: pret })}>{t(o.disponibleLe ? 'reserver' : 'commander')}</button>
+              ? <button type="button" className="btn or" ref={bouton} onClick={commander}>{action}</button>
               : <button type="button" className="btn or" onClick={() => ouvrir({ quoi: 'prevenir', offreId: o.id })}>{t('prev')}</button>}
             {o.stock > 0 && <p>{t('sanscompte')}</p>}
           </div>
         </div>
       </div>
+      {montree && o.stock > 0 && <div className="barre-c" ref={barre}><button type="button" onClick={commander}>{action} {nombre(quantite)} {t(quantite > 1 ? 'poulets' : 'poulet')}<Icone nom="apres" epaisseur={2.8} /></button></div>}
     </>
   );
 }

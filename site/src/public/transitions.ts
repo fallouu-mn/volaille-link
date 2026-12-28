@@ -5,7 +5,7 @@ import { calme } from './mouvement.ts';
 type Arrivee = 'deplie' | 'zoom' | 'trait' | 'retour' | 'rien';
 const DOUX = 'cubic-bezier(.2,.8,.2,1)';
 /** Les durées, en millisecondes. Aucune transition ne dépasse une seconde : tests/transitions.test.ts le vérifie. */
-export const DUREES = { trait: 330, deplie: 600, zoom: 480, retour: 240 } as const;
+export const DUREES = { trait: 330, deplie: 600, ligne: 30, zoom: 480, retour: 240 } as const;
 export const genre = (vers: string, retour: boolean, carte: boolean): Arrivee => (retour ? 'retour' : vers === '/poulets' ? 'deplie' : vers.startsWith('/offre/') ? (carte ? 'zoom' : 'rien') : 'trait');
 
 /**
@@ -54,7 +54,7 @@ export function useTransitions(page: RefObject<HTMLElement | null>, trait: RefOb
     if (g === 'trait') jouer(trait.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], { duration: DUREES.trait, easing: 'cubic-bezier(.6,0,.4,1)' });
     if (g === 'deplie') {
       jouer(p, [{ transform: 'translateY(60vh)' }, { transform: 'none' }], { duration: DUREES.deplie, easing: DOUX });
-      p.querySelectorAll('.rangs .offre').forEach((e, i) => jouer(e, [{ transform: 'translateY(40vh) rotate(3deg)' }, { transform: 'none' }], { duration: DUREES.deplie, delay: 60 + Math.min(i, 5) * 50, easing: DOUX, fill: 'backwards' }));
+      p.querySelectorAll('.rangs .offre').forEach((e, i) => jouer(e, [{ transform: 'translateY(40vh) rotate(3deg)' }, { transform: 'none' }], { duration: DUREES.deplie, delay: Math.min(i, 5) * DUREES.ligne, easing: DOUX, fill: 'backwards' }));
     }
     const image = p.querySelector<HTMLElement>('.fiche .img');
     if (g === 'zoom' && image && depart) {

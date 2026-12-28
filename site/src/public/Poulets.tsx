@@ -29,6 +29,8 @@ export function Poulets() {
       <div className="dtop"><div className="wrap">
         <h1>{t('n_poulets_h')}</h1>
         <p className="prix-une">{t('prix')}</p>
+        {/* Les filtres gardent leur place en attendant les offres : rien ne bouge quand elles arrivent. */}
+        {!contenu && <div className="filtres attend" />}
         {offres.length > 0 && (
           <div className="filtres">
             <div className="puces" role="group" aria-label={t('a_type')}>
@@ -40,7 +42,7 @@ export function Poulets() {
           </div>
         )}
       </div></div>
-      <div className="liste-offres" aria-live="polite">
+      <div className={contenu ? 'liste-offres' : 'liste-offres attente'} aria-live="polite">
         {!contenu ? <div className="part"><div className="wrap rangs"><Attente nombre={5} /></div></div> : (
           <>
             {!offres.length && <div className="part"><div className="wrap vide"><p>{t('aucun')}</p><Ecrire /></div></div>}

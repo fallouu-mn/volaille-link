@@ -5,6 +5,7 @@ import type { OffrePublique } from '../../../partage/modeles.ts';
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
+import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { enDate, enPoids, nombre, nomType } from './mots.ts';
 
@@ -22,7 +23,8 @@ export const mentionOffre = (o: OffrePublique, langue: Langue, t: ReturnType<typ
   !o.stock ? t(o.disponibleLe ? 'complet' : 'epuise') : o.disponibleLe ? remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) }) : presqueFini(o) ? t('reste') : null;
 export const Jauge = ({ offre: o }: { offre: OffrePublique }) => <span className={presqueFini(o) ? 'jauge bas-stock' : 'jauge'}><i style={{ width: `${Math.min(100, (o.stock / o.stockReference) * 100)}%` }} /></span>;
 
-/** Une offre dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. La même sur téléphone et sur ordinateur, en plus grand. */
+/** Une offre dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. Toute la ligne est un seul lien vers la fiche.
+ * Le bouton montre l'action sur ordinateur ; sur téléphone, une petite flèche suffit. */
 export function Ligne({ offre: o }: { offre: OffrePublique }) {
   const { langue, t } = useLangue();
   return (
@@ -39,6 +41,7 @@ export function Ligne({ offre: o }: { offre: OffrePublique }) {
       {o.stock > 0
         ? <span className="combien"><span className="num">{nombre(o.stock)}</span><span>{t(o.stock > 1 ? 'poulets' : 'poulet')}</span>{!o.disponibleLe && presqueFini(o) && <b>{t('reste')}</b>}</span>
         : <span className="combien"><b>{t(o.disponibleLe ? 'complet' : 'prev')}</b></span>}
+      {o.stock > 0 && <><span className="btn or">{t(o.disponibleLe ? 'reserver' : 'commander')}</span><span className="fleche"><Icone nom="apres" epaisseur={2.6} /></span></>}
     </Link>
   );
 }
