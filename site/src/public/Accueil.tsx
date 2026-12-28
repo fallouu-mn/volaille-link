@@ -1,6 +1,7 @@
 import './accueil.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { tant } from '../../../partage/accords.ts';
 import type { Occasion, OffrePublique } from '../../../partage/modeles.ts';
 import { nomGenre, OCCASIONS, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
@@ -76,7 +77,7 @@ function Encore() {
     else if (d.offreId === null) ouvrir({ quoi: 'gros', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
     else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0 }); void aller('/poulets'); }
   };
-  const quoi = !d.nomFr ? nPoulets(d.quantite, langue) : `${nombre(d.quantite)} × ${nomType(d, langue)}${d.zone && `, ${d.zone}`}`;
+  const quoi = !d.nomFr ? nPoulets(d.quantite, langue) : `${tant(d.quantite, nomType(d, langue), langue)}${d.zone && `, ${d.zone}`}`;
   return (
     <div className="encore"><div className="wrap">
       <p>{t('encore_t')}{quoi}{partie && `. ${t('epuise')}`}</p>
@@ -122,7 +123,7 @@ function Etal({ offre: o }: { offre: OffrePublique }) {
   );
 }
 
-/** On fait glisser la limite : le poulet vivant d'un côté, prêt à cuire de l'autre. */
+/** On fait glisser la limite : le poulet vivant d'un côté, prêt à cuire de l'autre. « Livré par Babacar. » change de couleur avec la limite : sombre sur le jaune, blanc sur le rouge. */
 function Duo() {
   const { t } = useLangue();
   const [part, setPart] = useState(50);
@@ -131,7 +132,7 @@ function Duo() {
       <div className="band haut-duo"><div className="wrap"><h2>{t('duo_h')}</h2><p>{t('duo_p')}</p></div></div>
       <div className="duo" style={{ '--x': `${part}%` } as CSSProperties}>
         <div className="p1"><h2>{t('vivant')}</h2><p>{t('vivant_p')}</p><img className="g" src="/images/vivant.webp" width="1024" height="1024" loading="lazy" alt={t('a_vivant')} /></div>
-        <div className="p2"><h2>{t('pret')}</h2><p>{t('pret_p')}</p><img className="g" src="/images/pret.webp" width="1024" height="1024" loading="lazy" alt={t('a_pret')} /><small className="illu">{t('illus')}</small></div>
+        <div className="p2"><p className="suite" aria-hidden="true">{t('vivant_p')}</p><h2>{t('pret')}</h2><p>{t('pret_p')}</p><img className="g" src="/images/pret.webp" width="1024" height="1024" loading="lazy" alt={t('a_pret')} /><small className="illu">{t('illus')}</small></div>
         <input type="range" min="6" max="94" value={part} aria-label={t('a_duo')} onChange={(e) => setPart(Number(e.target.value))} />
         <div className="barre"><b><svg viewBox="0 0 30 20" fill="none" stroke="#07281c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3L2 10l7 7M21 3l7 7-7 7" /></svg></b></div>
       </div>
@@ -180,7 +181,7 @@ function Fete() {
   return (
     <div className="fete"><div className={arrivages.length ? 'wrap avec' : 'wrap'}>
       <div><h2>{titre}</h2>{texte && <p>{texte}</p>}<button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div>
-      {arrivages.length > 0 && <div><h3>{t('arr_h')}</h3><ul>{arrivages.map((o) => <li key={o.id}><Link to={`/offre/${o.id}`}><span><b>{mentionOffre(o, langue, t)}</b><span>{nPoulets(o.stock, langue)}, {nomType(o, langue)}</span><small>{o.zone}</small></span><Icone nom="apres" /></Link></li>)}</ul></div>}
+      {arrivages.length > 0 && <div><h3>{t('arr_h')}</h3><ul>{arrivages.map((o) => <li key={o.id}><Link to={`/offre/${o.id}`}><span><b>{mentionOffre(o, langue, t)}</b><span>{tant(o.stock, nomType(o, langue), langue)}</span><small>{o.zone}</small></span><Icone nom="apres" /></Link></li>)}</ul></div>}
     </div></div>
   );
 }

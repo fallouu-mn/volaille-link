@@ -54,6 +54,7 @@ export const TEXTES = coller({
   av_p: ["Avis reçus par Babacar et publiés avec l’accord des clients.", "Avis yi Babacar jot, ñu siiwal leen ak ndigalu kiliyaan yi."],
   h_la: ["Babacar est disponible. Il répond de {a} à {b}.", "Babacar mungi fi. Dafay tontu {a} ba {b}."],
   h_non: ["Babacar répond de {a} à {b}. Vous pouvez déjà lui écrire.", "Babacar dafay tontu {a} ba {b}. Mën nga ko bind ba noppi."],
+  h_tout: ["Babacar répond à toute heure.", "Babacar dafay tontu saa yu nekk."],
   heure: ["{n} h", "{n}h"],
   minuit: ["minuit", "xaaju guddi"],
   prev: ["Prévenez-moi", "Yégal ma"],

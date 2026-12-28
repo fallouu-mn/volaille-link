@@ -14,7 +14,7 @@ const accueil = async () => (await e.app.inject('/api/public/accueil')).json();
 
 test('un réglage changé se voit sur le site, et « Annuler » le remet', async () => {
   const depart = await lire();
-  assert.deepEqual(depart, { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] });
+  assert.deepEqual(depart, { adresseSite: null, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] });
   for (const [c, attendu] of [[{ heureDebut: 9 }, 9], [{ heureFin: 22 }, 22], [{ seuilAvance: 80 }, 80], [{ whatsapp: '77 000 99 99' }, '+221770009999'], [{ moyensPaiement: ['WAVE', 'ESPECES'] }, ['ESPECES', 'WAVE']]] as const) {
     const cle = Object.keys(c)[0] as keyof Reglages, { action } = await changer(c);
     assert.deepEqual([(await lire())[cle], (await accueil())[cle]], [attendu, attendu], cle);
@@ -24,9 +24,17 @@ test('un réglage changé se voit sur le site, et « Annuler » le remet', async
   assert.equal((await changer({ seuilAvance: 50 })).action, null, 'rien n’a changé : rien à annuler');
 });
 
+test('la même heure au début et à la fin veut dire « à toute heure », et la base refuse toujours une fin avant le début', async () => {
+  const { action } = await changer({ heureDebut: 9, heureFin: 9 });
+  assert.deepEqual([(await accueil()).heureDebut, (await accueil()).heureFin], [9, 9]);
+  await e.annuler(action);
+  assert.deepEqual([(await lire()).heureDebut, (await lire()).heureFin], [8, 24]);
+  await assert.rejects(e.base.query('UPDATE reglage SET heure_debut = 9, heure_fin = 8'), /reglage_heures/);
+});
+
 test('les réglages impossibles sont refusés avec une phrase simple', async () => {
   const depart = await lire();
-  for (const [c, phrase] of [[{ heureDebut: 23, heureFin: 23 }, /après l’heure de début/], [{ heureFin: 7 }, /après l’heure de début/], [{ whatsapp: '33 800 00 00' }, /mobile sénégalais/], [{ whatsapp: '+33 6 00 00 00 00' }, /mobile sénégalais/], [{ moyensPaiement: [] }, /au moins un/],
+  for (const [c, phrase] of [[{ heureDebut: 23, heureFin: 22 }, /avant l’heure de début/], [{ heureFin: 7 }, /avant l’heure de début/], [{ adresseSite: 'https://exemple.sn' }, /./], [{ whatsapp: '33 800 00 00' }, /mobile sénégalais/], [{ whatsapp: '+33 6 00 00 00 00' }, /mobile sénégalais/], [{ moyensPaiement: [] }, /au moins un/],
     [{}, /./], [{ heureFin: 25 }, /./], [{ seuilAvance: 0 }, /./], [{ seuilAvance: 2.5 }, /./], [{ seuilAvance: '60' }, /./], [{ moyensPaiement: ['BITCOIN'] }, /./], [{ vocalUrl: 'https://x' }, /./]] as const) assert.match((await changer(c, 400)).message, phrase, JSON.stringify(c));
   assert.deepEqual(await lire(), depart);
 });

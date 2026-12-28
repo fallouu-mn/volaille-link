@@ -1,13 +1,13 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Aujourdhui, Eleveur, Fait, OffreEspace, Reglages, TypePoulet } from '../../../partage/modeles.ts';
+import type { Aujourdhui, Eleveur, Fait, OffreEspace, ReglagesEspace, TypePoulet } from '../../../partage/modeles.ts';
 import { appeler, ErreurApi } from './api.ts';
 
 interface Donnees {
   offres: OffreEspace[]; eleveurs: Eleveur[]; types: TypePoulet[];
   /** Faux tant que Cloudinary n'est pas réglé sur le serveur. */
   photos: boolean;
-  aujourdhui: Aujourdhui; reglages: Reglages;
+  aujourdhui: Aujourdhui; reglages: ReglagesEspace;
 }
 interface Valeur {
   donnees: Donnees | null; panne: string; charger: () => Promise<void>;
@@ -69,7 +69,7 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
   const charger = useCallback(async () => {
     try {
       const [offres, eleveurs, types, photos, aujourdhui, reglages] = await Promise.all([appeler<OffreEspace[]>('/espace/offres'), appeler<Eleveur[]>('/espace/eleveurs'),
-        appeler<TypePoulet[]>('/espace/types'), appeler<{ disponibles: boolean }>('/espace/photos'), appeler<Aujourdhui>('/espace/aujourdhui'), appeler<Reglages>('/espace/reglages')]);
+        appeler<TypePoulet[]>('/espace/types'), appeler<{ disponibles: boolean }>('/espace/photos'), appeler<Aujourdhui>('/espace/aujourdhui'), appeler<ReglagesEspace>('/espace/reglages')]);
       setDonnees({ offres, eleveurs, types, photos: photos.disponibles, aujourdhui, reglages });
       setTour((t) => t + 1);
       setPanne('');

@@ -5,6 +5,7 @@ import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
 import { messageClient } from '../../partage/metier.ts';
 import { cielDe, CIELS } from '../../site/src/public/ciel.ts';
 import { CHROME, construireApercu, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
+import { malLus } from './lisible.ts';
 import { superpositions } from './superpositions.ts';
 
 // Le site construit, dans un vrai navigateur, avec des données d'essai : ni base, ni internet. `npm run verifier` construit le site juste avant.
@@ -282,4 +283,17 @@ test('le site construit pour la mise en ligne suit la vraie heure de Dakar et ig
     await o.cmd('Page.navigate', { url: `${s.adresse}/?ciel=${CIELS.find((c) => c !== vrai)}` }); await o.jusqua(`document.querySelector('.hero')`);
     assert.match(await o.lire<string>(`document.querySelector('.hero').className`), new RegExp(`ciel-(${vrai}|${cielDe(new Date())})\\b`));
   } finally { s.fermer(); }
+});
+
+test('« Vivant ou prêt à cuire » : chaque texte se lit sur chaque couleur, partout où va le curseur', { skip: sauter }, async () => {
+  // 6, 10, 14… 94 : du premier au dernier point du curseur.
+  const places = Array.from({ length: 23 }, (_, i) => 6 + i * 4);
+  const trouves = await Promise.all((['fr', 'wo'] as const).flatMap((langue) => TAILLES.map(async ([l, h]) => {
+    const o = await preparer(langue, l, h);
+    await aller(o, nu[langue].adresse, ECRANS[0]!);
+    const { mal, mesures } = await malLus(o, places);
+    assert.ok(mesures >= 90, `${langue}, ${l} px : seulement ${mesures} textes mesurés`);
+    return mal.map((m) => `${langue}, ${l} px : ${m}`);
+  })));
+  assert.deepEqual(trouves.flat(), []);
 });

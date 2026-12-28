@@ -135,14 +135,14 @@
   .haut-duo { padding-block: 0 40px; }
   .haut-duo p { margin-top: 14px; font-size: 18px; }
   .duo { position: relative; height: clamp(460px, 64vw, 700px); overflow: hidden; background: var(--mais); touch-action: pan-y; }
-  .duo > div { position: absolute; inset: 0; }
+  .duo > div { position: absolute; inset: 0; isolation: isolate; }
   .duo .p2 { background: var(--crete); color: #fff; clip-path: inset(0 0 0 var(--x)); }
   .duo .g { position: absolute; bottom: -5%; height: 86%; width: auto; left: 27%; transform: translateX(-50%); }
   .duo .p2 .g { left: 73%; height: 80%; bottom: -7%; }
   .duo h2 { position: absolute; top: clamp(28px, 5vw, 64px); font-size: clamp(30px, 6vw, 76px); }
   .duo p { position: absolute; top: calc(clamp(28px, 5vw, 64px) + clamp(44px, 7.6vw, 96px)); font-weight: 600; max-width: 13em; line-height: 1.3; z-index: 1; }
-  .duo .p1 h2, .duo .p1 p { left: var(--pad); }
-  .duo .p2 h2, .duo .p2 p { right: var(--pad); text-align: right; }
+  .duo .p1 h2, .duo .p1 p, .duo .p2 .suite { left: var(--pad); }
+  .duo .p2 h2, .duo .p2 p:not(.suite) { right: var(--pad); text-align: right; }
   .duo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; touch-action: pan-y; }
   .duo > .barre { inset: 0 auto 0 var(--x); width: 6px; margin-left: -3px; background: #fff; pointer-events: none; }
   .barre b { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
@@ -283,7 +283,8 @@
     .duo p { font-size: 15px; max-width: 9.5em; top: 70px; }
     .duo .g { height: auto; width: 56vw; left: 25%; bottom: 12%; }
     .duo .p2 .g { height: auto; width: 56vw; left: 75%; bottom: 10%; }
-    .barre b { top: 90%; }
+    .barre b { top: 87%; }
+    .duo .illu { bottom: 3px; }
     .occasions { margin: 14px 0; gap: 2px 26px; }
     .occasions button { font-size: min(7.2vw, 30px); min-height: 48px; border-bottom-width: 4px; }
   }

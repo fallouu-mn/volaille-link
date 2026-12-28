@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import type { Fait, Moyen, Reglages as LesReglages } from '../../../partage/modeles.ts';
-import { enHeure } from '../public/mots.ts';
+import { enHeure, touteHeure } from '../public/mots.ts';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { Fetes } from './Fete.tsx';
-import { Chiffre, Volontaire } from './Gestes.tsx';
+import { Chiffre, Sur, Volontaire } from './Gestes.tsx';
 import { MOYENS, numero as enNumero } from './mots.ts';
-import { CarteAImprimer } from './Partage.tsx';
+import { ATTENDRE, CarteAImprimer } from './Partage.tsx';
 import { SurLeSite } from './SurLeSite.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -17,6 +17,7 @@ const suite = (de: number, a: number): number[] => Array.from({ length: a - de +
 export function Reglages() {
   const { donnees, faire, dire } = useDonnees();
   const [voulu, setVoulu] = useState<Partial<LesReglages>>({});
+  const [nuit, setNuit] = useState<Partial<LesReglages> | null>(null); // les heures choisies, en attente de son accord
   const [ouvert, setOuvert] = useState<'numero' | 'motDePasse' | 'carte' | null>(null);
   if (!donnees) return <><div className="tt"><h1>Réglages</h1></div><Attente /></>;
   // Le choix se voit dès l'appui, puis le serveur le confirme ou le refuse.
@@ -32,15 +33,20 @@ export function Reglages() {
     const garde = r.moyensPaiement.includes(m);
     choisir(garde ? `${nom} : enlevé du site` : `${nom} : ajouté sur le site`, { moyensPaiement: garde ? r.moyensPaiement.filter((x) => x !== m) : [...r.moyensPaiement, m] });
   };
+  // La même heure des deux côtés, ou de minuit à minuit : le site dira qu'il répond jour et nuit. On le lui demande avant.
+  const changerHeures = (c: Partial<LesReglages>) => { if (touteHeure({ ...r, ...c })) setNuit(c); else { setNuit(null); choisir('Heures changées sur le site', c); } };
   const heures = (nom: string, cle: 'heureDebut' | 'heureFin', liste: number[]) => (
-    <select aria-label={nom} value={r[cle]} onChange={(e) => choisir('Heures changées sur le site', { [cle]: Number(e.target.value) })}>{liste.map((h) => <option key={h} value={h}>{enHeure(h, 'fr')}</option>)}</select>
+    <select aria-label={nom} value={r[cle]} onChange={(e) => changerHeures({ [cle]: Number(e.target.value) })}>{liste.map((h) => <option key={h} value={h}>{enHeure(h, 'fr')}</option>)}</select>
   );
   return (
     <>
       <div className="tt"><h1>Réglages</h1></div>
       <p className="note haut">Chaque changement s’enregistre tout seul.</p>
       <div className="bloc">
-        <div className="regl"><span><b>Heures de réponse</b><small>Affichées sur le site</small></span><span className="champ">de {heures('Début', 'heureDebut', suite(0, r.heureFin - 1))} à {heures('Fin', 'heureFin', suite(r.heureDebut + 1, 24))}</span></div>
+        <div className="regl"><span><b>Heures de réponse</b><small>{touteHeure(r) ? 'Le site dit que vous répondez à toute heure' : 'Affichées sur le site'}</small></span><span className="champ">de {heures('Début', 'heureDebut', suite(0, Math.min(r.heureFin, 23)))} à {heures('Fin', 'heureFin', suite(Math.max(r.heureDebut, 1), 24))}</span></div>
+        {nuit && <Sur><p><b>Vous répondez vraiment à toute heure ?</b><br />Le site écrira « Babacar répond à toute heure », la nuit aussi.</p>
+          <button type="button" className="btn or" onClick={() => { setNuit(null); choisir('Le site dit que vous répondez à toute heure', nuit); }}>Oui, à toute heure</button>
+          <button type="button" className="link" onClick={() => setNuit(null)}>Non, garder de {enHeure(r.heureDebut, 'fr')} à {enHeure(r.heureFin, 'fr')}</button></Sur>}
         <div className="regl"><span><b>Avance de la moitié du prix</b><small>À partir de ce nombre de poulets. Les commandes déjà reçues ne changent pas.</small></span><Chiffre valeur={r.seuilAvance} min={1} nom="Avance à partir de" enregistrer={(seuilAvance) => changer('Avance changée sur le site', { seuilAvance })} /></div>
         <div className="regl"><span><b>Numéro WhatsApp</b><small>Reçoit les commandes : {numero(r.whatsapp)}</small></span><span className="act"><button type="button" onClick={() => setOuvert('numero')}>Changer</button></span></div>
       </div>
@@ -52,11 +58,11 @@ export function Reglages() {
       <SurLeSite />
       <Fetes />
       <h2>Votre carte</h2>
-      <div className="bloc"><div className="regl"><span><b>Carte avec code QR</b><small>À donner ou à coller. Le code ouvre WhatsApp avec vous.</small></span><span className="act"><button type="button" onClick={() => setOuvert('carte')}>Voir la carte</button></span></div></div>
+      <div className="bloc"><div className="regl"><span><b>Carte avec code QR</b><small>À donner ou à coller. Le code ouvre {r.adresseSite ? 'le site' : 'WhatsApp avec vous'}.{!r.adresseSite && <><br /><b>{ATTENDRE}</b></>}</small></span><span className="act"><button type="button" onClick={() => setOuvert('carte')}>Voir la carte</button></span></div></div>
       <h2>Connexion</h2>
       <div className="bloc"><div className="regl"><span><b>Mot de passe</b><small>Pour entrer dans cet espace</small></span><span className="act"><button type="button" onClick={() => setOuvert('motDePasse')}>Changer</button></span></div></div>
       {ouvert === 'numero' && <Numero actuel={r.whatsapp} fermer={fermer} enregistrer={(whatsapp) => changer('Numéro changé sur le site', { whatsapp })} />}
-      {ouvert === 'carte' && <CarteAImprimer numero={r.whatsapp} fermer={fermer} />}
+      {ouvert === 'carte' && <CarteAImprimer numero={r.whatsapp} site={r.adresseSite} fermer={fermer} />}
       {ouvert === 'motDePasse' && <MotDePasse fermer={fermer} />}
     </>
   );

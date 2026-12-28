@@ -27,7 +27,7 @@ import { routesVocal } from './vocal.ts';
 
 const SITE = new URL('../site/dist/', import.meta.url);
 
-export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null; site?: URL } = {}): Promise<FastifyInstance> {
+export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null; site?: URL; adresseSite?: string | null } = {}): Promise<FastifyInstance> {
   // Nombre d'intermédiaires devant nous. 0 : on est sur le PC, pas en ligne.
   const proxys = options.derriereProxy ?? 0;
   const enLigne = proxys > 0;
@@ -86,7 +86,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     await espace.register(routesVocal, { base, cloudinary });
     await espace.register(routesBabacar, { base, cloudinary });
     await espace.register(routesFete, { base });
-    await espace.register(routesReglages, { base });
+    await espace.register(routesReglages, { base, adresseSite: options.adresseSite ?? null });
     await espace.register(routesAttentes, { base });
     await espace.register(routesAvis, { base });
     await espace.register(routesActions, { base });

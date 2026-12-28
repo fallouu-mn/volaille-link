@@ -176,7 +176,8 @@ label.regl .int:disabled { opacity: .55; cursor: default; }
 .tir > p { margin-top: 12px; }
 .tir .tete-c { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .tir .tel { display: inline-block; color: inherit; font-weight: 700; padding: 10px 0; }
-.tir > .btn, .tir .sur .btn { margin-top: 14px; }
+.tir > .btn, .sur .btn { margin-top: 14px; }
+.bloc > .sur { margin: 0; border-radius: 0; }
 .tir .btn:disabled { cursor: not-allowed; }
 .tir button { font: inherit; color: inherit; }
 .tir .btn, .tir .link, .tir .part button { font-weight: 700; }
@@ -328,6 +329,7 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 
 /* Image d'une offre, carte à imprimer */
 .tir .image { margin-top: 16px; border-radius: 20px; overflow: hidden; background: var(--brume); box-shadow: 0 0 0 1px #d3e2d7; }
+.tir .texte { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--brume); white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
 .tir .image img { display: block; width: 100%; height: 100%; }
 .tir a.btn { display: grid; place-items: center; }
 .tir .btn.clair { background: var(--brume); color: var(--nuit); }

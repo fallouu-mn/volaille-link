@@ -1,11 +1,11 @@
+import { nombre } from '../../../partage/accords.ts';
 import { etatPoulets, jourDakar, type Langue } from '../../../partage/metier.ts';
 import type { Accueil, Moyen, OffrePublique } from '../../../partage/modeles.ts';
 import { GENRES, MOYENS, remplir, TEXTES } from '../../../partage/textes.ts';
 
 const rang = (l: Langue): 0 | 1 => (l === 'wo' ? 1 : 0);
 
-/** « 1 250 », avec une espace qui ne se coupe pas. */
-export const nombre = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+export { nombre };
 /** « 1 poulet », « 1 250 poulets » */
 export const nPoulets = (n: number, langue: Langue): string => `${nombre(n)} ${TEXTES[n > 1 ? 'poulets' : 'poulet'][rang(langue)]}`;
 /** « Vivant », ou « Vivants » à partir de deux. */
@@ -48,8 +48,11 @@ export const ditGenre = (a: Pick<Accueil['avis'][number], 'nom' | 'genre'>): boo
 /** « 8 h », et « minuit » pour 0 ou 24, jamais « 24 h ». */
 export const enHeure = (h: number, langue: Langue): string => (h % 24 === 0 ? TEXTES.minuit : TEXTES.heure)[rang(langue)].replace('{n}', String(h));
 
+/** Il répond à toute heure : la même heure au début et à la fin, ou de minuit à minuit. */
+export const touteHeure = (a: Pick<Accueil, 'heureDebut' | 'heureFin'>): boolean => a.heureDebut === a.heureFin || a.heureFin - a.heureDebut === 24;
+
 /** Babacar répond-il maintenant ? L'heure de Dakar est l'heure universelle. */
 export const repond = (a: Pick<Accueil, 'heureDebut' | 'heureFin'>, maintenant: Date = new Date()): boolean => {
   const h = maintenant.getUTCHours();
-  return h >= a.heureDebut && h < a.heureFin;
+  return touteHeure(a) || (h >= a.heureDebut && h < a.heureFin);
 };

@@ -15,7 +15,7 @@ const livree: AvisADemander = { commandeId: 5, reference: 'VL-0005', nom: 'Awa',
 const COMMANDE: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Awa', nomClient: 'Awa', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet de chair', quantite: 10, pretACuire: false, occasion: 'ANNIVERSAIRE',
     lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null, statut: 'NOUVELLE', prixVente: 3500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50, creeLe: LA, confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 1,
     parts: [], sommes: [], reglements: [], total: 35000, coutEleveurs: 0, marge: 35000, avance: 0, quantiteRepartie: 0, repartitionComplete: false, recu: 0, reste: 35000, avanceManquante: 0, aRegler: 0 };
-const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [] },
+const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null },
   '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, resteAEncaisser: 0 },
   '/api/espace/offres/1/attentes': [attend(7, 'Awa Ndiaye', '+221771112233'), attend(8, 'Hôtel du Lac', '+221338112233')], '/api/espace/attentes/7/prevenir': { action: 3 }, '/api/espace/avis': { avis: [], aDemander: [livree] } };
 
@@ -196,6 +196,75 @@ test('partager une offre : une image prête, sans prix ni éleveur, et rien pour
       assert.deepEqual(o.erreurs, []);
     }));
   } finally { s.fermer(); }
+});
+
+test('le texte à partager : avec l’image si le téléphone le permet, sinon « Copier le texte »', { skip: sauter }, async () => {
+  const ATTENDU = '60 poulets de chair, disponibles maintenant.\nKeur Massar.\n\nÉcrivez à Babacar sur WhatsApp :\nhttps://wa.me/221774836390';
+  const s = await servir({ ...REPONSES, '/api/espace/offres': [offre] });
+  // Trois téléphones : l'un prend l'image et le texte, l'autre l'image seule, le dernier (un ordinateur) ne partage rien.
+  const essayer = async (prend: 'tout' | 'image' | 'rien') => {
+    const o = await nav.onglet(390, 844);
+    await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `window.__partages=[];window.__copies=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{window.__copies.push(t)}}});
+      Object.defineProperty(navigator,'canShare',{value:${prend === 'rien' ? 'undefined' : `d=>${prend === 'tout'}||!d.text`}});Object.defineProperty(navigator,'share',{value:async d=>{window.__partages.push([d.files.length,d.text??null])}})` });
+    await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
+    await o.jusqua(bouton('Partager')); await o.lire(`${bouton('Partager')}.click()`); await o.jusqua(`document.querySelector('.tir .image img')?.naturalWidth`);
+    const copier = () => o.lire<boolean>(`Boolean(${bouton('Copier le texte')})`), avant = await copier(), dansTir = `[...document.querySelectorAll('.tir button')].find(b=>b.textContent==='Partager')`;
+    assert.equal(await o.lire(`document.querySelector('.tir .texte').textContent`), ATTENDU);
+    assert.equal(await o.lire(`Boolean(${dansTir})`), prend !== 'rien');
+    if (prend !== 'rien') { await o.lire(`${dansTir}.click()`); await o.attendre(150); }
+    const apres = await copier();
+    await o.lire(`${bouton('Copier le texte')}.click()`); await o.attendre(100);
+    assert.deepEqual(await o.lire('window.__copies'), [ATTENDU]);
+    assert.deepEqual(o.erreurs, []);
+    return { avant, apres, partages: await o.lire<unknown>('window.__partages') };
+  };
+  try {
+    const [tout, image, rien] = await Promise.all((['tout', 'image', 'rien'] as const).map(essayer));
+    // Après un partage, le bouton revient toujours : certaines applications jettent le texte sans le dire.
+    assert.deepEqual(tout, { avant: false, apres: true, partages: [[1, ATTENDU]] });
+    assert.deepEqual(image, { avant: true, apres: true, partages: [[1, null]] });
+    assert.deepEqual(rien, { avant: true, apres: true, partages: [] });
+  } finally { s.fermer(); }
+});
+
+test('la même heure au début et à la fin : l’espace demande avant d’enregistrer', { skip: sauter }, async () => {
+  const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], heureFin: 20, action: 6 }, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+  try {
+    const o = await nav.onglet(390, 844), envois = () => s.recus.filter((r) => r.methode === 'PATCH').map((r) => JSON.parse(r.corps));
+    const choisir = async (nom: string, h: number) => { await o.lire(`(()=>{const c=document.querySelector('select[aria-label=${nom}]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(c,'${h}');c.dispatchEvent(new Event('change',{bubbles:true}))})()`); await o.attendre(120); };
+    await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+    await o.jusqua(`document.querySelector('select[aria-label=Fin]')`);
+    await choisir('Fin', 8);
+    assert.match(await o.lire<string>(`document.querySelector('.sur').innerText`), /vraiment à toute heure \?[\s\S]*« Babacar répond à toute heure »/);
+    assert.deepEqual([envois(), await o.lire(`document.querySelector('select[aria-label=Fin]').value`)], [[], '20'], 'rien ne part avant sa réponse');
+    await o.lire(`document.querySelector('.sur .link').click()`); await o.attendre(100);
+    assert.deepEqual([envois(), await o.lire(`Boolean(document.querySelector('.sur'))`)], [[], false], '« Non » garde les heures');
+    await choisir('Fin', 8); await o.lire(`document.querySelector('.sur .btn').click()`); await o.attendre(150);
+    assert.deepEqual(envois(), [{ heureFin: 8 }]);
+    await choisir('Fin', 21);
+    assert.deepEqual(envois().at(-1), { heureFin: 21 }, 'des heures ordinaires partent tout de suite');
+    assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
+});
+
+test('la carte : elle attend l’adresse du site, puis elle la montre', { skip: sauter }, async () => {
+  const lire = async (adresseSite: string | null) => {
+    const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], adresseSite }, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+    try {
+      const o = await avecMots(390, 844, `${s.adresse}/espace/reglages`);
+      await o.jusqua(bouton('Voir la carte'));
+      const attendre = await o.lire<boolean>(`document.querySelector('.zone').innerText.includes('Attendez l’adresse du site avant d’imprimer beaucoup de cartes.')`);
+      await o.lire(`${bouton('Voir la carte')}.click()`); await o.jusqua(`document.querySelector('.tir .image img')?.naturalWidth`);
+      const mots = await o.lire<[string, boolean][]>('window.__mots');
+      assert.ok(mots.every(([, tient]) => tient)); assert.deepEqual(o.erreurs, []);
+      return { attendre, dedans: await o.lire(`Boolean(document.querySelector('.tir .avertit'))`), mots: mots.map(([m]) => m) };
+    } finally { s.fermer(); }
+  };
+  const [sans, avec] = await Promise.all([lire(null), lire('https://exemple.sn')]);
+  assert.deepEqual([sans.attendre, sans.dedans, avec.attendre, avec.dedans], [true, true, false, false]);
+  for (const c of [sans, avec]) assert.ok(c.mots.includes('Poulets vivants ou prêts à cuire'));
+  assert.deepEqual([sans.mots.includes('exemple.sn'), avec.mots.includes('exemple.sn')], [false, true]);
+  assert.deepEqual([sans.mots.includes('m’écrire sur WhatsApp'), avec.mots.includes('voir les poulets')], [true, true]);
 });
 
 test('la carte à imprimer : dix cartes sur une seule feuille, et l’espace reste imprimable quand elle est fermée', { skip: sauter }, async () => {

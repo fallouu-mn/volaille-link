@@ -249,5 +249,11 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Pas encore vérifié :** le bouton « Partager » et le code QR sur un vrai téléphone, l'impression sur du papier, et une image faite avec une vraie photo de Cloudinary.
 - **Preuves :** `npm run verifier` code 0 : types corrects, 80 tests rapides sur 80, site construit, 31 contrôles à l'écran sur 31. `npm run test:base` code 0 : 144 sur 144. Serveur sur `dev` : « Base déjà à jour », « Serveur prêt », `/api/espace/fete` fermée sans session (401).
 - **Lighthouse mobile, sur le PC :** accueil 98, liste 99, fiche 98. Accueil avec la photo de Babacar, son vocal et une fête : 98 et 97.
-- **À décider :** la petite phrase « Livré par Babacar. », vert foncé sur rouge dans « Vivant ou prêt à cuire », manque un peu de contraste (3,2 au lieu de 4,5). Elle vient de la maquette validée : rien n'a été changé.
-- **Suite :** brancher Cloudinary et essayer les vrais fichiers, puis la partie 7 (notifications), après l'accord de Fallou.
+
+### Corrections demandées par Fallou
+- **« Livré par Babacar. »** : ce texte passait en réalité sur deux couleurs, le jaune et le rouge. Il est maintenant sombre sur le jaune et blanc sur le rouge. Sur téléphone, le rond du curseur ne touche plus « Photos d'illustration ».
+- **Heures :** la même heure au début et à la fin donne « Babacar répond à toute heure », après une question à Babacar. Migration `016_heures_egales.sql`.
+- **Partage :** un texte court part avec l'image, sinon « Copier le texte ».
+- **Accords :** « 600 poulets de chair », « 200 poulets fermiers », « 300 coquelets », dans l'accueil, « Votre dernière demande », l'image et le texte à partager.
+- **Carte :** « Poulets vivants ou prêts à cuire ». Prête pour l'adresse du site (`ADRESSE_SITE`), et Réglages dit d'attendre.
+- **À relire en wolof avec Babacar :** `h_tout` (« Babacar dafay tontu saa yu nekk. ») dans `partage/textes.ts`, et le pluriel dans `partage/accords.ts` : « 600 ginaari yàpp », « 600 ginaari réew mi », « 200 ginaari tool », « 300 ginaar yu ndaw ».

@@ -25,7 +25,7 @@ const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => me
 const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null, occasion: nomOccasion('MARIAGE', 'wo') })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'salaamaalekum, babacar laa.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'ginaari yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'salaamaalekum, babacar laa.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -154,6 +154,14 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     assert.equal(vus.some((v) => v.trim() === (rang ? PLEIN.vocalTexteWo : PLEIN.vocalTexteFr)), pleine, 'le texte du message, à côté du son');
     if (pleine) assert.ok(/<audio[^>]*preload="none"/.test(bab) && !/autoplay/i.test(bab), 'le son ne part jamais tout seul');
     assert.equal(/class="(portrait|autour)"/.test(bab), pleine, 'aucun cadre vide');
+  }
+});
+
+test('à toute heure : le site le dit la nuit aussi, quelle que soit la façon de le régler', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-28T03:00:00Z') });
+  for (const [heureDebut, heureFin] of [[8, 8], [0, 24], [23, 23]] as const) for (const [langue, phrase] of [['fr', 'Babacar répond à toute heure.'], ['wo', 'Babacar dafay tontu saa yu nekk.']] as const) {
+    const html = dessiner(langue, '/', { accueil: { ...PLEIN, heureDebut, heureFin }, offres: OFFRES });
+    assert.ok(lisible(html).includes(phrase) && html.includes('class="heure la"'), `${langue}, ${heureDebut} à ${heureFin}`);
   }
 });
 

@@ -1,5 +1,12 @@
 import { readFileSync } from 'node:fs';
 
+/** ADRESSE_SITE : la vraie adresse du site, écrite sur la carte et dans les textes à partager. Vide tant que Babacar n'en a pas. `undefined` : elle est mal écrite. */
+export function lireAdresseSite(valeur: string | undefined): string | null | undefined {
+  const v = valeur?.trim().replace(/\/$/, '');
+  if (!v) return null;
+  return /^https:\/\/([a-z0-9-]+\.)+[a-z]{2,}$/i.test(v) && v.length <= 60 ? v.toLowerCase() : undefined;
+}
+
 /**
  * La page du site, avec l'adresse complète de l'image de partage : WhatsApp n'accepte pas une adresse courte.
  * L'adresse vient de la demande elle-même, donc rien à régler le jour de la mise en ligne.
