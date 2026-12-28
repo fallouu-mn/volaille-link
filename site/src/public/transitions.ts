@@ -6,6 +6,8 @@ type Arrivee = 'deplie' | 'zoom' | 'trait' | 'retour' | 'rien';
 const DOUX = 'cubic-bezier(.2,.8,.2,1)';
 /** Les durées, en millisecondes. Aucune transition ne dépasse une seconde : tests/transitions.test.ts le vérifie. */
 export const DUREES = { trait: 330, deplie: 600, ligne: 30, zoom: 480, retour: 240 } as const;
+/** Une transition qui n'est pas finie après ce temps est coupée, et la page s'affiche. */
+export const LIMITE = 1200;
 export const genre = (vers: string, retour: boolean, carte: boolean): Arrivee => (retour ? 'retour' : vers === '/poulets' ? 'deplie' : vers.startsWith('/offre/') ? (carte ? 'zoom' : 'rien') : 'trait');
 
 /**
@@ -25,23 +27,38 @@ export function useTransitions(page: RefObject<HTMLElement | null>, trait: RefOb
   }, []);
 
   const jouer = (e: Element | null | undefined, images: Keyframe[], options: KeyframeAnimationOptions): Animation | undefined => {
-    const a = e?.animate(images, options);
-    if (a) enCours.current.push(a);
-    return a;
+    // Un navigateur qui refuse l'animation ne doit pas empêcher la page de s'afficher.
+    try {
+      const a = e?.animate(images, options);
+      if (a) enCours.current.push(a);
+      return a;
+    } catch { return undefined; }
   };
 
+  const arreter = (l = enCours.current.splice(0)): void => { for (const a of l) { a.onfinish = null; a.cancel(); } };
+
   useLayoutEffect(() => {
-    for (const a of enCours.current.splice(0)) a.cancel();
+    arreter();
     if (vraie.pathname === montree.pathname) return;
+    // La sécurité : téléphone lent, page en arrière-plan, animation perdue… la nouvelle page se montre quand même, sans autre mouvement.
+    const garde = setTimeout(() => { arreter(); arrivee.current = 'rien'; setMontree(vraie); }, LIMITE), finir = () => clearTimeout(garde);
     const g = calme() ? 'rien' : genre(vraie.pathname, maniere === 'POP', carte.current !== null);
     arrivee.current = maniere === 'POP' ? 'retour' : g;
-    if (g !== 'trait') { setMontree(vraie); return; }
+    if (g !== 'trait') { setMontree(vraie); return finir; }
     const a = jouer(trait.current, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: DUREES.trait, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
     if (a) a.onfinish = () => setMontree(vraie); else setMontree(vraie);
+    return finir;
     // `montree` change à la fin du passage : seul un nouvel appui le relance.
   }, [vraie.pathname]);
 
   useLayoutEffect(() => {
+    // La première moitié du tracé garde l'écran couvert tant qu'elle existe. On l'arrête à la fin de cet effet, quand la deuxième a pris sa place :
+    // sinon elle revient après elle, et l'écran reste vert.
+    const avant = enCours.current.splice(0);
+    try { arriver(); } finally { arreter(avant); }
+  }, [montree, page, trait]);
+
+  const arriver = () => {
     if (ici.current === montree.pathname) return;
     ici.current = montree.pathname;
     const p = page.current, g = arrivee.current, depart = carte.current;
@@ -61,7 +78,7 @@ export function useTransitions(page: RefObject<HTMLElement | null>, trait: RefOb
       const f = image.getBoundingClientRect(), a = jouer(image, [{ transformOrigin: '0 0', zIndex: 6, transform: `translate(${depart.left - f.left}px, ${depart.top - f.top}px) scale(${depart.width / f.width}, ${depart.height / f.height})` }, { transformOrigin: '0 0', zIndex: 6, transform: 'none' }], { duration: DUREES.zoom, easing: 'cubic-bezier(.5,0,.1,1)' });
       if (a) jouer(p.querySelector('.fiche .d'), [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, easing: DOUX, fill: 'backwards' });
     }
-  }, [montree, page, trait]);
+  };
 
   return vraie.pathname === montree.pathname ? vraie : montree;
 }

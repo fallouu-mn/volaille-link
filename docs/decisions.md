@@ -81,6 +81,8 @@
 | Images des poulets | La vraie photo d'abord. Le dessin si elle manque ou ne s'ouvre pas. Une silhouette pour chacun des 4 types, une autre, commune, pour les types ajoutés par Babacar | Demandé par Fallou : reconnaître le type sans la couleur |
 | Photos de Babacar | Trois places dans les réglages : visage, au travail, en livraison. Une photo ou un vocal absent ne laisse aucun cadre, aucune silhouette, aucun bouton | Rien de faux en ligne |
 | Transitions | Toutes sous une seconde. Le rideau de la maquette (2,2 s) est raccourci. Au retour : un glissement court | Demande de Fallou |
+| Sécurité des transitions | Une transition pas finie après 1,2 seconde est coupée et la page s'affiche. Une page en panne montre « Le site ne répond pas » et « Réessayer », le menu reste. `tests/ecran/blocages.test.ts` refait 146 passages et regarde aussi l'image de l'écran | Le tracé vert restait à l'écran après « L'expert » (décembre 2026). Demandé par Fallou |
+| Confirmation d'une commande | Le trait et la coche se dessinent. Le bouton ne devient pas une coche | Validé par Fallou avec l'étape 5 |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

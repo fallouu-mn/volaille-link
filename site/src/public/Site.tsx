@@ -15,6 +15,7 @@ import { Message } from './Message.tsx';
 import { enNumero } from './mots.ts';
 import { Poulets } from './Poulets.tsx';
 import { premiereVisite, Rideau } from './Rideau.tsx';
+import { Secours } from './Secours.tsx';
 import { useTransitions } from './transitions.ts';
 
 /** Le site des clients. `depart` sert aux tests : le contenu est déjà là, sans serveur. */
@@ -28,14 +29,14 @@ export function Site({ depart }: { depart?: Contenu }) {
       <div className={premiere ? 'site premiere' : 'site'}>
         <Tete />
         <main ref={page} tabIndex={-1}>
-          <Routes location={montree}>
+          <Secours adresse={montree.pathname} sinon={<EnPanne />}><Routes location={montree}>
             <Route path="/" element={<Accueil />} />
             <Route path="/poulets" element={<Poulets />} />
             <Route path="/offre/:id" element={<Fiche />} />
             <Route path="/babacar" element={<Expert />} />
             <Route path="/confidentialite" element={<Confidentialite />} />
             <Route path="*" element={<Message texte={t('introuvable')} />} />
-          </Routes>
+          </Routes></Secours>
         </main>
         <Pied />
         <MenuBas />
@@ -45,6 +46,11 @@ export function Site({ depart }: { depart?: Contenu }) {
       </div>
     </FournisseurContenu>
   );
+}
+
+function EnPanne() {
+  const { t } = useLangue();
+  return <div className="band seule"><div className="wrap"><h1>{t('panne')}</h1><button type="button" className="btn" onClick={() => location.reload()}>{t('reessayer')}</button></div></div>;
 }
 
 /** La fiche d'une offre fait partie des poulets : le menu le montre. */
