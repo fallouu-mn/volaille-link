@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { etatOffre, jourDakar } from '../../../partage/metier.ts';
+import { aVerifier as estAVerifier, jourDakar } from '../../../partage/metier.ts';
 import type { CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles.ts';
 import { nomOccasion } from '../../../partage/textes.ts';
 import { appeler } from './api.ts';
@@ -8,6 +8,7 @@ import { APrevenir, attendent } from './APrevenir.tsx';
 import { LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
 import { accord, arrives, ditJour, enMois, francs, quoiTout } from './mots.ts';
+import { Chiffre } from './Gestes.tsx';
 import { Vignette } from './Stocks.tsx';
 
 const Bloc = ({ titre, commandes }: { titre: string; commandes: CommandeEspace[] }) => commandes.length > 0 && (
@@ -16,14 +17,13 @@ const Bloc = ({ titre, commandes }: { titre: string; commandes: CommandeEspace[]
 
 /** D'abord ce qui demande un geste, dans l'ordre où il presse. Ensuite ce qui est calme, une ligne par partie. L'argent à la fin. */
 export function Aujourdhui() {
-  const { donnees, ouvrir, faire, dire } = useDonnees();
+  const { donnees, ouvrir, faire, fixer, dire } = useDonnees();
   const [retour, setRetour] = useState<OffreEspace | null>(null);
   const heure = new Date().getUTCHours(); // l'heure de Dakar
   const salut = <div className="tt"><h1>{heure < 18 ? 'Bonjour' : 'Bonsoir'} Babacar</h1></div>;
   if (!donnees) return <>{salut}<Attente /></>;
   const { demandes: [premiere, ...autres], aConfirmer, aLivrer, aRegler, enAttente, gagneCeMois, resteAEncaisser } = donnees.aujourdhui;
-  const etat = (o: OffreEspace) => etatOffre(o.disponibleLe, o.stockVerifieLe).etat;
-  const aVerifier = donnees.offres.filter((o) => (etat(o) === 'ARRIVEE_A_CONFIRMER' && !o.compteLe) || (etat(o) === 'A_VERIFIER' && o.stock > 0));
+  const aVerifier = donnees.offres.filter((o) => estAVerifier(o));
   const deRetour = donnees.offres.filter((o) => o.attentes > 0 && o.enVente);
   const comptes = donnees.offres.filter((o) => o.disponibleLe && o.compteLe);
   const calme = [!premiere && 'Toutes les demandes ont une réponse.', !aLivrer.length && 'Aucune livraison prévue aujourd’hui.', !aVerifier.length && 'Tous les stocks sont vérifiés.'].filter((x) => x !== false);
@@ -48,9 +48,9 @@ export function Aujourdhui() {
           <span className="act"><button type="button" className="ok" onClick={() => setRetour(o)}>Prévenir</button></span></div>
       ))}</div></>}
       {retour && <APrevenir offre={donnees.offres.find((o) => o.id === retour.id) ?? retour} fermer={() => setRetour(null)} />}
-      {aVerifier.length > 0 && <><h2>{'Ces stocks sont-\u2060ils toujours bons\u00a0?'}</h2><div className="bloc">{aVerifier.map((o) => (
+      {aVerifier.length > 0 && <><h2 id="a-verifier">{'Ces stocks sont-\u2060ils toujours bons\u00a0?'}</h2><p className="note haut">Touchez « Toujours bon », ou changez le chiffre.</p><div className="bloc">{aVerifier.map((o) => (
         <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />Ils devaient arriver : à confirmer</>}</small></span>
-          <span className="act">{!o.disponibleLe && <button type="button" className="ok" onClick={() => bon(o)}>Toujours bon</button>}<Link to="/espace/stocks">Changer</Link></span></div>
+          <span className="act">{!o.disponibleLe && <button type="button" className="ok" onClick={() => bon(o)}>Toujours bon</button>}{o.disponibleLe ? <Link to="/espace/stocks">Changer</Link> : <Chiffre valeur={o.stock} min={0} nom={`Stock, ${o.nomType}, ${o.nomEleveur}`} enregistrer={(n) => fixer(o.id, n)} />}</span></div>
       ))}</div></>}
       <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente.filter((c) => !comptes.some((o) => o.id === c.reserveeSurId))} />
       {calme.length > 0 && <ul className="calme">{calme.map((x) => <li key={x}>{x}</li>)}</ul>}

@@ -7,6 +7,7 @@ import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
 import { enMoyens } from './espace-reglages.ts';
 import { compterEnvoi, oublierEnvois, verifierEnvois } from './limite.ts';
+import type { Notifications } from './notifications.ts';
 import { NUMERO_REFUSE, parId, Refus, type ParId } from './refus.ts';
 
 // Lecture par la vue « offre_publique » uniquement : elle ne contient ni prix ni éleveur.
@@ -46,7 +47,7 @@ async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number 
   return { reference: l.reference, message, lienWhatsApp: lienWhatsApp(l.whatsapp, message) };
 }
 
-export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
+export const routesPubliques: FastifyPluginAsync<{ base: Base; notifications: Notifications }> = async (app, { base, notifications }) => {
   // Le stock change souvent : rien ne reste en mémoire dans un navigateur ou chez un intermédiaire.
   app.addHook('onSend', async (_req, rep) => { void rep.header('Cache-Control', 'no-store'); });
 
@@ -82,11 +83,11 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
     const { cle, site: _piege, offreId, typeId: voulu, ...s } = req.body;
     const numero = numeroValable(s.telephone);
     await oublierEnvois(base);
-    return rep.code(201).send(await transaction(base, async (c) => {
+    const { nouvelle, enregistree } = await transaction(base, async (c) => {
       // Deux fois le même envoi en même temps : le deuxième attend, puis retrouve la commande du premier.
       await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [cle]);
       const deja = await reponse(c, 'cle_envoi', cle);
-      if (deja) return deja;
+      if (deja) return { nouvelle: null, enregistree: deja };
       let typeId = voulu;
       if (offreId !== null) {
         const offre = (await c.query<{ type: number; reste: number; arrivage: boolean }>('SELECT type_id AS type, stock AS reste, disponible_le IS NOT NULL AS arrivage FROM offre_publique WHERE id = $1', [offreId])).rows[0];
@@ -98,23 +99,28 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
       const { id } = await creerCommande(c, { ...s, offreId, typeId }, 'SITE', null, cle);
       const r = (await reponse(c, 'id', id))!;
       await compterEnvoi(c, req.ip, numero);
-      return r;
-    }));
+      return { nouvelle: id, enregistree: r };
+    });
+    // Une fois la commande gardée, et sans faire attendre le client.
+    if (nouvelle !== null) notifications.nouvelleDemande(nouvelle);
+    return rep.code(201).send(enregistree);
   });
 
   app.post<ParId & { Body: NouvelleAttente }>('/offres/:id/attentes', { schema: { params: parId, body: ATTENTE } }, async (req, rep) => {
     const { nom, langue: l } = req.body, numero = numeroValable(req.body.telephone);
     await oublierEnvois(base);
-    await transaction(base, async (c) => {
+    const neuve = await transaction(base, async (c) => {
       const offre = (await c.query<{ stock: number }>('SELECT stock FROM offre_publique WHERE id = $1', [req.params.id])).rows[0];
       if (!offre) throw new Refus(404, 'Cette offre n’existe plus.');
       if (offre.stock) throw new Refus(409, 'Ces poulets sont de retour : vous pouvez les commander.');
       await verifierEnvois(c, req.ip, numero);
       // Une seule demande en attente par numéro et par offre.
-      await c.query(`INSERT INTO attente_retour (offre_id, nom, telephone, langue) VALUES ($1, $2, $3, $4)
-        ON CONFLICT (offre_id, telephone) WHERE prevenu_le IS NULL DO UPDATE SET nom = excluded.nom, langue = excluded.langue`, [req.params.id, nom.trim(), numero, l]);
+      const { rows } = await c.query<{ neuve: boolean }>(`INSERT INTO attente_retour (offre_id, nom, telephone, langue) VALUES ($1, $2, $3, $4)
+        ON CONFLICT (offre_id, telephone) WHERE prevenu_le IS NULL DO UPDATE SET nom = excluded.nom, langue = excluded.langue RETURNING xmax = 0 AS neuve`, [req.params.id, nom.trim(), numero, l]);
       await compterEnvoi(c, req.ip, numero);
+      return rows[0]!.neuve;
     });
+    if (neuve) notifications.nouvelleAttente(Number(req.params.id));
     return rep.code(201).send({ enregistree: true });
   });
 };

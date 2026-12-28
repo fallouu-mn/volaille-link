@@ -124,9 +124,14 @@ export interface NouvelleOffre {
 export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration'>> & { disponibleLe?: string };
 
 /** Ce que Babacar change dans Réglages. */
-export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 'seuilAvance' | 'moyensPaiement'>;
+export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 'seuilAvance' | 'moyensPaiement'> & { /** « 07:30 », heure de Dakar. */ rappelA: string };
 /** `adresseSite` : la vraie adresse du site, « https://… », ou rien tant qu'il n'en a pas. Elle se règle sur le serveur, pas ici. */
-export type ReglagesEspace = Reglages & { adresseSite: string | null };
+export type ReglagesEspace = Reglages & { adresseSite: string | null; /** La clé publique des notifications, ou rien si elles ne sont pas réglées sur le serveur. */ cleNotifications: string | null };
+
+/** Ce qu'un téléphone donne pour recevoir des notifications : l'adresse de son service, et ses deux clés. */
+export interface AbonnementTelephone { adresse: string; cle: string; secret: string }
+/** Combien d'appareils reçoivent les notifications. */
+export interface EtatNotifications { appareils: number }
 
 /** Ce que Babacar montre de lui sur le site. `depuis` : l'année de ses débuts. */
 export interface SurBabacar { photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null; vocal: { url: string; texteFr: string; texteWo: string } | null; depuis: number | null }

@@ -1,0 +1,16 @@
+{
+  "name": "Volaille Link, espace de Babacar",
+  "short_name": "Volaille Link",
+  "lang": "fr",
+  "id": "/espace",
+  "start_url": "/espace",
+  "scope": "/espace",
+  "display": "standalone",
+  "background_color": "#ffc13b",
+  "theme_color": "#ffc13b",
+  "icons": [
+    { "src": "/icones/espace-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/espace-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icones/espace-plein-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

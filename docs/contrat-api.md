@@ -80,8 +80,9 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/avis/{id}/supprimer` | définitif, sans « Annuler » |
 | GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |
 | POST | `/api/espace/attentes/{id}/prevenir` | noté comme prévenu : `{ action }`. 409 si les poulets ne sont plus en vente. Le serveur n'envoie rien : Babacar envoie depuis WhatsApp |
-| GET, PATCH | `/api/espace/reglages` | `Reglages` : numéro WhatsApp, heures, seuil de l'avance, moyens de paiement. Le GET ajoute `adresseSite`, réglée sur le serveur (`ADRESSE_SITE`). La même heure au début et à la fin veut dire « à toute heure » ; une fin avant le début est refusée. On envoie seulement ce qui change. S'annule comme le reste |
-| POST, DELETE | `/api/espace/notifications` | abonnement du téléphone |
+| GET, PATCH | `/api/espace/reglages` | `Reglages` : numéro WhatsApp, heures, seuil de l'avance, moyens de paiement. `rappelA` : l'heure du rappel du matin, « 07:30 », heure de Dakar. Le GET ajoute `adresseSite`, réglée sur le serveur (`ADRESSE_SITE`), et `cleNotifications`, la clé publique ou `null`. La même heure au début et à la fin veut dire « à toute heure » ; une fin avant le début est refusée. On envoie seulement ce qui change. S'annule comme le reste |
+| GET, POST, DELETE | `/api/espace/notifications` | GET : `EtatNotifications`, combien d'appareils. POST : `AbonnementTelephone`, lié à la session : déconnecté, il ne reçoit plus rien. Dix appareils au plus. Seulement les services de Google, Apple, Mozilla et Microsoft, sinon 400. 409 sans clés sur le serveur. DELETE : `{ adresse }` |
+| POST | `/api/espace/notifications/essai` | `{ adresse }` : une notification à ce seul appareil. 409 s'il n'est plus enregistré, 502 si le service refuse ou ne répond pas |
 | GET | `/api/espace/recherche?q=` | clients, éleveurs, commandes |
 
 Chaque changement renvoie `action`, un numéro à donner à `/api/espace/actions/{id}/annuler`, ou `null` si rien n'a changé.

@@ -6,6 +6,7 @@ import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { Fetes } from './Fete.tsx';
 import { Chiffre, Sur, Volontaire } from './Gestes.tsx';
 import { MOYENS, numero as enNumero } from './mots.ts';
+import { Notifications } from './Notifications.tsx';
 import { ATTENDRE, CarteAImprimer } from './Partage.tsx';
 import { SurLeSite } from './SurLeSite.tsx';
 import { Tiroir } from './Tiroir.tsx';
@@ -55,6 +56,7 @@ export function Reglages() {
         const actif = r.moyensPaiement.includes(m), dernier = actif && r.moyensPaiement.length === 1;
         return <label className="regl" key={m}><span><b>{nom}</b>{dernier && <small>Il en faut au moins un</small>}</span><input className="int" type="checkbox" checked={actif} disabled={dernier} onChange={() => basculer(m, nom)} /></label>;
       })}</div>
+      <Notifications cle={r.cleNotifications} rappelA={r.rappelA} changerRappel={(rappelA) => choisir('Heure du rappel changée', { rappelA })} />
       <SurLeSite />
       <Fetes />
       <h2>Votre carte</h2>

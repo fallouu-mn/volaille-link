@@ -44,44 +44,46 @@ async function payer(c: pg.PoolClient, id: number, part: 'avance' | 'reste', moy
 
 /** Ajoute les exemples avec les vraies règles : stock, avance et sommes passent par le même code que les vraies commandes. */
 export async function ajouterExemples(base: Base): Promise<{ eleveurs: number; offres: number; commandes: number }> {
-  return transaction(base, async (c) => {
-    await c.query('SELECT pg_advisory_xact_lock(774838)');
-    if ((await c.query('SELECT 1 FROM eleveur WHERE exemple UNION ALL SELECT 1 FROM commande WHERE exemple LIMIT 1')).rowCount) throw new Refus(409, 'Les exemples sont déjà là. Pour repartir de zéro : npm run demo:enlever');
-    const types = (await c.query<{ id: number }>('SELECT id FROM type_poulet ORDER BY ordre, id LIMIT 4')).rows.map((t) => t.id);
-    const eleveurs: number[] = [], offres: number[] = [];
-    for (const [nom, telephone, adresse, zone] of ELEVEURS) eleveurs.push((await c.query<{ id: number }>('INSERT INTO eleveur (nom, telephone, adresse, zone, exemple) VALUES ($1, $2, $3, $4, true) RETURNING id', [nom, telephone, adresse, zone])).rows[0]!.id);
-    for (const [type, eleveur, poids, stock, reference, achat, vente, sansVerifier, arrivage] of OFFRES) {
-      const id = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, stock_verifie_le, disponible_le, exemple) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) RETURNING id`,
-        [types[type - 1], eleveurs[eleveur], poids, stock, reference, achat, vente, dans(-sansVerifier), arrivage === null ? null : jourDakar(dans(arrivage))])).rows[0]!.id;
-      await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [id, stock]);
-      offres.push(id);
+  return transaction(base, remplirExemples);
+}
+/** Le même travail, dans une transaction déjà ouverte : aussi pour la version d'essai en ligne. */
+export async function remplirExemples(c: pg.PoolClient): Promise<{ eleveurs: number; offres: number; commandes: number }> {
+  await c.query('SELECT pg_advisory_xact_lock(774838)');
+  if ((await c.query('SELECT 1 FROM eleveur WHERE exemple UNION ALL SELECT 1 FROM commande WHERE exemple LIMIT 1')).rowCount) throw new Refus(409, 'Les exemples sont déjà là. Pour repartir de zéro : npm run demo:enlever');
+  const types = (await c.query<{ id: number }>('SELECT id FROM type_poulet ORDER BY ordre, id LIMIT 4')).rows.map((t) => t.id);
+  const eleveurs: number[] = [], offres: number[] = [];
+  for (const [nom, telephone, adresse, zone] of ELEVEURS) eleveurs.push((await c.query<{ id: number }>('INSERT INTO eleveur (nom, telephone, adresse, zone, exemple) VALUES ($1, $2, $3, $4, true) RETURNING id', [nom, telephone, adresse, zone])).rows[0]!.id);
+  for (const [type, eleveur, poids, stock, reference, achat, vente, sansVerifier, arrivage] of OFFRES) {
+    const id = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, stock_verifie_le, disponible_le, exemple) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true) RETURNING id`,
+      [types[type - 1], eleveurs[eleveur], poids, stock, reference, achat, vente, dans(-sansVerifier), arrivage === null ? null : jourDakar(dans(arrivage))])).rows[0]!.id;
+    await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [id, stock]);
+    offres.push(id);
+  }
+  for (const [i, x] of COMMANDES.entries()) {
+    const { id } = await creerCommande(c, { offreId: x.arrivage === undefined ? null : offres[x.arrivage]!, typeId: x.type === null ? null : types[x.type - 1]!, quantite: x.quantite, pretACuire: x.pret, nom: x.nom, telephone: x.telephone, genre: x.genre, lieu: x.lieu, dateSouhaitee: null, langue: 'fr' }, 'SITE', `EX-${String(i + 1).padStart(4, '0')}`);
+    await c.query(`UPDATE commande SET date_souhaitee = $2, livraison_client = $3, frais_transport = $4, cree_le = $5 WHERE id = $1`,
+      [id, jourDakar(dans(x.jour)), x.livraison ?? 0, x.transport ?? 0, new Date(Math.min(dans(x.jour - 3).getTime(), Date.now() - (COMMANDES.length - i) * 3_600_000))]);
+    await ecrireParts(c, { id, exemple: true }, x.parts.map(([o, quantite]) => ({ offreId: offres[o]!, quantite })));
+    const lire = async () => (await lireCommande(c, id))!;
+    if (x.fin === 'NOUVELLE') continue;
+    await accepter(c, await lire());
+    if (x.fin === 'AVANCE_ATTENDUE') continue;
+    if ((await lire()).statut === 'AVANCE_ATTENDUE') {
+      const commande = await lire();
+      await payer(c, id, 'avance', x.moyen!);
+      const probleme = await avanceComplete(c, commande);
+      if (probleme) throw new Error(probleme);
     }
-    for (const [i, x] of COMMANDES.entries()) {
-      const { id } = await creerCommande(c, { offreId: x.arrivage === undefined ? null : offres[x.arrivage]!, typeId: x.type === null ? null : types[x.type - 1]!, quantite: x.quantite, pretACuire: x.pret, nom: x.nom, telephone: x.telephone, genre: x.genre, lieu: x.lieu, dateSouhaitee: null, langue: 'fr' }, 'SITE', `EX-${String(i + 1).padStart(4, '0')}`);
-      await c.query(`UPDATE commande SET date_souhaitee = $2, livraison_client = $3, frais_transport = $4, cree_le = $5 WHERE id = $1`,
-        [id, jourDakar(dans(x.jour)), x.livraison ?? 0, x.transport ?? 0, new Date(Math.min(dans(x.jour - 3).getTime(), Date.now() - (COMMANDES.length - i) * 3_600_000))]);
-      await ecrireParts(c, { id, exemple: true }, x.parts.map(([o, quantite]) => ({ offreId: offres[o]!, quantite })));
-      const lire = async () => (await lireCommande(c, id))!;
-      if (x.fin === 'NOUVELLE') continue;
-      await accepter(c, await lire());
-      if (x.fin === 'AVANCE_ATTENDUE') continue;
-      if ((await lire()).statut === 'AVANCE_ATTENDUE') {
-        const commande = await lire();
-        await payer(c, id, 'avance', x.moyen!);
-        const probleme = await avanceComplete(c, commande);
-        if (probleme) throw new Error(probleme);
-      }
-      if (x.fin === 'A_REGLER') {
-        const commande = await lire();
-        await passer(c, commande, 'ANNULEE');
-        await c.query('UPDATE commande SET annulee_le = now() WHERE id = $1', [id]);
-        await deplacer(c, id, commande.parts, 1);
-      }
-      if (x.fin === 'LIVREE' || x.fin === 'TERMINEE') await c.query(`UPDATE commande SET statut = 'LIVREE', confirmee_le = $2, livree_le = $3 WHERE id = $1`, [id, dans(x.jour - 2), dans(x.jour)]);
-      if (x.fin === 'TERMINEE') { await payer(c, id, 'reste', x.moyen!); await passer(c, await lire(), 'TERMINEE'); }
+    if (x.fin === 'A_REGLER') {
+      const commande = await lire();
+      await passer(c, commande, 'ANNULEE');
+      await c.query('UPDATE commande SET annulee_le = now() WHERE id = $1', [id]);
+      await deplacer(c, id, commande.parts, 1);
     }
-    return { eleveurs: eleveurs.length, offres: offres.length, commandes: COMMANDES.length };
-  });
+    if (x.fin === 'LIVREE' || x.fin === 'TERMINEE') await c.query(`UPDATE commande SET statut = 'LIVREE', confirmee_le = $2, livree_le = $3 WHERE id = $1`, [id, dans(x.jour - 2), dans(x.jour)]);
+    if (x.fin === 'TERMINEE') { await payer(c, id, 'reste', x.moyen!); await passer(c, await lire(), 'TERMINEE'); }
+  }
+  return { eleveurs: eleveurs.length, offres: offres.length, commandes: COMMANDES.length };
 }
 
 /** Enlève seulement ce qui est marqué `exemple`. Une vraie donnée encore liée à un exemple le garde : il devient alors une vraie fiche. */

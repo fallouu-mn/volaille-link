@@ -123,6 +123,10 @@
 | Image d'une offre | Faite dans le téléphone de Babacar, rien n'est envoyé ailleurs. Stock, type, date ou « Disponibles maintenant », zone, poids, jour du stock, QR. Ni prix, ni éleveur. Le bouton existe seulement si le site montre l'offre | Règle absolue 1. Le jour est écrit, car un stock change vite |
 | Carte à imprimer | 85 × 55 mm, dix par feuille A4, fond blanc | Une imprimante ordinaire suffit |
 | Fêtes | Babacar choisit les dates : aucune n'est proposée. Une seule fête à la fois, trois mois au maximum. Elle s'arrête seule. Sur l'accueil, juste après l'ouverture, avec trois arrivages à réserver au plus | La Korité et le Gamou dépendent de la lune. Une faute dans l'année la laisserait très longtemps |
+| Notifications | Une nouvelle demande du site, un nouveau « Prévenez-moi », le rappel du matin. Jamais de nom, de numéro, de prix ni de lieu exact | Un téléphone verrouillé se lit par n'importe qui |
+| Envoi des notifications | Écrit dans le projet (`serveur/push.ts`), sans dépendance. L'exemple exact de la norme (RFC 8291) est dans les tests. L'envoi part après la réponse au client | Une notification ratée ne bloque jamais une commande |
+| Rappel du matin | 7 h 30 au départ, changeable. Une fois par jour. Rien s'il n'y a rien à vérifier. Si le serveur dormait, il part au réveil, jusqu'à 3 heures après | Un rappel vide ou l'après-midi apprend à les ignorer |
+| Version d'essai | `ESSAI=oui` : base vide obligatoire, données inventées, mot de passe avant toute page, rien pour Google, signe rouge. Le vrai site refuse une base d'essai, et l'essai refuse une vraie base | Demandé par Fallou. Une erreur de réglage ne mélange pas les deux |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

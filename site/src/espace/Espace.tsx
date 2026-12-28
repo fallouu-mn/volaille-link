@@ -46,6 +46,10 @@ export default function Espace() {
     <div className="espace">
       <title>Espace de Babacar</title>
       <meta name="robots" content="noindex" />
+      {/* L'espace se met sur l'écran d'accueil du téléphone. Sur iPhone, c'est obligatoire pour les notifications. */}
+      <link rel="manifest" href="/espace.webmanifest" crossOrigin="use-credentials" />
+      <link rel="apple-touch-icon" href="/icones/espace-iphone.png" />
+      <meta name="apple-mobile-web-app-title" content="Volaille Link" />
       {etat === 'inconnu' && <div className="porte" aria-busy="true" />}
       {etat === 'panne' && <div className="porte"><div className="carte"><h1>Le serveur ne répond pas.</h1><button type="button" className="btn or" onClick={() => { setEtat('inconnu'); verifier(); }}>Réessayer</button></div></div>}
       {etat === 'dehors' && <Connexion entrer={() => setEtat('dedans')} />}

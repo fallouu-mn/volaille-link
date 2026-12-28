@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { FastifyPluginAsync, FastifyReply } from 'fastify';
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { normaliserNumero } from '../partage/metier.ts';
 import { cleAdresse } from './adresse.ts';
 import { transaction, type Base } from './base.ts';
@@ -10,6 +10,8 @@ const COOKIE = 'vl_session';
 const JOURS = 30;
 const ESSAIS = 5;
 const empreinte = (jeton: string): string => createHash('sha256').update(jeton).digest('hex');
+/** La session de cette demande, telle qu'elle est gardée dans la base. */
+export const jetonEmpreinte = (req: FastifyRequest): string => empreinte(req.cookies[COOKIE] ?? '');
 const options = (enLigne: boolean) => ({ path: '/', httpOnly: true, secure: enLigne, sameSite: 'lax' as const });
 const poser = (rep: FastifyReply, jeton: string, enLigne: boolean): void => { void rep.setCookie(COOKIE, jeton, { ...options(enLigne), maxAge: JOURS * 86_400 }); };
 
@@ -53,7 +55,7 @@ export async function sessionOuverte(base: Base, cookies: Record<string, string 
 }
 
 /** Compte l'essai AVANT de vérifier : des essais envoyés tous ensemble ne passent pas la limite. */
-async function essaiPermis(base: Base, adresse: string): Promise<boolean> {
+export async function essaiPermis(base: Base, adresse: string): Promise<boolean> {
   await base.query(`DELETE FROM essai_connexion WHERE dernier_le < now() - interval '15 minutes'`);
   const { rows } = await base.query<{ essais: number }>(
     `INSERT INTO essai_connexion AS e (adresse, essais) VALUES ($1, 1) ON CONFLICT (adresse) DO UPDATE

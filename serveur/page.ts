@@ -11,8 +11,9 @@ export function lireAdresseSite(valeur: string | undefined): string | null | und
  * La page du site, avec l'adresse complète de l'image de partage : WhatsApp n'accepte pas une adresse courte.
  * L'adresse vient de la demande elle-même, donc rien à régler le jour de la mise en ligne.
  */
-export function lirePage(fichier: string, enLigne: boolean): (hote: string | undefined) => string {
-  const html = readFileSync(fichier, 'utf8');
+/** `bandeau` : ce que la version d'essai ajoute en haut de chaque page. */
+export function lirePage(fichier: string, enLigne: boolean, bandeau = ''): (hote: string | undefined) => string {
+  const html = readFileSync(fichier, 'utf8').replace('<body>', () => `<body>${bandeau}`);
   return (hote) => {
     // Seulement un nom d'hôte ordinaire : cette valeur est écrite dans la page.
     if (!hote || !/^[a-z0-9.-]{1,200}(:\d{1,5})?$/i.test(hote)) return html;

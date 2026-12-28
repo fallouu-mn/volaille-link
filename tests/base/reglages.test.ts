@@ -14,7 +14,7 @@ const accueil = async () => (await e.app.inject('/api/public/accueil')).json();
 
 test('un réglage changé se voit sur le site, et « Annuler » le remet', async () => {
   const depart = await lire();
-  assert.deepEqual(depart, { adresseSite: null, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] });
+  assert.deepEqual(depart, { adresseSite: null, cleNotifications: null, rappelA: '07:30', whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'] });
   for (const [c, attendu] of [[{ heureDebut: 9 }, 9], [{ heureFin: 22 }, 22], [{ seuilAvance: 80 }, 80], [{ whatsapp: '77 000 99 99' }, '+221770009999'], [{ moyensPaiement: ['WAVE', 'ESPECES'] }, ['ESPECES', 'WAVE']]] as const) {
     const cle = Object.keys(c)[0] as keyof Reglages, { action } = await changer(c);
     assert.deepEqual([(await lire())[cle], (await accueil())[cle]], [attendu, attendu], cle);

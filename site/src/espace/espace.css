@@ -137,6 +137,8 @@
 .regl + .regl { border-top: 1px solid #e4eee6; }
 .regl > span:first-child { flex: 1 1 210px; min-width: 0; }
 .regl small { display: block; color: var(--gris); font-size: 14.5px; line-height: 1.35; }
+.regl .heure-r { height: 48px; border: 2px solid #d3e2d7; border-radius: 14px; padding: 0 12px; background: #fff; font: inherit; font-weight: 700; color: inherit; }
+.etapes { margin: 8px 0 0; padding-left: 22px; color: var(--gris); font-size: 14.5px; line-height: 1.45; display: grid; gap: 4px; }
 .regl .champ { display: flex; align-items: center; gap: 8px; }
 .regl select { height: 48px; border: 2px solid #d3e2d7; border-radius: 14px; padding: 0 10px; background: #fff; font: inherit; font-weight: 700; color: inherit; }
 .regl select:focus { border-color: var(--vert); }
@@ -326,6 +328,13 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
   .rg .act > * { justify-content: center; }
 }
 @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
+/* Les plus petits téléphones : les boutons passent sous le texte, et les noms du menu ne se touchent pas. */
+@media (max-width: 360px) {
+  .rg:has(> .act) { flex-wrap: wrap; }
+  .rg .act { flex: 1 0 100%; flex-direction: row; }
+  .tabs { grid-template-columns: repeat(5, auto); }
+  .tabs a { font-size: 12px; padding: 6px 3px; }
+}
 
 /* Image d'une offre, carte à imprimer */
 .tir .image { margin-top: 16px; border-radius: 20px; overflow: hidden; background: var(--brume); box-shadow: 0 0 0 1px #d3e2d7; }

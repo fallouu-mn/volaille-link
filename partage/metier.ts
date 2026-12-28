@@ -189,6 +189,12 @@ export function etatOffre(disponibleLe: string | null, stockVerifieLe: string, m
   return { etat: joursSansVerifier ? 'A_VERIFIER' : 'DISPONIBLE', joursSansVerifier };
 }
 
+/** Les stocks que Babacar regarde le matin : pas vérifiés aujourd'hui, ou un arrivage prévu et pas encore compté. */
+export const aVerifier = (o: { disponibleLe: string | null; stockVerifieLe: string; compteLe: string | null; stock: number }, maintenant: Date = new Date()): boolean => {
+  const { etat } = etatOffre(o.disponibleLe, o.stockVerifieLe, maintenant);
+  return (etat === 'ARRIVEE_A_CONFIRMER' && !o.compteLe) || (etat === 'A_VERIFIER' && o.stock > 0);
+};
+
 export type Langue = 'fr' | 'wo';
 export interface Demande {
   reference: string; quantite: number; type: string | null; pretACuire: boolean; zone: string | null; nom: string; telephone: string;

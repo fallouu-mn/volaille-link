@@ -20,7 +20,7 @@ const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
   avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le'],
-  reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_texte_fr', 'vocal_texte_wo', 'fete_titre_fr', 'fete_titre_wo', 'fete_texte_fr', 'fete_texte_wo', 'fete_debut', 'fete_fin'],
+  reglage: ['rappel_a', 'whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_texte_fr', 'vocal_texte_wo', 'fete_titre_fr', 'fete_titre_wo', 'fete_texte_fr', 'fete_texte_wo', 'fete_debut', 'fete_fin'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
 

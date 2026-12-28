@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Aujourdhui } from './Aujourdhui.tsx';
 import { Commandes } from './Commandes.tsx';
 import { Detail } from './Detail.tsx';
 import { FournisseurDonnees, useDonnees } from './Donnees.tsx';
 import { Eleveurs } from './Eleveurs.tsx';
+import { quandOuvrir, rappelerAbonnement } from './notifications.ts';
 import { Avis } from './Avis.tsx';
 import { Reglages } from './Reglages.tsx';
 import { Recherche } from './Recherche.tsx';
@@ -41,15 +42,38 @@ function CommandeOuverte() {
 const DERNIER = 'vl-espace-ecran';
 const lireDernier = (): string | null => { try { return localStorage.getItem(DERNIER); } catch { return null; } };
 function useDernierEcran(): string | null {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const net = pathname.replace(/\/+$/, '');
-  const [retour] = useState(() => { const d = lireDernier(); return net === '/espace' && ECRANS.some(([e]) => e !== 'jour' && adresse(e) === d) ? d : null; });
+  const [retour] = useState(() => { const d = lireDernier(); return net === '/espace' && !search && ECRANS.some(([e]) => e !== 'jour' && adresse(e) === d) ? d : null; });
   const [fait, setFait] = useState(retour === null);
   useEffect(() => {
     if (!fait) { if (net === retour) setFait(true); return; }
     try { localStorage.setItem(DERNIER, net); } catch { /* navigation privée : on s'en passe */ }
   }, [fait, net, retour]);
   return fait ? null : retour;
+}
+
+/**
+ * Une notification touchée mène au bon endroit : « /espace/commandes?commande=12 » ouvre cette commande, « /espace?verifier=1 » montre les stocks à vérifier.
+ * L'adresse est nettoyée ensuite : revenir en arrière ne rouvre rien.
+ */
+function DepuisNotification() {
+  const { ouvrir, charger, donnees } = useDonnees();
+  const { pathname, search } = useLocation();
+  const aller = useNavigate();
+  const cle = donnees?.reglages.cleNotifications;
+  const suivre = useEffectEvent((ou: string) => { void charger(); void aller(ou); });
+  useEffect(() => quandOuvrir((ou) => suivre(ou)), []);
+  useEffect(() => { if (cle) rappelerAbonnement(cle).catch(() => { /* sans réseau : ce sera pour la prochaine ouverture */ }); }, [cle]);
+  const pret = donnees !== null;
+  useEffect(() => {
+    if (!search || !pret) return;
+    const q = new URLSearchParams(search), commande = Number(q.get('commande'));
+    if (Number.isInteger(commande) && commande > 0) ouvrir(commande);
+    if (q.has('verifier')) document.getElementById('a-verifier')?.scrollIntoView({ block: 'start' });
+    void aller(pathname, { replace: true, state: null });
+  }, [aller, ouvrir, pathname, pret, search]);
+  return null;
 }
 
 /** Écran pas encore construit : il sera remplacé à l'étape 6. */
@@ -89,6 +113,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
       </nav>
     </div>
     <CommandeOuverte />
+    <DepuisNotification />
     </FournisseurDonnees>
   );
 }

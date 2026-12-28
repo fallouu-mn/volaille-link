@@ -258,3 +258,15 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Carte :** « Poulets vivants ou prêts à cuire ». Prête pour l'adresse du site (`ADRESSE_SITE`), et Réglages dit d'attendre.
 - **À relire en wolof avec Babacar :** `h_tout` (« Babacar dafay tontu saa yu nekk. ») dans `partage/textes.ts`, et le pluriel dans `partage/accords.ts` : « 600 ginaari yàpp », « 600 ginaari réew mi », « 200 ginaari tool », « 300 ginaar yu ndaw ».
 - **Preuves :** types sans erreur, 85 tests rapides sur 85, 35 contrôles d'écran sur 35, 145 tests avec la base sur 145. Lisibilité du curseur mesurée à 89 positions, à 320, 390 et 1280 px, dans les deux langues : contraste le plus faible 4,93 (il faut 4,5).
+
+## Étape 6, partie 7 : notifications, rappel du matin et version d'essai
+- **Notifications** (Réglages, « Notifications ») : nouvelle demande, nouveau « Prévenez-moi », rappel du matin. Les toucher ouvre la commande, ou les stocks à vérifier. Appareil par appareil, avec « Envoyer un essai » et « Couper ». Sur iPhone, les étapes pour l'écran d'accueil sont écrites.
+- **Rappel du matin :** à l'heure choisie, une fois par jour, jamais s'il n'y a rien à vérifier. Dans « Aujourd'hui », Babacar touche « Toujours bon » ou change le chiffre sur place.
+- **Petits téléphones (320 px) :** les mots ne se cassent plus dans « Aujourd'hui », et les noms du menu ne se touchent plus.
+- **Version d'essai :** prête dans le code, **rien n'est en ligne**. Étapes pour Fallou : `docs/essai-en-ligne.md`.
+- **Prouvé sur le PC :** le chiffrement (exemple de la norme), une vraie notification affichée dans Chrome, l'appui qui ouvre la bonne commande, le rappel, les pannes, et le formulaire d'entrée de l'essai.
+- **PAS ENCORE VÉRIFIÉ, il faut le site en ligne :** le trajet par Google et Apple, l'arrivée sur un vrai téléphone Android et un vrai iPhone, l'installation sur l'écran d'accueil, le téléphone verrouillé, et le nombre d'intermédiaires de Render (`PROXYS`).
+- **À savoir :** le serveur gratuit de Render s'endort. Le rappel du matin n'est sûr qu'avec un serveur qui ne dort pas (7 dollars par mois chez Render).
+- **Preuves :** types sans erreur, 96 tests rapides sur 96, site construit, 39 contrôles d'écran sur 39 (lancés en deux groupes), `npm run test:base` code 0 : 157 sur 157. Serveur sur `dev` : « Base mise à jour : 017_notifications.sql », « Serveur prêt », `/api/espace/notifications` fermée sans session (401). Version d'essai démarrée sur la base de test, réglée comme en ligne : remplie une fois, tout fermé sans mot de passe.
+- **Lighthouse mobile, sur le PC :** accueil 97 et 98, liste 98 et 99, fiche 99. Accessibilité, bonnes pratiques et référencement : 100.
+- **À surveiller :** le contrôle « aucun passage ne laisse un écran bloqué » échoue parfois sur ce PC, vers la page Confidentialité : 2 fois sur 7 avec cette version, 1 fois sur 3 avec celle d'avant. Mesuré à part : l'onglet entier s'arrête de 2 à 4 secondes, puis la bonne page s'affiche. Cause pas trouvée, test pas changé. À regarder sur un vrai téléphone.
