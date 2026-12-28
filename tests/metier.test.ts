@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { calculer, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
 import { TEXTES } from '../partage/textes.ts';
+import { NUMERO_REFUSE } from '../serveur/refus.ts';
+import { numero } from '../site/src/espace/mots.ts';
+import { ditGenre, enNumero } from '../site/src/public/mots.ts';
 
 const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
   quantite, prixVente: 3500, livraisonClient: 0, fraisTransport: 5000, seuilAvance: 50, parts: [{ offreId: 1, quantite, prixEleveur: 3000 }], ...plus,
@@ -44,7 +48,7 @@ test('numéros sénégalais', () => {
 });
 test('message du client dans les deux langues, sans prix', () => {
   const d = { reference: 'VL-0042', quantite: 50, type: 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', nom: 'Le Baobab', telephone: '77 000 00 00',
-    lieu: 'Almadies', region: 'DAKAR', date: '2027-01-08', avance: true, genre: 'Restaurant', arrivage: null } as const;
+    lieu: 'Almadies', region: 'DAKAR', date: '2027-01-08', avance: true, genre: 'Restaurant', arrivage: null, gros: false } as const;
   const fr = messageClient(d, 'fr');
   assert.match(fr, /Livraison : Almadies \(gratuite\)\nDate : 08\/01\/2027\nJ’ai noté/);
   assert.match(fr, /Nom : Le Baobab \(restaurant\)/);
@@ -52,6 +56,32 @@ test('message du client dans les deux langues, sans prix', () => {
   assert.match(messageClient({ ...d, arrivage: '2027-01-10' }, 'fr'), /Arrivage du : 10\/01\/2027/);
   assert.match(messageClient(d, 'wo'), /pare ngir togg/);
   assert.doesNotMatch(messageClient({ ...d, type: null, zone: null, date: null, avance: false }, 'fr'), /null|undefined|false/);
+});
+test('« vivant » ou « vivants », « 1 poulet » ou « 5 poulets » : l’accord suit le nombre, dans le message du client et la réponse de Babacar', () => {
+  const d = { reference: 'VL-0042', type: null, zone: null, nom: 'Awa', telephone: '77 000 00 00', lieu: 'Yoff', region: 'DAKAR', date: null, avance: false, genre: 'Particulier', arrivage: null, gros: false } as const;
+  const produit = (quantite: number, pretACuire: boolean, type: string | null) => /Produit : (.*)/.exec(messageClient({ ...d, quantite, pretACuire, type }, 'fr'))![1];
+  assert.deepEqual([produit(1, false, null), produit(5, false, null), produit(1, true, null), produit(5, true, null)], ['1 poulet, vivant', '5 poulets, vivants', '1 poulet, prêt à cuire', '5 poulets, prêts à cuire']);
+  assert.deepEqual([produit(1, false, 'Coquelet'), produit(2, false, 'Coquelet')], ['1 × Coquelet, vivant', '2 × Coquelet, vivants']);
+  for (const [n, attendu] of [[1, '1 × Coquelet, vivant :'], [5, '5 × Coquelet, vivants :']] as const) assert.ok(messagePrix('VL-0042', 'Coquelet', false, 'Yoff', simple(n)).includes(attendu));
+  assert.ok(messagePrix('VL-0042', null, true, 'Yoff', simple(1)).includes('1 poulet, prêt à cuire :'));
+});
+test('une grande quantité dit ce qui manque : le type à conseiller, la date à voir ensemble', () => {
+  const d = { reference: 'VL-0042', quantite: 200, type: null, pretACuire: false, zone: null, nom: 'Awa', telephone: '77 000 00 00', lieu: 'Yoff', region: 'DAKAR', date: null, avance: true, genre: 'Particulier', arrivage: null, gros: true } as const;
+  assert.match(messageClient(d, 'fr'), /200 poulets, vivants\nType : conseillez-moi\n[\s\S]*Date : à voir ensemble/);
+  assert.match(messageClient(d, 'wo'), /200 ginaar, buy dund\nXeetu ginaar : digal ma\n[\s\S]*Kañ : dinanu ko waxtaan/);
+  const complet = messageClient({ ...d, type: 'Poulet de chair', date: '2027-01-08' }, 'fr');
+  assert.match(complet, /200 × Poulet de chair, vivants\n[\s\S]*Date : 08\/01\/2027/);
+  assert.doesNotMatch(complet, /conseillez|ensemble/);
+});
+test('« sont-ils » et un numéro de téléphone ne se coupent jamais en fin de ligne, sur le site et dans l’espace', () => {
+  const plats = (x: unknown): string[] => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(plats) : []);
+  const coupable = /\p{L}-\p{L}|\d{2} \d{3} \d{2}|\S [?!:;»]|« /u;
+  for (const s of Object.values(TEXTES).flatMap(plats)) assert.doesNotMatch(s, coupable);
+  assert.doesNotMatch(NUMERO_REFUSE, coupable);
+  for (const s of [numero('+221774836390'), enNumero('+221774836390')]) assert.match(s.replaceAll('\u00a0', '_'), /^(\+221_)?77_483_63_90$/);
+  // Les écrans écrits à la main : aucun verbe suivi de « -ils », « -vous »… qui puisse se couper.
+  for (const dossier of ['site/src/espace', 'site/src/public', 'serveur']) for (const f of readdirSync(dossier).filter((n) => /\.tsx?$/.test(n)))
+    assert.doesNotMatch(readFileSync(`${dossier}/${f}`, 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), /\p{L}-(ils?|elles?|on|ce|nous|t-)\b(?!\s*:)/u, f);
 });
 test('réponse de Babacar', () => {
   const m = messagePrix('VL-0042', 'Poulet de chair', true, 'Almadies', simple(50));
@@ -125,4 +155,9 @@ test('le bénéfice se partage entre éleveurs sans perdre un franc', () => {
   assert.deepEqual(partagerMarge(100, p(1, 1, 1)), [34, 33, 33]);
   assert.deepEqual(partagerMarge(-100, p(1, 1, 1)), [-34, -33, -33]);
   assert.deepEqual(partagerMarge(0, p(2, 1)), [0, 0]);
+});
+test('un avis ne répète pas le genre quand le nom le dit déjà', () => {
+  const dit = (nom: string | null, genre: 'RESTAURANT' | 'HOTEL' | 'PARTICULIER') => ditGenre({ nom, genre });
+  assert.deepEqual([dit('Restaurant Chez Mame', 'RESTAURANT'), dit('Hotel du Lac', 'HOTEL'), dit('RESTORAA Awa', 'RESTAURANT')], [true, true, true]);
+  assert.deepEqual([dit('Chez Mame', 'RESTAURANT'), dit(null, 'HOTEL'), dit('Awa', 'PARTICULIER'), dit('Restaurateur Diop', 'RESTAURANT')], [false, false, false, false]);
 });

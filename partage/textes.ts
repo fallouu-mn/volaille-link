@@ -1,8 +1,15 @@
 import type { Langue } from './metier.ts';
 import type { GenreClient, Moyen } from './modeles.ts';
 
+/**
+ * Ce qui ne se coupe jamais en fin de ligne : « sont-ils », un numéro de téléphone, « 8 h », et le signe qui suit un mot (« ? », « : », « » »).
+ * Fait une fois pour tous les textes : personne n'a à y penser en écrivant.
+ */
+export const sansCouper = (texte: string): string => texte.replace(/([\p{L}\d])-(?=\p{L})/gu, '$1-\u2060').replace(/(\+?\d) (?=\d)/g, '$1\u00a0').replace(/ (?=[?!:;»]|h(?![\p{L}\d]))/gu, '\u00a0').replace(/« /g, '«\u00a0');
+const coller = <T,>(x: T): T => (typeof x === 'string' ? sansCouper(x) : Array.isArray(x) ? x.map(coller) : typeof x === 'object' && x ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, coller(v)])) : x) as T;
+
 /** Tous les textes du site public : [français, wolof]. Un {mot} est rempli par `remplir`. Le wolof est à relire par Fallou et Babacar. */
-export const TEXTES = {
+export const TEXTES = coller({
   n_poulets: ["Les poulets", "Ginaar yi"],
   n_babacar: ["L’expert", "Kàngam bi"],
   n_accueil: ["Accueil", "Kër gi"],
@@ -10,16 +17,16 @@ export const TEXTES = {
   une_h: ["Entre l’éleveur et vous, il y a Babacar, l’expert du marché.", "Ci diggante baykat bi ak yow, Babacar a fi nekk, ki gën a xam marse bi."],
   voir: ["Voir les poulets", "Xool ginaar yi"],
   dispo_jour: ["poulets disponibles aujourd’hui", "ginaar a am tey"],
+  dispo_un: ["poulet disponible aujourd’hui", "ginaar a am tey"],
   encore: ["Commander à nouveau", "Komaandaat"],
   effacer: ["Effacer", "Far"],
-  encore_t: ["Votre dernière commande : ", "Sa komaand bu mujj: "],
+  encore_t: ["Votre dernière demande : ", "Sa laaj bu mujj: "],
   e1_h: ["L’éleveur", "Baykat bi"],
   e2_h: ["Babacar", "Babacar"],
-  // `\u2060` empêche de couper « agro-industrie » en fin de ligne.
   // Son vrai parcours, donné par Fallou le 27 décembre 2026. Ne rien y ajouter : ni école, ni année, ni autre titre.
   bab_p: [
-    "Diplômé d’une licence en agro-\u2060industrie, il a 5 ans d’expérience dans la volaille. Il connaît les éleveurs, il connaît le marché, et c’est à lui que vous parlez.",
-    "Am na lisaas ci agro-\u2060industrie, te am na 5 at ci liggéeyu ginaar. Xam na baykat yi, xam na marse bi, te moom ngay waxal.",
+    "Diplômé d’une licence en agro-industrie, il a 5 ans d’expérience dans la volaille. Il connaît les éleveurs, il connaît le marché, et c’est à lui que vous parlez.",
+    "Am na lisaas ci agro-industrie, te am na 5 at ci liggéeyu ginaar. Xam na baykat yi, xam na marse bi, te moom ngay waxal.",
   ],
   bab_r: [["Licence en agro-industrie", "5 ans d’expérience"], ["Lisaas ci agro-industrie", "5 at ci liggéeyu ginaar"]],
   e3_h: ["Vous", "Yow"],
@@ -39,7 +46,7 @@ export const TEXTES = {
     ["Ban ginaar laay tànn ngir céet?", "Ñaata ginaar laay jël ngir samay gan?", "Ndax mën nga ñëw gis ma ci sama restoraa?"],
   ],
   av_h: ["Ce que disent les clients", "Li kiliyaan yi wax"],
-  av_p: ["Uniquement de vrais avis, publiés avec l’accord du client.", "Avis yu dëgg rekk, te kiliyaan bi nangu na ko."],
+  av_p: ["Avis reçus par Babacar et publiés avec l’accord des clients.", "Avis yi Babacar jot, ñu siiwal leen ak ndigalu kiliyaan yi."],
   h_la: ["Babacar est disponible. Il répond de {a} à {b}.", "Babacar mungi fi. Dafay tontu {a} ba {b}."],
   h_non: ["Babacar répond de {a} à {b}. Vous pouvez déjà lui écrire.", "Babacar dafay tontu {a} ba {b}. Mën nga ko bind ba noppi."],
   heure: ["{n} h", "{n}h"],
@@ -61,7 +68,7 @@ export const TEXTES = {
   reserver: ["Réserver", "Reserwe"],
   gros_h: ["Mariage, baptême, restaurant : combien de poulets ?", "Céet, ngénte, restoraa: ñaata ginaar?"],
   gros_n: ["Demander {n} poulets", "Laaj {n} ginaar"],
-  gros_p: ["Babacar peut réunir plusieurs éleveurs pour votre commande.", "Babacar mën na boole ay baykat yu bari ngir sa komaand."],
+  gros_p: ["Babacar peut réunir plusieurs éleveurs pour votre demande.", "Babacar mën na boole ay baykat yu bari ngir sa laaj."],
   gros_b: ["Demander une grande quantité", "Laaj lu bari"],
   n_poulets_h: ["Les poulets disponibles", "Ginaar yi fi nekk"],
   tous: ["Tous", "Yépp"],
@@ -81,9 +88,12 @@ export const TEXTES = {
   sanscompte: ["Sans compte. Babacar répond avec le prix.", "Soxlawul kont. Babacar dina la tontu ak njëg li."],
   poulets: ["poulets", "ginaar"],
   poulet: ["poulet", "ginaar"],
-  f_cmd: ["Votre commande", "Sa komaand"],
+  quel: ["Quel poulet ?", "Ban ginaar?"],
+  conseil: ["Babacar me conseille", "Babacar dina ma digal"],
+  f_cmd: ["Votre demande", "Sa laaj"],
   f_gros: ["Grande quantité", "Lu bari"],
-  f_ok: ["C’est prêt", "Pare na"],
+  f_ok: ["Dernière étape : envoyez votre message", "Li mujj: yónneel sa bataaxal"],
+  f_note: ["C’est noté", "Bind nañu ko"],
   nom: ["Votre nom", "Sa tur"],
   tel: ["Votre téléphone", "Sa telefon"],
   qui: ["Vous êtes", "Yow la"],
@@ -98,7 +108,7 @@ export const TEXTES = {
   lettre_n: ["numéro donné à l’envoi", "dina feeñ su nga yónnee"],
   lettre_v: ["à remplir", "bindal fii"],
   vous: ["Vous", "Yow"],
-  ok_p: ["Votre message est écrit. Il ne reste qu’à l’envoyer.", "Sa bataaxal bindu na. Yónneel ko rekk."],
+  ok_p: ["Envoyez le message pour recevoir le prix de Babacar.", "Yónneel bataaxal bi, ngir Babacar wax la njëg li."],
   ouvrir: ["Ouvrir WhatsApp", "Ubbi WhatsApp"],
   ecrire: ["Écrire à Babacar", "Bindal Babacar"],
   ap_h: ["Babacar, l’expert du marché.", "Babacar xam na marse bi."],
@@ -143,8 +153,8 @@ export const TEXTES = {
   err_reste: ["Il n’en reste que {n} à réserver. Changez le nombre, puis réessayez.", "{n} rekk a des. Soppil lim bi, nga jéemaat."],
   err_complet: ["Cet arrivage est maintenant complet. Choisissez d’autres poulets, ou écrivez à Babacar.", "Yiy ñëw fees na léegi. Tànnal yeneen ginaar, wala nga bind Babacar."],
   err_retour: ["Ces poulets sont de retour : vous pouvez les commander.", "Ginaar yi dellusi nañu: mën nga leen komaande."],
-  ok_ref: ["Votre commande {ref} est enregistrée.", "Sa komaand {ref} bindu na."],
-  ok_prev: ["C’est noté. Babacar pourra vous écrire quand ces poulets seront de retour.", "Bind nañu ko. Babacar mën na la bind su ginaar yi dellusee."],
+  ok_ref: ["Votre demande {ref} est enregistrée.", "Sa laaj {ref} bindu na."],
+  ok_prev: ["Babacar pourra vous écrire quand ces poulets seront de retour.", "Babacar mën na la bind su ginaar yi dellusee."],
   panne: ["Le site ne répond pas. Vérifiez votre connexion, puis réessayez.", "Sit bi tontuwul. Xoolal sa koneksioŋ, nga jéemaat."],
   reessayer: ["Réessayer", "Jéemaat"],
   charge: ["Chargement…", "Mungi ñëw…"],
@@ -190,13 +200,13 @@ export const TEXTES = {
   en_francais: ["Cette page est en français.", "Xët wii ci français la rekk. Su nga amee laaj, bindal Babacar."],
   a_pied: ["Informations sur le site", "Xibaar ci sit bi"],
   vp: [
-    [["Ce que nous demandons", "Pour une commande : votre nom, votre numéro, si vous êtes un particulier ou un professionnel, le lieu et la date. Pour « Prévenez-moi » : seulement votre nom et votre numéro."], ["À quoi ça sert", "À préparer votre commande, à vous livrer et à vous écrire à ce sujet, par exemple pour vous demander votre avis après la livraison. Rien d’autre."], ["Qui les voit", "Babacar, et la personne qui s’occupe du site. Ils ne sont pas vendus. Votre numéro n’apparaît jamais sur le site. Votre nom non plus, sauf si vous acceptez qu’il soit montré avec votre avis. Ils sont enregistrés chez nos hébergeurs, à l’étranger."], ["Pour les faire effacer", "Écrivez à Babacar depuis le même numéro. C’est possible quand vos commandes sont terminées et payées. Votre nom, votre numéro et le lieu sont alors retirés. Les quantités et les montants restent dans ses comptes, sans votre nom."], ["Sur WhatsApp", "Le message que vous envoyez reste dans votre discussion avec Babacar. WhatsApp a ses propres règles."], ["Sur votre téléphone", "Le site y garde ce que vous avez écrit et votre dernière commande, pour ne pas tout réécrire. Vous pouvez l’effacer ici."], ["La carte de livraison", "Sur l’accueil, la carte vient d’un service extérieur, OpenFreeMap. Quand elle s’ouvre, ce service reçoit l’adresse internet de votre téléphone. Il ne reçoit ni votre nom, ni votre numéro."]],
-    [["Li ñuy laaj", "Ngir komaand: sa tur, sa nimero, ndax nit nga wala liggéeyukaay, barab bi ak bés bi. Ngir « Yégal ma »: sa tur ak sa nimero rekk."], ["Lu ñu koy def", "Waajal sa komaand, yóbbul la ko, bind la ci lu ko jëm, lu mel ni laaj la sa xalaat su nu la ko yóbboo ba noppi. Dara leneen."], ["Ku koy gis", "Babacar, ak ki yor sit bi. Kenn du ko jaay. Sa nimero du feeñ mukk ci sit bi. Sa tur itam, ndare nga nangu ñu wane ko ak sa avis. Ñungi koy denc ci sunuy serwëer, bitim réew."], ["Su nga bëggee ñu far ko", "Bindal Babacar ak nimero boobu. Mën na nekk su say komaand yépp jeexee te nga fay leen. Ñu far sa tur, sa nimero ak barab bi. Limu ginaar yi ak xaalis bi dañuy des ci ay kontam, te sa tur du ci nekk."], ["Ci WhatsApp", "Bataaxal bi nga yónnee day des ci seen waxtaan ak Babacar. WhatsApp am na ay sàrtam."], ["Ci sa telefon", "Sit bi day denc li nga bind ak sa komaand bu mujj, ngir du la tax a bindaat lépp. Mën nga ko far fii."], ["Kàrtu yóbbu bi", "Ci xët wu njëkk wi, kàrt bi ci beneen serwiis la jóge, bu bokkul ak nun, tuddu OpenFreeMap. Bu ubbeekoo, serwiis boobu day jot adrees internet bu sa telefon. Du jot sa tur, du jot sa nimero."]],
+    [["Ce que nous demandons", "Pour une commande : votre nom, votre numéro, si vous êtes un particulier ou un professionnel, le lieu et la date. Pour « Prévenez-moi » : seulement votre nom et votre numéro."], ["À quoi ça sert", "À préparer votre commande, à vous livrer et à vous écrire à ce sujet, par exemple pour vous demander votre avis après la livraison. Rien d’autre."], ["Qui les voit", "Babacar, et la personne qui s’occupe du site. Ils ne sont pas vendus. Votre numéro n’apparaît jamais sur le site. Votre nom non plus, sauf si vous acceptez qu’il soit montré avec votre avis. Ils sont enregistrés chez nos hébergeurs, à l’étranger."], ["Pour les faire effacer", "Écrivez à Babacar depuis le même numéro. C’est possible quand vos commandes sont terminées et payées. Votre nom, votre numéro et le lieu sont alors retirés. Les quantités et les montants restent dans ses comptes, sans votre nom."], ["Sur WhatsApp", "Le message que vous envoyez reste dans votre discussion avec Babacar. WhatsApp a ses propres règles."], ["Sur votre téléphone", "Le site y garde ce que vous avez écrit et votre dernière demande, pour ne pas tout réécrire. Vous pouvez l’effacer ici."], ["La carte de livraison", "Sur l’accueil, la carte vient d’un service extérieur, OpenFreeMap. Quand elle s’ouvre, ce service reçoit l’adresse internet de votre téléphone. Il ne reçoit ni votre nom, ni votre numéro."]],
+    [["Li ñuy laaj", "Ngir komaand: sa tur, sa nimero, ndax nit nga wala liggéeyukaay, barab bi ak bés bi. Ngir « Yégal ma »: sa tur ak sa nimero rekk."], ["Lu ñu koy def", "Waajal sa komaand, yóbbul la ko, bind la ci lu ko jëm, lu mel ni laaj la sa xalaat su nu la ko yóbboo ba noppi. Dara leneen."], ["Ku koy gis", "Babacar, ak ki yor sit bi. Kenn du ko jaay. Sa nimero du feeñ mukk ci sit bi. Sa tur itam, ndare nga nangu ñu wane ko ak sa avis. Ñungi koy denc ci sunuy serwëer, bitim réew."], ["Su nga bëggee ñu far ko", "Bindal Babacar ak nimero boobu. Mën na nekk su say komaand yépp jeexee te nga fay leen. Ñu far sa tur, sa nimero ak barab bi. Limu ginaar yi ak xaalis bi dañuy des ci ay kontam, te sa tur du ci nekk."], ["Ci WhatsApp", "Bataaxal bi nga yónnee day des ci seen waxtaan ak Babacar. WhatsApp am na ay sàrtam."], ["Ci sa telefon", "Sit bi day denc li nga bind ak sa laaj bu mujj, ngir du la tax a bindaat lépp. Mën nga ko far fii."], ["Kàrtu yóbbu bi", "Ci xët wu njëkk wi, kàrt bi ci beneen serwiis la jóge, bu bokkul ak nun, tuddu OpenFreeMap. Bu ubbeekoo, serwiis boobu day jot adrees internet bu sa telefon. Du jot sa tur, du jot sa nimero."]],
   ],
   vp_far: ["Effacer de ce téléphone", "Far ko ci telefon bii"],
   vp_fait: ["C’est effacé de ce téléphone.", "Far nañu ko ci telefon bii."],
   bonjour: ["Bonjour Babacar.", "Salaamaalekum Babacar."],
-} as const satisfies Record<string, readonly [unknown, unknown]>;
+} as const satisfies Record<string, readonly [unknown, unknown]>);
 
 export type CleTexte = keyof typeof TEXTES;
 

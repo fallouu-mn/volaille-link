@@ -6,7 +6,7 @@ import { DemanderAvis } from './Avis.tsx';
 import { Corriger, Etiquette } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
 import { Nombre, Sur, useDeuxAppuis, Volontaire } from './Gestes.tsx';
-import { ditJour, enDate, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoi, sansCoupure } from './mots.ts';
+import { accord, ditJour, enDate, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoiTout, sansCoupure } from './mots.ts';
 import { Parts } from './Parts.tsx';
 import { ARegler, Reservation, type Agir } from './Reservation.tsx';
 import { Tiroir } from './Tiroir.tsx';
@@ -108,7 +108,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   const trop = offres.find((o) => (parts[o.offreId] ?? 0) > o.stock);
   const autreType = c.typeId === null ? 0 : partsVues.reduce((t, p) => t + (offres.find((o) => o.offreId === p.offreId)?.typeId === c.typeId ? 0 : p.quantite), 0);
   const perte = vue.prixVente !== null && compte.parts.some((p) => p.prixEleveur >= vue.prixVente!);
-  const message = manque ? null : messagePrix(c.reference, c.nomType ?? 'poulets', c.pretACuire, c.lieu, compte);
+  const message = manque ? null : messagePrix(c.reference, c.nomType, c.pretACuire, c.lieu, compte);
   const choisirParts = ((nouvelle && (!surArrivage || ailleurs)) || attend) && !c.reserveeSurId;
   const versParts = choisirParts && <Parts offres={offres} parts={parts} quantite={c.quantite} typeId={c.typeId} changer={(p) => changer({ parts: p })} exemple={c.exemple}
     repartir={() => void agir('repartir', 'Répartition refaite')} occupe={occupe} trop={trop} autreType={autreType} nomType={c.nomType} />;
@@ -121,7 +121,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   return (
     <Tiroir titre={c.nom} fermer={fermer}>
       <p className="tete-c"><Etiquette statut={c.statut} /> {c.reference}</p>
-      <p>{quoi(c)}, <b>{c.pretACuire ? 'prêt à cuire' : 'vivant'}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br />{c.telephone && <><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, </>}{nomGenre(c.genre).toLowerCase()}</p>
+      <p><b>{quoiTout(c)}</b><br />{c.lieu}, {ditJour(c.dateSouhaitee)}<br />{c.telephone && <><a className="tel" href={`tel:${c.telephone}`}>{numero(c.telephone)}</a>, </>}{nomGenre(c.genre).toLowerCase()}</p>
       {c.arrivageLe && attend && !c.reserveeSurId && <p className="avertit">Ses poulets ne sont plus gardés sur l’arrivage du {enDate(c.arrivageLe)}. Quand son avance sera là, choisissez les éleveurs.</p>}
       <p className="note">{ORIGINES[c.origine]} le {leJour(c.creeLe)}{c.nom !== c.nomClient && <><br />Numéro déjà connu sous le nom : {c.nomClient}</>}{c.exemple && <><br />Exemple : ce n’est pas une vraie commande.</>}</p>
       {nouvelle && <div className="sec"><button type="button" onClick={() => setCorriger(true)}>Modifier</button></div>}
@@ -131,7 +131,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
       {surArrivage && (
         <>
           <h3>Sur l’arrivage du {enDate(surArrivage.disponibleLe!)}</h3>
-          <div className="part"><span><b>{surArrivage.nomEleveur}</b><small>{surArrivage.nomType}, {surArrivage.zone}, à {francs(surArrivage.prixEleveur)}<br />{resteArrivage} à réserver sur {surArrivage.stock} annoncés</small></span><b>{c.quantite}</b></div>
+          <div className="part"><span><b>{surArrivage.nomEleveur}</b><small>{surArrivage.nomType}, {surArrivage.zone}, à {francs(surArrivage.prixEleveur)}<br />{resteArrivage} à réserver sur {surArrivage.stock} {accord(surArrivage.stock, 'annoncé')}</small></span><b>{c.quantite}</b></div>
           {surArrivage.compteLe ? <p className="avertit">Ces poulets sont comptés. Réglez d’abord les réservations déjà acceptées, dans « Stocks », ou choisissez d’autres éleveurs.</p>
             : !reservable && <p className="avertit">Il ne reste pas assez de poulets à réserver. Changez le nombre avec « Modifier », ou choisissez d’autres éleveurs.</p>}
           {!ailleurs && <div className="sec"><button type="button" onClick={() => setAilleurs(true)}>Choisir d’autres éleveurs</button></div>}

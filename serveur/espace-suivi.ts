@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { jourDakar, partagerMarge } from '../partage/metier.ts';
-import type { AEffacer, Aujourdhui, Benefices, ClientEspace, CommandeEspace, Fait, Trouvailles } from '../partage/modeles.ts';
+import type { AEffacer, Aujourdhui, Benefices, ClientEspace, CommandeEspace, Fait, LesClients, Trouvailles } from '../partage/modeles.ts';
 import type { Base } from './base.ts';
 import { lireCommandes } from './commandes.ts';
 import { effacerClient, preparerEffacement } from './effacement.ts';
@@ -51,10 +51,14 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
   });
 
   // Les commandes annulées restent dans l'historique du client, mais ne comptent pas dans ses totaux.
-  app.get('/clients', async () => (await base.query<ClientEspace>(`SELECT cl.id, cl.nom, cl.telephone, cl.genre, cl.exemple,
+  app.get('/clients', async (): Promise<LesClients> => {
+    const [clients, effaces] = await Promise.all([base.query<ClientEspace>(`SELECT cl.id, cl.nom, cl.telephone, cl.genre, cl.exemple,
     count(c.id) FILTER (WHERE c.statut <> 'ANNULEE')::int AS commandes, coalesce(sum(c.quantite) FILTER (WHERE c.statut <> 'ANNULEE'), 0)::int AS poulets,
     (array_agg(c.lieu ORDER BY c.cree_le DESC, c.id DESC))[1] AS lieu
-    FROM client cl LEFT JOIN commande c ON c.client_id = cl.id GROUP BY cl.id ORDER BY max(c.cree_le) DESC NULLS LAST, cl.id DESC`)).rows);
+    FROM client cl LEFT JOIN commande c ON c.client_id = cl.id WHERE cl.telephone IS NOT NULL GROUP BY cl.id ORDER BY max(c.cree_le) DESC NULLS LAST, cl.id DESC`),
+    base.query<{ n: number }>('SELECT count(*)::int AS n FROM client WHERE telephone IS NULL')]);
+    return { clients: clients.rows, effaces: effaces.rows[0]!.n };
+  });
 
   // Les mêmes règles que « npm run effacer-client », pour un client de la liste.
   const numeroDe = async (id: string | number): Promise<string> => {
@@ -64,7 +68,8 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
     return l.telephone;
   };
   app.get<ParId>('/clients/:id/effacement', { schema: { params: parId } }, async (req): Promise<AEffacer> => preparerEffacement(base, await numeroDe(req.params.id)));
-  app.post<ParId>('/clients/:id/effacer', { schema: { params: parId } }, async (req): Promise<Fait> => { await effacerClient(base, await numeroDe(req.params.id)); return { action: null }; });
+  app.post<ParId & { Body: { avisASupprimer: number[] } }>('/clients/:id/effacer', { schema: { params: parId, body: { type: 'object', additionalProperties: false, required: ['avisASupprimer'], properties: { avisASupprimer: { type: 'array', maxItems: 200, items: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } } } } } },
+    async (req): Promise<Fait> => { await effacerClient(base, await numeroDe(req.params.id), req.body.avisASupprimer); return { action: null }; });
 
   app.get<{ Querystring: { q: string } }>('/recherche', { schema: { querystring: { type: 'object', additionalProperties: false, required: ['q'], properties: { q: { type: 'string', maxLength: 80, pattern: '\\S' } } } } }, async (req): Promise<Trouvailles> => {
     const q = req.query.q.trim();
@@ -76,7 +81,7 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
     const [commandes, clients, eleveurs] = await Promise.all([
       base.query<Trouvailles['commandes'][number]>(`SELECT c.id, coalesce(c.nom_donne, cl.nom) AS nom, c.reference, c.statut FROM commande c JOIN client cl ON cl.id = c.client_id
         WHERE ${dans('c.reference', 'coalesce(c.nom_donne, cl.nom)', 'cl.nom', 'c.lieu')} OR ${numero('cl.telephone')} ORDER BY c.cree_le DESC, c.id DESC LIMIT 5`, v),
-      base.query<Trouvailles['clients'][number]>(`SELECT cl.id, cl.nom, cl.telephone FROM client cl WHERE ${dans('cl.nom')} OR ${numero('cl.telephone')} ORDER BY lower(cl.nom), cl.id LIMIT 4`, v),
+      base.query<Trouvailles['clients'][number]>(`SELECT cl.id, cl.nom, cl.telephone FROM client cl WHERE cl.telephone IS NOT NULL AND (${dans('cl.nom')} OR ${numero('cl.telephone')}) ORDER BY lower(cl.nom), cl.id LIMIT 4`, v),
       base.query<Trouvailles['eleveurs'][number]>(`SELECT e.id, e.nom, e.zone FROM eleveur e WHERE ${dans('e.nom', 'e.zone')} OR ${numero(`coalesce(e.telephone, '')`)} ORDER BY lower(e.nom), e.id LIMIT 4`, v),
     ]);
     return { commandes: commandes.rows, clients: clients.rows, eleveurs: eleveurs.rows };

@@ -14,18 +14,18 @@ const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique =>
   photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
-const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'],
+const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }],
   fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
-const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, nom: 'Awa', telephone: '+221770001122',
+const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, gros: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
 // Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
-const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
+const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
-const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
+const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
 const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
@@ -155,7 +155,7 @@ test('Babacar répond de 8 h à minuit, heure de Dakar : 7 h 59, 8 h, 23 h 59 et
   for (const [moment, la] of [['2026-12-28T07:59:59Z', false], ['2026-12-28T08:00:00Z', true], ['2026-12-28T23:59:59Z', true], ['2026-12-29T00:00:00Z', false]] as const) {
     t.mock.timers.setTime(Date.parse(moment));
     for (const ou of ['/', '/babacar']) {
-      const fr = dessiner('fr', ou, avec(24)), wo = dessiner('wo', ou, avec(24));
+      const fr = dessiner('fr', ou, avec(24)).replaceAll('\u00a0', ' '), wo = dessiner('wo', ou, avec(24)).replaceAll('\u00a0', ' ');
       assert.ok(lisible(fr).includes(la ? 'Babacar est disponible. Il répond de 8 h à minuit.' : 'Babacar répond de 8 h à minuit. Vous pouvez déjà lui écrire.'), `${moment} ${ou}`);
       assert.ok(lisible(wo).includes(la ? 'Babacar mungi fi. Dafay tontu 8h ba xaaju guddi.' : 'Babacar dafay tontu 8h ba xaaju guddi. Mën nga ko bind ba noppi.'), `${moment} ${ou}, wolof`);
       assert.equal(/class="heure la"/.test(fr), la, `le point vert, ${moment}`);
@@ -163,7 +163,7 @@ test('Babacar répond de 8 h à minuit, heure de Dakar : 7 h 59, 8 h, 23 h 59 et
     }
   }
   // Si Babacar choisit une autre heure plus tard.
-  assert.ok(lisible(dessiner('fr', '/', avec(22))).includes('Babacar répond de 8 h à 22 h. Vous pouvez déjà lui écrire.'));
+  assert.ok(lisible(dessiner('fr', '/', avec(22)).replaceAll('\u00a0', ' ')).includes('Babacar répond de 8 h à 22 h. Vous pouvez déjà lui écrire.'));
 });
 
 test('le pied de page : ses liens, l’année qui change seule et l’auteur du site', (t) => {

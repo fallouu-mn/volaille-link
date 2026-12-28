@@ -7,7 +7,7 @@ import { appeler } from './api.ts';
 import { APrevenir, attendent } from './APrevenir.tsx';
 import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
-import { arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
+import { accord, arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { Chiffre } from './Gestes.tsx';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { Tiroir } from './Tiroir.tsx';
@@ -38,7 +38,7 @@ export function Stocks() {
       {!donnees ? <Attente /> : (
         <>
           {aRegler.length > 0 && <><h2>Arrivés, il reste à choisir</h2><div className="bloc stocks">{lignes(aRegler)}</div><p className="note">Ils ne sont pas en vente tant que tout n’est pas réglé.</p></>}
-          {aConfirmer.length > 0 && <><h2>À vérifier : sont-ils arrivés ?</h2><div className="bloc stocks">{lignes(aConfirmer)}</div><p className="note">Ils ne sont plus sur le site tant que vous n’avez pas répondu.</p></>}
+          {aConfirmer.length > 0 && <><h2>{'À vérifier\u00a0: sont-\u2060ils arrivés\u00a0?'}</h2><div className="bloc stocks">{lignes(aConfirmer)}</div><p className="note">Ils ne sont plus sur le site tant que vous n’avez pas répondu.</p></>}
           {aRegler.length + aConfirmer.length > 0 && <h2>Disponibles</h2>}
           <div className="bloc stocks">{lignes(par(false))}{!par(false).length && <p className="vide-e">Aucun poulet disponible pour le moment.</p>}</div>
           <h2>Prochains arrivages</h2>
@@ -70,8 +70,8 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
       <div>
         <b>{o.nomType}</b>
         <small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />{etat === 'ARRIVAGE' && !o.compteLe ? 'Arrivage du' : 'Prévus le'} {enDate(o.disponibleLe)}</>}</small>
-        {o.disponibleLe && o.compteLe && <small className="alerte">{arrives(o.arrives!)} sur {o.prevus} annoncés{o.gardes > 0 && `, ${o.gardes} réservés`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
-        {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {o.gardes > 1 ? 'réservés' : 'réservé'} sur {o.stock}</small>}
+        {o.disponibleLe && o.compteLe && <small className="alerte">{arrives(o.arrives!)} sur {o.prevus} {accord(o.prevus ?? 0, 'annoncé')}{o.gardes > 0 && `, ${o.gardes} ${accord(o.gardes, 'réservé')}`}{o.gardes > o.stock && ` : il en manque ${o.gardes - o.stock}`}</small>}
+        {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {accord(o.gardes, 'réservé')} sur {o.stock}</small>}
         {o.disponibleLe && !o.compteLe && o.demandes > 0 && <small className={o.gardes + o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'}, pas encore accepté{o.demandes > 1 && 's'}{o.gardes + o.demandes > o.stock && ` : il en manque ${o.gardes + o.demandes - o.stock}`}</small>}
         {o.attentes > 0 && !o.enVente && <small className="demandes">{attendent(o.attentes)} ces poulets</small>}
         {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}

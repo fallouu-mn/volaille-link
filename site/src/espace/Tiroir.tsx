@@ -6,7 +6,7 @@ import { useDonnees } from './Donnees.tsx';
 export function Tiroir({ titre, fermer, garderBandeau = false, children }: { titre: string; fermer: () => void; /** Ce panneau suit une action : son « Annuler » reste visible. */ garderBandeau?: boolean; children: ReactNode }) {
   const panneau = useRef<HTMLElement>(null);
   const id = useId();
-  const { taire } = useDonnees();
+  const { taire, placer } = useDonnees();
   const echap = useEffectEvent((e: KeyboardEvent) => { if (e.key === 'Escape') fermer(); });
   useEffect(() => {
     const cadre = document.querySelector<HTMLElement>('.cadre');
@@ -29,6 +29,8 @@ export function Tiroir({ titre, fermer, garderBandeau = false, children }: { tit
         <div className="ft"><h2 id={id}>{titre}</h2>
           <button type="button" aria-label="Fermer" onClick={fermer}><svg viewBox="0 0 20 20" stroke="currentColor" strokeWidth={3} strokeLinecap="round" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" /></svg></button></div>
         {children}
+        {/* La place de « Annuler » quand ce panneau est ouvert : dedans, jamais à cheval sur son bord. */}
+        <div ref={placer} />
       </aside>
     </>, document.getElementById('tiroirs')!);
 }

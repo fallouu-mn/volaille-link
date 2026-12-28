@@ -4,7 +4,7 @@ import type { AjoutCommande, ChangementCommande, CommandeChangee, CommandeEspace
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
-import { ditJour, entier, francs, GENRES, quoi } from './mots.ts';
+import { ditJour, entier, francs, GENRES, quoiTout } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
 export const Etiquette = ({ statut }: { statut: Statut }) => <span className={`st ${statut.toLowerCase()}`}>{NOMS_STATUT[statut]}</span>;
@@ -17,7 +17,7 @@ export function LigneCommande({ commande: c, avant }: { commande: CommandeEspace
   return (
     <button type="button" className="rg" onClick={() => { avant?.(); ouvrir(c.id); }}>
       <span className="vig" style={{ background: fondPoulet(c.typeId ?? 1, 1) }}><Poulet typeId={c.typeId ?? 1} /></span>
-      <span className="m"><b>{c.nom}</b><small>{quoi(c)}, {c.pretACuire ? 'prêt à cuire' : 'vivant'}<br />{c.lieu}, {ditJour(c.dateSouhaitee)}</small></span>
+      <span className="m"><b>{c.nom}</b><small>{quoiTout(c)}<br />{c.lieu}, {ditJour(c.dateSouhaitee)}</small></span>
       <span className="dr"><Etiquette statut={c.statut} /><small>{argent(c)}</small></span>
     </button>
   );

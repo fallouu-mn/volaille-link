@@ -14,7 +14,7 @@ import { FilFormulaire } from './Fil.tsx';
 import { Heure } from './Heure.tsx';
 import { Lettre, TROU, TROU_LIEU, TROU_NUMERO } from './Lettre.tsx';
 import { garder, lire, type Client } from './memoire.ts';
-import { enDate, nombre, nomType } from './mots.ts';
+import { enDate, enEtat, nombre, nomType } from './mots.ts';
 import { Choix, Quantite } from './Quantite.tsx';
 import { appeler, code } from './reseau.ts';
 
@@ -31,10 +31,11 @@ export function Commande() {
   const { key } = useLocation();
   const fait = (useLocation().state as { fait?: Fait } | null)?.fait;
   // Un formulaire neuf à chaque ouverture ; l'enregistrement remplace l'entrée de l'historique sans repartir de zéro.
-  return demande && <Fenetre large={demande.quoi !== 'prevenir'} titre={fait ? 'f_ok' : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
+  return demande && <Fenetre large={demande.quoi !== 'prevenir'} fini={Boolean(fait)} titre={fait ? (fait === 'prevenu' ? 'f_note' : 'f_ok') : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
 }
 
-function Fenetre({ titre, large, children }: { large: boolean; titre: CleTexte & ('f_ok' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
+/** `fini` : il ne reste qu'une phrase et un bouton, la fenêtre prend la hauteur de son contenu. */
+function Fenetre({ titre, large, fini, children }: { large: boolean; fini: boolean; titre: CleTexte & ('f_ok' | 'f_note' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
   const { t } = useLangue();
   const { fermer } = useFeuille();
   const boite = useRef<HTMLDialogElement>(null), corps = useRef<HTMLDivElement>(null);
@@ -47,7 +48,7 @@ function Fenetre({ titre, large, children }: { large: boolean; titre: CleTexte &
   }, []);
   useEffect(() => { corps.current?.scrollTo(0, 0); }, [titre]);
   return (
-    <dialog className={large ? 'feuille large' : 'feuille'} ref={boite} aria-labelledby="f-titre" onCancel={(e) => { e.preventDefault(); fermer(); }} onPointerDown={(e) => { if (e.target === boite.current) fermer(); }}>
+    <dialog className={`feuille${large ? ' large' : ''}${fini ? ' fini' : ''}`} ref={boite} aria-labelledby="f-titre" onCancel={(e) => { e.preventDefault(); fermer(); }} onPointerDown={(e) => { if (e.target === boite.current) fermer(); }}>
       <div className="corps" ref={corps}>
         <div className="ft"><h2 id="f-titre">{t(titre)}</h2><button type="button" aria-label={t('a_fermer')} onClick={fermer}><Icone nom="fermer" epaisseur={3} /></button></div>
         {children}
@@ -59,7 +60,8 @@ function Fenetre({ titre, large, children }: { large: boolean; titre: CleTexte &
 function Merci({ fait }: { fait: Fait }) {
   const { t } = useLangue();
   const { fermer } = useFeuille();
-  if (fait === 'prevenu') return <div className="merci"><Relie vous={t('vous')} /><p role="status">{t('ok_prev')}</p><button type="button" className="btn" onClick={fermer}>{t('a_fermer')}</button></div>;
+  // La demande est enregistrée, mais seul le client peut envoyer le message : le site ne dit jamais qu'il est parti.
+  if (fait === 'prevenu') return <div className="merci"><Relie vous={t('vous')} arrive /><p role="status">{t('ok_prev')}</p><button type="button" className="btn" onClick={fermer}>{t('a_fermer')}</button></div>;
   return (
     <div className="cote">
       <div className="merci">
@@ -82,6 +84,7 @@ function Formulaire({ demande }: { demande: Demande }) {
   const [client, setClient] = useState<Client>(() => ({ nom: '', telephone: '', genre: 'PARTICULIER', lieu: '', date: '', ...lire('client') }));
   const [quantite, setQuantite] = useState(demande.quoi === 'prevenir' ? 1 : demande.quantite);
   const [pret, setPret] = useState(demande.quoi === 'prevenir' ? false : demande.pretACuire ?? false);
+  const [typeId, setTypeId] = useState((demande.quoi === 'gros' && demande.typeId) || null);
   const [erreur, setErreur] = useState<Erreur | null>(null);
   // Ce qu'il reste à réserver, quand le serveur a refusé un nombre trop grand. 0 : l'arrivage est complet.
   const [reste, setReste] = useState<number | null>(null);
@@ -91,6 +94,8 @@ function Formulaire({ demande }: { demande: Demande }) {
 
   const offre = 'offreId' in demande ? contenu?.offres.find((o) => o.id === demande.offreId) : undefined;
   if (!contenu) return <p role="status" className="recap">{t('charge')}</p>;
+  // Pour une grande quantité, le type est un choix du client. Un type retiré depuis redevient « Babacar me conseille ».
+  const type = offre ?? contenu.accueil.types.find((x) => x.id === typeId);
   if (!gros && !offre) return <div className="merci"><p role="alert">{t('err_offre')}</p><Link className="btn" to="/poulets">{t('voir')}</Link><Ecrire className="link" /></div>;
   const seuil = contenu.accueil.seuilAvance;
   // Un arrivage ne dépasse jamais ce qu'il reste à réserver, même si le formulaire était ouvert avant, ou rouvert après un rechargement.
@@ -101,7 +106,7 @@ function Formulaire({ demande }: { demande: Demande }) {
   const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
 
   // Mot pour mot ce que le serveur écrira : la même fonction, avec les mêmes valeurs. Seul le numéro de commande n'existe pas encore.
-  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: offre ? nomType(offre, langue) : null, pretACuire: pret, zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
+  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, gros, pretACuire: pret, zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
     nom: client.nom.trim() || TROU, genre: nomGenre(client.genre, langue), telephone: normaliserNumeroClient(client.telephone) ?? (client.telephone.trim() || TROU), lieu: client.lieu.trim() || TROU_LIEU, region: devinerRegion(client.lieu), date: client.date || null, avance: quantite >= seuil }, langue);
 
   const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
@@ -123,7 +128,7 @@ function Formulaire({ demande }: { demande: Demande }) {
       let r: Response;
       if (prevenir) r = await appeler(`/api/public/offres/${demande.offreId}/attentes`, { nom, telephone: client.telephone, langue, site } satisfies NouvelleAttente);
       else {
-        const corps = { offreId: offre?.id ?? null, quantite, pretACuire: pret, nom, telephone: client.telephone, genre: client.genre, lieu, dateSouhaitee: client.date || null, langue, site } satisfies Omit<NouvelleCommande, 'cle'>;
+        const corps = { offreId: offre?.id ?? null, typeId: offre ? null : type ? typeId : null, quantite, pretACuire: pret, nom, telephone: client.telephone, genre: client.genre, lieu, dateSouhaitee: client.date || null, langue, site } satisfies Omit<NouvelleCommande, 'cle'>;
         // Le même envoi, refait après une coupure, garde son code : la commande n'est pas enregistrée deux fois.
         const texte = JSON.stringify(corps);
         if (dernier.current.corps !== texte) dernier.current = { corps: texte, cle: code() };
@@ -137,7 +142,7 @@ function Formulaire({ demande }: { demande: Demande }) {
         return;
       }
       const fait: Fait = prevenir ? 'prevenu' : await r.json() as CommandeCreee;
-      if (!prevenir) garder('derniere', { offreId: offre?.id ?? null, typeId: offre?.typeId ?? null, nomFr: offre?.nomFr ?? '', nomWo: offre?.nomWo ?? '', zone: offre?.zone ?? '', quantite, pretACuire: pret });
+      if (!prevenir) garder('derniere', { offreId: offre?.id ?? null, typeId: offre ? offre.typeId : type ? typeId : null, nomFr: type?.nomFr ?? '', nomWo: type?.nomWo ?? '', zone: offre?.zone ?? '', quantite, pretACuire: pret });
       void aller(pathname, { replace: true, state: { demande, fait } });
       // Beaucoup de téléphones refusent cette ouverture automatique : le grand bouton reste affiché.
       if (fait !== 'prevenu') window.open(fait.lienWhatsApp, '_blank', 'noopener');
@@ -150,7 +155,8 @@ function Formulaire({ demande }: { demande: Demande }) {
       <div className="rempli">
         {gros ? <p className="recap">{t('gros_p')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
         <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
-          {gros && <div><span className="lab">{t('comment')}</span><Choix pret={pret} changer={setPret} /></div>}
+          {gros && <div><span className="lab">{t('quel')}</span><div className="types" role="group" aria-label={t('quel')}><button type="button" aria-pressed={!type} onClick={() => setTypeId(null)}>{t('conseil')}</button>{contenu.accueil.types.map((x) => <button type="button" key={x.id} aria-pressed={type === x} onClick={() => setTypeId(x.id)}>{nomType(x, langue)}</button>)}</div></div>}
+          {gros && <div><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={setPret} /></div>}
           {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
           <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
           <div className={prevenir ? undefined : 'deux'}>
@@ -185,7 +191,7 @@ function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite?: 
   return (
     <div className="choisi">
       <span className="img" style={{ background: fondPoulet(o.typeId, 1) }}><Image offre={o} mention={false} /></span>
-      <p><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{t(pret ? 'pret' : 'vivant')}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
+      <p><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
       {quantite !== undefined && <p className="combien"><span className="num">{nombre(quantite)}</span><span>{t(quantite > 1 ? 'poulets' : 'poulet')}</span></p>}
     </div>
   );

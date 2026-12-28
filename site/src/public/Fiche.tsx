@@ -85,14 +85,14 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
           </dl>
           {o.stock > 0 && (
             <>
-              <div ref={partie}><span className="lab">{t('comment')}</span><Choix pret={pret} changer={preparer} /></div>
+              <div ref={partie}><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={preparer} /></div>
               <div ref={nombres}>
               <label className="lab" htmlFor="q">{t('combien')}</label>
               <Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} />
               <div className="vite">{[10, 25, 50, 100].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
               <div className={quantite >= seuil ? 'avance on' : 'avance'} aria-hidden={quantite < seuil}><div><p>{remplir(t('avance'), { seuil })}</p></div></div>
               </div>
-              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret })}>{t('gros_b')}</button></p>
+              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret, typeId: o.typeId })}>{t('gros_b')}</button></p>
             </>
           )}
           <div className="agir">

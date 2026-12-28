@@ -19,7 +19,7 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
-  avis: ['publie', 'accord_nom'],
+  avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le'],
   reglage: ['whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];

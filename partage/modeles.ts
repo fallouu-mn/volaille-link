@@ -22,6 +22,8 @@ export type GenreClient = 'PARTICULIER' | 'RESTAURANT' | 'HOTEL' | 'TRAITEUR';
 export interface NouvelleCommande {
   /** null pour une demande « Grande quantité ». */
   offreId: number | null;
+  /** Le type voulu pour une grande quantité. null : « Babacar me conseille ». Avec une offre, le type est celui de l'offre. */
+  typeId: number | null;
   quantite: number;
   pretACuire: boolean;
   nom: string;
@@ -49,6 +51,8 @@ export interface Accueil {
   /** Poulets disponibles maintenant, sans les arrivages. */
   disponibles: number;
   whatsapp: string; heureDebut: number; heureFin: number; seuilAvance: number; moyensPaiement: Moyen[];
+  /** Les types que Babacar vend, pour « Quel poulet ? ». */
+  types: { id: number; nomFr: string; nomWo: string }[];
   fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
   vocalUrl: string | null;
   /** Babacar : son visage, au travail, en livraison. Une photo absente ne laisse aucune trace sur le site. */
@@ -94,17 +98,17 @@ export interface AEffacer {
   /** Tous les noms donnés avec ce numéro. */
   noms: string[]; lieux: string[];
   commandes: string[]; attentes: number;
-  /** Les mots de ses avis : ils restent sans son nom, à relire. `avisMemeNom` : avis ajoutés sans commande, au même nom. */
-  avis: string[]; avisMemeNom: number;
+  /** Ses avis restent sans son nom, sauf si Babacar choisit de les supprimer aussi. `memeNom` : avis ajouté sans commande, au même nom. Il n'est peut-être pas de lui. */
+  avis: { id: number; texte: string; memeNom: boolean }[];
   /** Ce qui empêche d'effacer, en phrases simples. Vide : on peut. */
   empechements: string[];
 }
 /** `commandeId` null : un ancien client, sans commande sur le site. `nomClient` reste dans l'espace. */
-export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accordNom: boolean; recuLe: string }
+export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accord: boolean; accordLe: string | null; accordNom: boolean; accordNomLe: string | null; recuLe: string }
 export interface AvisADemander { commandeId: number; reference: string; nom: string; genre: GenreClient; telephone: string; quantite: number; region: 'DAKAR' | 'AUTRE_REGION'; livreeLe: string; demandeLe: string | null; message: string }
 export interface LesAvis { avis: AvisEspace[]; aDemander: AvisADemander[] }
-export interface NouvelAvis { commandeId: number | null; genre: GenreClient; zone: string; nom: string | null; texte: string; accord: boolean; accordNom: boolean }
-export type ChangementAvis = Partial<Pick<AvisEspace, 'publie' | 'accordNom'>>;
+export interface NouvelAvis { commandeId: number | null; genre: GenreClient; zone: string; nom: string | null; texte: string; /** Sans cet accord, l'avis est gardé sans être publié. */ accord: boolean; accordNom: boolean }
+export type ChangementAvis = Partial<Pick<AvisEspace, 'accord' | 'publie' | 'accordNom'>>;
 /** Un « Prévenez-moi », avec le message prêt dans la langue du client. */
 export interface ClientAPrevenir { id: number; nom: string; telephone: string; langue: 'fr' | 'wo'; demandeLe: string; prevenuLe: string | null; message: string }
 export interface NouvelleOffre {
@@ -184,5 +188,7 @@ export interface Benefices {
   resteAEncaisser: number;
   parEleveur: { eleveurId: number; nom: string; zone: string; gagne: number }[]; commandes: CommandeEspace[];
 }
-export interface ClientEspace { id: number; nom: string; telephone: string | null; genre: GenreClient; commandes: number; poulets: number; lieu: string | null; exemple: boolean }
-export interface Trouvailles { commandes: { id: number; nom: string; reference: string; statut: Statut }[]; clients: { id: number; nom: string; telephone: string | null }[]; eleveurs: { id: number; nom: string; zone: string }[] }
+/** `effaces` : combien de clients ont été effacés. Ils ne sont plus dans la liste, leurs commandes restent dans les comptes. */
+export interface LesClients { clients: ClientEspace[]; effaces: number }
+export interface ClientEspace { id: number; nom: string; telephone: string; genre: GenreClient; commandes: number; poulets: number; lieu: string | null; exemple: boolean }
+export interface Trouvailles { commandes: { id: number; nom: string; reference: string; statut: Statut }[]; clients: { id: number; nom: string; telephone: string }[]; eleveurs: { id: number; nom: string; zone: string }[] }

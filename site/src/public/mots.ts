@@ -1,11 +1,13 @@
-import { jourDakar, type Langue } from '../../../partage/metier.ts';
+import { etatPoulets, jourDakar, type Langue } from '../../../partage/metier.ts';
 import type { Accueil, Moyen, OffrePublique } from '../../../partage/modeles.ts';
-import { MOYENS, remplir, TEXTES } from '../../../partage/textes.ts';
+import { GENRES, MOYENS, remplir, TEXTES } from '../../../partage/textes.ts';
 
 const rang = (l: Langue): 0 | 1 => (l === 'wo' ? 1 : 0);
 
 /** « 1 250 », avec une espace qui ne se coupe pas. */
-export const nombre = (n: number): string => String(n).replace(/(?<=\d)(?=(\d{3})+$)/g, '\u202f');
+export const nombre = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+/** « Vivant », ou « Vivants » à partir de deux. */
+export const enEtat = (quantite: number, pret: boolean, langue: Langue): string => { const e = etatPoulets(quantite, pret, langue); return e[0]!.toUpperCase() + e.slice(1); };
 
 /** « 10 janvier », dans la langue choisie. Les mois viennent de nos textes : tous les téléphones ne connaissent pas le wolof. */
 export function enDate(jour: string, langue: Langue): string {
@@ -35,7 +37,11 @@ export const nomType = (o: Pick<OffrePublique, 'nomFr' | 'nomWo'>, langue: Langu
 /** « 1,5 à 1,8 kg » devient « 1,5 – 1,8 kg » : se lit dans les deux langues. « kg » ne passe jamais seul à la ligne. */
 export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, ' – ').replace(/\s+kg$/, '\u00a0kg');
 /** Le numéro de Babacar, facile à lire : « +221 77 483 63 90 ». */
-export const enNumero = (n: string): string => n.replace(/^(\+221)(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5');
+export const enNumero = (n: string): string => n.replace(/^(\+221)(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1\u00a0$2\u00a0$3\u00a0$4\u00a0$5');
+
+const simple = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Le nom montré dit déjà le genre : « Restaurant Chez Mame ». On ne l'écrit pas une deuxième fois. */
+export const ditGenre = (a: Pick<Accueil['avis'][number], 'nom' | 'genre'>): boolean => ([0, 1] as const).some((l) => simple(a.nom ?? '').split(/[^\p{L}]+/u).includes(simple(TEXTES.quis[l][GENRES.indexOf(a.genre)]!)));
 
 /** « 8 h », et « minuit » pour 0 ou 24, jamais « 24 h ». */
 export const enHeure = (h: number, langue: Langue): string => (h % 24 === 0 ? TEXTES.minuit : TEXTES.heure)[rang(langue)].replace('{n}', String(h));

@@ -78,7 +78,7 @@ test('un même numéro écrit autrement donne un seul client, même en même tem
   const fixe = await commander(t, 1, { telephone: '33 823 45 67' }), etranger = await commander(t, 1, { telephone: '+33 (0)6 12 34 56 78' });
   assert.deepEqual([fixe.telephone, etranger.telephone], ['+221338234567', '+33612345678']);
   assert.equal((await commander(t, 1, { telephone: '0033 6 12 34 56 78' })).clientId, etranger.clientId);
-  const clients = (await demander('GET', '/clients')).filter((c: { telephone: string }) => c.telephone === '+221775554433');
+  const clients = (await demander('GET', '/clients')).clients.filter((c: { telephone: string }) => c.telephone === '+221775554433');
   assert.deepEqual(clients.map((c: { commandes: number; poulets: number }) => [c.commandes, c.poulets]), [[4, 4]]);
   assert.equal((await demander('GET', `/commandes?client=${r[0]!.clientId}`)).total, 4);
 });

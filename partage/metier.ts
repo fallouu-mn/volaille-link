@@ -161,13 +161,16 @@ export function manquePourPrix(c: { prixVente: number | null; region: Region; li
   if (!c.prixVente) return 'Mettez le prix par poulet.';
   return livraisonDecidee(c.region, c.livraisonClient, c.livraisonOfferte) ? null : 'Mettez le montant de la livraison, ou choisissez « Offerte ».';
 }
-const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
+export const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
+/** « vivant » pour un seul poulet, « vivants » pour plusieurs. Le wolof garde la même forme. */
+export const etatPoulets = (quantite: number, pretACuire: boolean, langue: Langue = 'fr'): string =>
+  langue === 'wo' ? (pretACuire ? 'pare ngir togg' : 'buy dund') : quantite > 1 ? (pretACuire ? 'prêts à cuire' : 'vivants') : pretACuire ? 'prêt à cuire' : 'vivant';
 /** L'état de la répartition, en une phrase. */
 export const phraseRepartition = (quantite: number, repartie: number): string =>
   repartie === quantite ? `${poulets(quantite)} chez vos éleveurs, c’est bon` : repartie < quantite ? `Il manque ${poulets(quantite - repartie)}` : `${poulets(repartie - quantite)} en trop`;
 
 /** 1210000 devient « 1 210 000 F ». */
-export const francs = (n: number): string => `${String(n).replace(/(?<=\d)(?=(\d{3})+$)/g, ' ')} F`;
+export const francs = (n: number): string => `${String(n).replace(/\B(?=(\d{3})+$)/g, ' ')} F`;
 
 /** Le jour à Dakar, « AAAA-MM-JJ ». Dakar est à l'heure universelle toute l'année. */
 export const jourDakar = (quand: Date = new Date()): string => quand.toISOString().slice(0, 10);
@@ -191,6 +194,8 @@ export interface Demande {
   genre: string;
   /** La date de l'arrivage réservé, sinon null. */
   arrivage: string | null;
+  /** « Grande quantité » : le type et la date peuvent manquer, le message le dit. */
+  gros: boolean;
   lieu: string; region: Region; date: string | null; avance: boolean;
 }
 
@@ -198,26 +203,27 @@ export interface Demande {
 export function messageClient(d: Demande, langue: Langue): string {
   const m = (fr: string, wo: string): string => (langue === 'wo' ? wo : fr);
   const jour = (j: string): string => j.split('-').reverse().join('/');
-  const quoi = d.type ? `${d.quantite} × ${d.type}` : `${d.quantite} ${m(d.quantite > 1 ? 'poulets' : 'poulet', 'ginaar')}`;
+  const quoi = d.type ? `${d.quantite} × ${d.type}` : m(poulets(d.quantite), `${d.quantite} ginaar`);
   return [
     m('Bonjour Babacar, je souhaite commander sur Volaille Link.', 'Salaamaalekum Babacar, bëgg naa komaande ci Volaille Link.'), '',
-    `${m('Commande', 'Komaand')} : ${d.reference}`,
-    `${m('Produit', 'Ginaar')} : ${quoi}, ${d.pretACuire ? m('prêt à cuire', 'pare ngir togg') : m('vivant', 'buy dund')}`,
+    `${m('Demande', 'Laaj')} : ${d.reference}`,
+    `${m('Produit', 'Ginaar')} : ${quoi}, ${etatPoulets(d.quantite, d.pretACuire, langue)}`,
+    d.gros && !d.type && m('Type : conseillez-moi', 'Xeetu ginaar : digal ma'),
     d.zone && `${m('Zone de l’éleveur', 'Barab')} : ${d.zone}`,
     d.arrivage && `${m('Arrivage du', 'Ginaar yi di ñëw')} : ${jour(d.arrivage)}`,
     `${m('Nom', 'Tur')} : ${d.nom} (${d.genre.toLowerCase()})`, `Tel : ${d.telephone}`,
     `${m('Livraison', 'Yóbbu')} : ${d.lieu} (${d.region === 'DAKAR' ? m('gratuite', 'amul fay') : m('payante', 'dañuy fay')})`,
-    d.date && `${m('Date', 'Kañ')} : ${jour(d.date)}`,
+    d.date ? `${m('Date', 'Kañ')} : ${jour(d.date)}` : d.gros && m('Date : à voir ensemble', 'Kañ : dinanu ko waxtaan'),
     d.avance && m('J’ai noté que la moitié du prix est à verser d’avance.', 'Xam naa ne dinaa jiital genn-wàllu njëg li.'), '',
     m('Quel est votre prix ?', 'Ñaata la ?'),
   ].filter((x): x is string => typeof x === 'string').join('\n');
 }
 
-export function messagePrix(reference: string, type: string, pretACuire: boolean, lieu: string, c: Commande): string {
+export function messagePrix(reference: string, type: string | null, pretACuire: boolean, lieu: string, c: Commande): string {
   const k = calculer(c);
   return [
-    `Bonjour, voici le prix de votre commande ${reference}.`, '',
-    `${c.quantite} × ${type}, ${pretACuire ? 'prêt à cuire' : 'vivant'} : ${francs(c.prixVente * c.quantite)}`,
+    `Bonjour, voici le prix de votre demande ${reference}.`, '',
+    `${type ? `${c.quantite} × ${type}` : poulets(c.quantite)}, ${etatPoulets(c.quantite, pretACuire)} : ${francs(c.prixVente * c.quantite)}`,
     `Livraison à ${lieu} : ${c.livraisonClient === 0 ? 'gratuite' : francs(c.livraisonClient)}`, `Total : ${francs(k.total)}`, '',
     ...(k.avance ? [`Avance à verser : ${francs(k.avance)}`, `Reste à payer après la livraison : ${francs(k.total - k.avance)}`]
       : ['Vous payez après la livraison.']), '', 'Vous confirmez ?',

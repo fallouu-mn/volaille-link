@@ -1,4 +1,5 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Aujourdhui, Eleveur, Fait, OffreEspace, Reglages, TypePoulet } from '../../../partage/modeles.ts';
 import { appeler, ErreurApi } from './api.ts';
 
@@ -19,6 +20,8 @@ interface Valeur {
   dire: (phrase: string) => void;
   /** Un panneau s'ouvre : le bandeau ne doit pas cacher son bouton. */
   taire: () => void;
+  /** Un panneau ouvert donne la place où montrer le bandeau. */
+  placer: (place: HTMLElement | null) => void;
   /** Augmente à chaque rechargement : les écrans qui lisent autre chose relisent aussi. */
   tour: number;
   /** La commande ouverte dans le panneau, depuis n'importe quel écran. */
@@ -40,6 +43,7 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
   const [panne, setPanne] = useState('');
   const [enAttente, setEnAttente] = useState<Record<number, number>>({});
   const [bandeau, setBandeau] = useState<{ phrase: string; action: number | null } | null>(null);
+  const [place, placer] = useState<HTMLElement | null>(null);
   const [tour, setTour] = useState(0);
   const [commande, ouvrir] = useState<number | null>(null);
   const lot = useRef(new Map<number, { total: number; minuteur: number }>());
@@ -136,15 +140,18 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
     const stock = Math.max(0, o.stock + (enAttente[o.id] ?? 0));
     return stock === o.stock ? o : { ...o, stock, stockReference: Math.max(o.stockReference, stock) };
   }) }, [donnees, enAttente]);
-  const valeur = useMemo<Valeur>(() => ({ donnees: visibles, panne, charger, faire, varier, fixer, dire, taire, tour, commande, ouvrir }), [visibles, panne, charger, faire, varier, fixer, dire, taire, tour, commande]);
+  const valeur = useMemo<Valeur>(() => ({ donnees: visibles, panne, charger, faire, varier, fixer, dire, taire, placer, tour, commande, ouvrir }), [visibles, panne, charger, faire, varier, fixer, dire, taire, tour, commande]);
 
+  const note = (
+    <div className={bandeau ? 'toast la' : 'toast'} role="status">
+      {bandeau && <><span>{bandeau.phrase}</span>{bandeau.action !== null && <button type="button" onClick={() => annuler(bandeau.action!)}>Annuler</button>}</>}
+    </div>
+  );
   return (
     <Contexte value={valeur}>
       {children}
       <div id="tiroirs" />
-      <div className={bandeau ? 'toast la' : 'toast'} role="status">
-        {bandeau && <><span>{bandeau.phrase}</span>{bandeau.action !== null && <button type="button" onClick={() => annuler(bandeau.action!)}>Annuler</button>}</>}
-      </div>
+      {place ? createPortal(note, place) : note}
     </Contexte>
   );
 }

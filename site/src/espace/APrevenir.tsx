@@ -16,7 +16,8 @@ export function APrevenir({ offre: o, fermer }: { offre: OffreEspace; fermer: ()
       <p className="note">Le message est déjà écrit. C’est vous qui l’envoyez.</p>
       {!clients ? <Attente lecture={lecture} /> : clients.map((c) => <Client key={c.id} client={c} />)}
       {clients?.length === 0 && <p className="note">Plus personne n’attend ces poulets.</p>}
-      <button type="button" className="btn" onClick={fermer}>J’ai fini</button>
+      {/* Ferme seulement la liste : ceux qui n'ont pas été écrits attendent toujours. */}
+      <div className="sec"><button type="button" onClick={fermer}>J’ai fini</button></div>
     </Tiroir>
   );
 }
@@ -26,8 +27,8 @@ function Client({ client: c }: { client: ClientAPrevenir }) {
   const fixe = estFixe(c.telephone), prevenu = c.prevenuLe !== null;
   const noter = () => { if (!prevenu) faire(`${c.nom} : noté comme prévenu`, () => appeler<Fait>(`/espace/attentes/${c.id}/prevenir`, 'POST')).catch((e: unknown) => dire(phraseErreur(e))); };
   return (
-    <div className={prevenu ? 'part prevenu' : 'part'}>
-      <span><b>{c.nom}</b><small>{numero(c.telephone)}{c.langue === 'wo' && ', en wolof'}<br />{prevenu ? 'Prévenu' : `Attend depuis le ${leJour(c.demandeLe)}`}</small></span>
+    <div className={prevenu ? 'part attendu prevenu' : 'part attendu'}>
+      <span><b>{c.nom}</b><span className="no">{numero(c.telephone)}</span><small>{prevenu ? 'Prévenu' : `Attend depuis le ${leJour(c.demandeLe)}`}{c.langue === 'wo' && ', message en wolof'}</small></span>
       <a className={prevenu ? 'link' : 'ecrire'} href={fixe ? `tel:${c.telephone}` : lienWhatsApp(c.telephone, c.message)} {...(!fixe && { target: '_blank', rel: 'noopener noreferrer' })} aria-label={`${fixe ? 'Appeler' : 'Écrire à'} ${c.nom}`} onClick={noter}>{fixe ? 'Appeler' : prevenu ? 'Rouvrir' : 'Écrire'}</a>
     </div>
   );

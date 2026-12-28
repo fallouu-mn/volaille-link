@@ -171,7 +171,7 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. L'étape 5 est validée
   - Relire en wolof avec Babacar : `h_la`, `h_non`, `minuit` (« xaaju guddi »), `pied_p`, `p_conditions` (« Sàrti jaay gi »), `p_confidentialite` (« Sutura »), `p_mentions` (« Ñi yor sit bi »), `realise`, `version`, `en_francais`.
 
 ## Étape 6, parties 1 à 4 et trois idées de design
-Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Fini, en attente de l'avis de Fallou.
+Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses corrections sont dans la partie suivante.
 
 - **Réglages :** heures, seuil de l'avance, moyens de paiement, numéro WhatsApp, mot de passe.
 - **Design :** le message WhatsApp se remplit à chaque choix, la barre de stock seulement sous 30 %, le fil orange de l'accueil à la coche.
@@ -189,3 +189,12 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Fini, en attente de l'a
 - **Reste :**
   - Accord de Fallou, puis idées 3, 4, 5 et 7, puis parties 5 à 7 (photos et vocal, partage et fêtes, notifications).
   - Relire en wolof avec Babacar : `lettre_h`, `lettre_n`, `lettre_v` et la page « Sutura » dans `partage/textes.ts`, `messageRetour` et `messageAvis` dans `partage/metier.ts`.
+
+## Étape 6, corrections demandées par Fallou
+- **Espace :** nom et numéro en grand dans « Clients à prévenir », « Aujourd'hui » avec une ligne par partie vide et ce qui presse en haut, « Annuler » dans le panneau ouvert, rouge pour les actions définitives.
+- **Site :** « Quel poulet ? » pour une grande quantité, « Date : à voir ensemble », « Dernière étape : envoyez votre message », « demande » avant le prix, « vivant » ou « vivants », fenêtre à la hauteur de son contenu, plus de contour orange autour.
+- **Avis :** accords éteints au départ et datés, « Garder sans publier », genre pas répété.
+- **Effacer un client :** son avis au même endroit, clients effacés comptés en bas de la liste, rappel pour WhatsApp.
+- **Aussi corrigé :** trois calculs utilisaient une écriture que les iPhone d'avant iOS 16.4 ne lisent pas. Tout le site serait resté blanc.
+- **Preuves :** `npm run verifier` : 67 tests rapides sur 67, site construit, 17 contrôles à l'écran sur 17. Tests avec la base touchés par ces changements : 58 sur 58. Les tests complets avec la base sont refaits à la fin.
+- **À relire en wolof avec Babacar :** `encore_t`, `av_p`, `gros_p`, `quel`, `conseil`, `f_cmd`, `f_ok`, `f_note`, `ok_p`, `ok_ref`, `ok_prev`, `dispo_un` dans `partage/textes.ts`, et dans le message (`partage/metier.ts`) : « Laaj », « Xeetu ginaar : digal ma », « Kañ : dinanu ko waxtaan ».

@@ -32,7 +32,7 @@ test('demander un avis : après la livraison seulement, une fois, avec « Annule
 
 test('sans accord, rien n’est publié ; le nom demande son propre accord', async () => {
   const c = await livrer('NOM-DU-CLIENT');
-  await demander('POST', '/avis', avis({ accord: false }), 400);
+  await demander('POST', '/avis', avis({ accord: false, accordNom: true, nom: 'Awa' }), 400);
   await demander('POST', '/avis', avis({ accordNom: true, nom: '  ' }), 400);
   await demander('POST', '/avis', avis({ commandeId: c.id, genre: 'RESTAURANT', zone: 'Dakar', nom: 'NOM-DU-CLIENT', texte: 'Sans mon nom.' }), 201);
   assert.deepEqual((await surLAccueil()).map(({ id: _, ...x }) => x), [{ texte: 'Sans mon nom.', genre: 'RESTAURANT', zone: 'Dakar', nom: null }]);
@@ -47,9 +47,42 @@ test('sans accord, rien n’est publié ; le nom demande son propre accord', asy
   assert.equal((await surLAccueil())[0]!.nom, null);
   assert.equal((await base.query(`SELECT 1 FROM action_annulable WHERE (avant::text || apres::text) LIKE '%NOM-DU-CLIENT%' AND genre LIKE '%AVIS%'`)).rowCount, 0, 'aucun nom dans « Annuler »');
   // La base refuse aussi.
-  await assert.rejects(base.query('UPDATE avis SET accord = false WHERE id = $1', [a!.id]), /avec_accord/);
-  await assert.rejects(base.query('UPDATE avis SET accord_nom = true, nom = NULL WHERE id = $1', [a!.id]), /nom_avec_accord/);
+  await assert.rejects(base.query('UPDATE avis SET accord = false, accord_le = NULL WHERE id = $1', [a!.id]), /avec_accord/);
+  await assert.rejects(base.query('UPDATE avis SET accord_le = NULL WHERE id = $1', [a!.id]), /date_accord/);
+  await assert.rejects(base.query('UPDATE avis SET accord_nom = true, accord_nom_le = now(), nom = NULL WHERE id = $1', [a!.id]), /nom_avec_accord/);
   await demander('POST', `/avis/${a!.id}/supprimer`);
+});
+
+test('sans accord, l’avis est gardé et reste privé ; la date de chaque accord est notée, et retirer l’accord cache l’avis', async () => {
+  await demander('POST', '/avis', avis({ accord: false, nom: 'Awa', texte: 'Gardé pour moi.' }), 201);
+  assert.deepEqual(await surLAccueil(), []);
+  const lire = async () => (await lus()).avis.find((x) => x.texte === 'Gardé pour moi.')!;
+  let a = await lire();
+  const { id } = a;
+  assert.deepEqual([a.accord, a.accordLe, a.accordNom, a.accordNomLe, a.publie], [false, null, false, null, false]);
+  for (const c of [{ publie: true }, { accordNom: true }, { accord: false, publie: true }]) await demander('PATCH', `/avis/${id}`, c, 409);
+  // L'accord arrive plus tard. Il est daté, mais ne publie rien tout seul.
+  const { action } = await demander('PATCH', `/avis/${id}`, { accord: true });
+  a = await lire();
+  assert.ok(Math.abs(Date.parse(a.accordLe!) - Date.now()) < 60_000);
+  assert.deepEqual([a.accord, a.accordNomLe, a.publie, await surLAccueil()], [true, null, false, []]);
+  await annuler(action);
+  assert.deepEqual([(await lire()).accord, (await lire()).accordLe], [false, null]);
+  await demander('PATCH', `/avis/${id}`, { accord: true, publie: true });
+  const premier = (await lire()).accordLe;
+  await demander('PATCH', `/avis/${id}`, { accordNom: true });
+  a = await lire();
+  assert.ok(a.accordNomLe);
+  assert.equal(a.accordLe, premier, 'la première date ne bouge pas');
+  assert.deepEqual((await surLAccueil()).map((x) => [x.texte, x.nom]), [['Gardé pour moi.', 'Awa']]);
+  assert.doesNotMatch((await app.inject('/api/public/accueil')).body, /accord/i);
+  // Il change d'avis : tout est caché d'un coup, et « Annuler » remet tout avec les mêmes dates.
+  const retrait = await demander('PATCH', `/avis/${id}`, { accord: false });
+  const b = await lire();
+  assert.deepEqual([b.accord, b.accordLe, b.accordNom, b.accordNomLe, b.publie, await surLAccueil()], [false, null, false, null, false, []]);
+  await annuler(retrait.action);
+  assert.deepEqual(await lire(), a);
+  await demander('POST', `/avis/${id}/supprimer`);
 });
 
 test('un ancien client sans commande : genre et zone demandés, retiré à tout moment, trois avis au plus', async () => {

@@ -7,7 +7,7 @@ import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
 import { enMoyens } from './espace-reglages.ts';
 import { compterEnvoi, oublierEnvois, verifierEnvois } from './limite.ts';
-import { parId, Refus, type ParId } from './refus.ts';
+import { NUMERO_REFUSE, parId, Refus, type ParId } from './refus.ts';
 
 // Lecture par la vue « offre_publique » uniquement : elle ne contient ni prix ni éleveur.
 const OFFRES = `SELECT id, type_id AS "typeId", nom_fr AS "nomFr", nom_wo AS "nomWo", zone, poids, stock, stock_reference AS "stockReference",
@@ -21,22 +21,23 @@ const langue = { enum: ['fr', 'wo'] };
 // Un robot remplit tout ce qu'il voit : ce champ est invisible, donc vide pour un humain.
 const site = { type: 'string', maxLength: 0 };
 const corps = (properties: object) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
-const COMMANDE = corps({ offreId: { type: ['integer', 'null'], minimum: 1, maximum: Number.MAX_SAFE_INTEGER }, quantite: { type: 'integer', minimum: 1, maximum: 100_000 }, pretACuire: { type: 'boolean' },
+const numeroOuRien = { type: ['integer', 'null'], minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
+const COMMANDE = corps({ offreId: numeroOuRien, typeId: numeroOuRien, quantite: { type: 'integer', minimum: 1, maximum: 100_000 }, pretACuire: { type: 'boolean' },
   nom: texte(120), telephone, genre: { enum: ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'] }, lieu: texte(160), dateSouhaitee: { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' }, langue,
   cle: { type: 'string', pattern: '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' }, site });
 const ATTENTE = corps({ nom: texte(120), telephone, langue, site });
 
 const numeroValable = (saisi: string): string => {
   const n = normaliserNumeroClient(saisi);
-  if (!n) throw new Refus(400, 'Ce numéro ne va pas. Exemples : 77 000 00 00, 33 800 00 00, ou +33 6 00 00 00 00 pour l’étranger.');
+  if (!n) throw new Refus(400, NUMERO_REFUSE);
   return n;
 };
 
 /** Le message déjà écrit pour Babacar, relu dans la base : le même envoi donne toujours la même réponse. */
 async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number | string): Promise<CommandeCreee | undefined> {
-  const l = (await c.query<{ reference: string; quantite: number; nomFr: string | null; nomWo: string | null; pretACuire: boolean; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
+  const l = (await c.query<{ reference: string; quantite: number; gros: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
     lieu: string; region: Region; date: string | null; langue: 'fr' | 'wo'; avance: boolean; whatsapp: string }>(
-    `SELECT c.reference, c.quantite, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
+    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS gros, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
       c.lieu, c.region, c.date_souhaitee AS date, c.langue, c.quantite >= c.seuil_avance AS avance, r.whatsapp
     FROM commande c JOIN client cl ON cl.id = c.client_id CROSS JOIN reglage r LEFT JOIN type_poulet t ON t.id = c.type_id LEFT JOIN offre o ON o.id = c.offre_demandee_id LEFT JOIN eleveur e ON e.id = o.eleveur_id
     WHERE c.${ou} = $1`, [valeur])).rows[0];
@@ -55,17 +56,18 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
   });
 
   app.get('/accueil', async (): Promise<Accueil> => {
-    const [reglages, avis] = await Promise.all([
-      base.query<Omit<Accueil, 'avis' | 'moyensPaiement' | 'fete'> & { moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
+    const [reglages, types, avis] = await Promise.all([
+      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete'> & { moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
           moyens_paiement AS moyens, vocal_url AS "vocalUrl", babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
           fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
+      base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo" FROM type_poulet ORDER BY ordre, id'),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, CASE WHEN a.accord_nom THEN a.nom END AS nom
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND c.exemple IS NOT TRUE ORDER BY a.recu_le DESC, a.id DESC LIMIT 3`),
     ]);
     const { moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
-    return { ...r, moyensPaiement: enMoyens(moyens), fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
+    return { ...r, moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
   });
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);
@@ -77,7 +79,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
   // Rien n'est retiré du stock, et une quantité plus grande que le stock est acceptée : Babacar peut réunir plusieurs éleveurs.
   // Sauf pour un arrivage : une réservation tient sur un seul arrivage, dans ce qu'il reste à réserver.
   app.post<{ Body: NouvelleCommande }>('/commandes', { schema: { body: COMMANDE } }, async (req, rep) => {
-    const { cle, site: _piege, offreId, ...s } = req.body;
+    const { cle, site: _piege, offreId, typeId: voulu, ...s } = req.body;
     const numero = numeroValable(s.telephone);
     await oublierEnvois(base);
     return rep.code(201).send(await transaction(base, async (c) => {
@@ -85,7 +87,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base }> = async (app, {
       await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [cle]);
       const deja = await reponse(c, 'cle_envoi', cle);
       if (deja) return deja;
-      let typeId: number | null = null;
+      let typeId = voulu;
       if (offreId !== null) {
         const offre = (await c.query<{ type: number; reste: number; arrivage: boolean }>('SELECT type_id AS type, stock AS reste, disponible_le IS NOT NULL AS arrivage FROM offre_publique WHERE id = $1', [offreId])).rows[0];
         if (!offre) throw new Refus(404, 'Cette offre n’existe plus.');

@@ -17,7 +17,7 @@ test('une commande du site apparaît chez Babacar, avec le message prêt, et ne 
   const c = await trouver(r.reference);
   assert.deepEqual([c.origine, c.statut, c.quantite, c.telephone, c.nom, c.region, c.prixVente, c.parts.map((p) => [p.offreId, p.quantite])], ['SITE', 'NOUVELLE', 50, '+221338234567', 'Restaurant Essai', 'DAKAR', 3500, [[o, 50]]]);
   assert.equal(await stock(o), 100);
-  assert.match(r.message, new RegExp(`Commande : ${r.reference}\\n.*50 × Type`));
+  assert.match(r.message, new RegExp(`Demande : ${r.reference}\\n.*50 × Type \\d+, prêts à cuire`));
   assert.match(r.message, /Restaurant Essai \(restaurant\)[\s\S]*gratuite[\s\S]*moitié du prix/);
   assert.equal(r.lienWhatsApp, `https://wa.me/221774836390?text=${encodeURIComponent(r.message)}`);
   assert.doesNotMatch(r.message, /3 ?500|3 ?000|Modou/);
@@ -41,11 +41,29 @@ test('le même envoi reçu deux fois, même en même temps, ne crée qu’une co
   assert.notEqual((await passer({ ...e, cle: randomUUID() })).reference, l[0]!.reference, 'un nouvel envoi est une nouvelle commande');
 });
 
+test('grande quantité : avec un type choisi, puis « Babacar me conseille »', async () => {
+  const t = await nouveauType(), nom = (await demander('GET', '/types')).find((x: { id: number }) => x.id === t).nomFr;
+  const choisi = await passer(envoi(null, 200, { typeId: t, pretACuire: false })), c = await trouver(choisi.reference);
+  assert.deepEqual([c.typeId, c.nomType, c.quantite], [t, nom, 200]);
+  assert.match(choisi.message, new RegExp(`Produit : 200 × ${nom}, vivants\n[\\s\\S]*Date : à voir ensemble`));
+  assert.doesNotMatch(choisi.message, /conseillez/);
+  const conseil = await passer(envoi(null, 200, { dateSouhaitee: dans(3) })), d = await trouver(conseil.reference);
+  assert.deepEqual([d.typeId, d.nomType, d.origine], [null, null, 'SITE']);
+  assert.match(conseil.message, /Produit : 200 poulets, prêts à cuire\nType : conseillez-moi\n/);
+  assert.doesNotMatch(conseil.message, /à voir ensemble/);
+  await passer(envoi(null, 200, { typeId: 999_999 }), 400);
+  // Avec une offre, le type est toujours celui de l'offre. Une petite demande sans date n'ajoute rien.
+  const o = await offre(await nouveauType(), 30), e = await passer(envoi(o, 1, { typeId: t }));
+  assert.notEqual((await trouver(e.reference)).typeId, t);
+  assert.match(e.message, /1 × Type \d+, prêt à cuire\n/);
+  assert.doesNotMatch(e.message, /à voir ensemble|conseillez/);
+});
+
 test('grande quantité : sans offre, plus que tout le stock, et en wolof', async () => {
   const r = await passer(envoi(null, 5000, { langue: 'wo', lieu: 'Thiès', pretACuire: false }));
   const c = await trouver(r.reference);
   assert.deepEqual([c.typeId, c.parts, c.region], [null, [], 'AUTRE_REGION']);
-  assert.match(r.message, /5000 ginaar, buy dund[\s\S]*dañuy fay/);
+  assert.match(r.message, /5000 ginaar, buy dund\nXeetu ginaar : digal ma\n[\s\S]*dañuy fay[\s\S]*Kañ : dinanu ko waxtaan/);
 });
 
 test('un numéro déjà connu : le message garde ce que le client vient d’écrire, et rien de l’ancienne fiche', async () => {

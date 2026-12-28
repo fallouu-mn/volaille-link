@@ -13,14 +13,16 @@ const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 /** Le site construit (site/dist, ou un autre dossier), avec des réponses d'essai à la place du serveur et de la base. */
 export async function servir(reponses: Record<string, unknown>, dossier = 'site/dist') {
+  const recus: { methode: string; chemin: string; corps: string }[] = [];
   const s = createServer((q, r) => {
     const chemin = new URL(q.url ?? '/', 'http://x').pathname;
+    if (chemin.startsWith('/api/')) { const recu = { methode: q.method ?? '', chemin, corps: '' }; recus.push(recu); q.on('data', (m) => { recu.corps += m; }); }
     if (chemin.startsWith('/api/')) { const v = reponses[chemin]; r.writeHead(v === undefined ? 404 : 200, { 'Content-Type': 'application/json' }).end(JSON.stringify(v ?? {})); return; }
     const voulu = join(dossier, chemin), fichier = !chemin.includes('..') && extname(chemin) && existsSync(voulu) ? voulu : join(dossier, 'index.html');
     r.writeHead(200, { 'Content-Type': TYPES[extname(fichier)] ?? 'application/octet-stream' }).end(readFileSync(fichier));
   });
   await new Promise<void>((suite) => s.listen(0, '127.0.0.1', suite));
-  return { adresse: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, fermer: () => { s.closeAllConnections(); s.close(); } };
+  return { adresse: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, /** Tout ce que la page a demandé, dans l'ordre. */ recus, fermer: () => { s.closeAllConnections(); s.close(); } };
 }
 
 export interface Onglet { cmd: (methode: string, params?: object) => Promise<any>; lire: <T>(code: string) => Promise<T>; jusqua: (code: string) => Promise<void>; erreurs: string[]; attendre: typeof attendre }

@@ -22,11 +22,14 @@ export const Assiette = () => (
   </svg>
 );
 
-/** Le trait qui relie le client à Babacar, quand la commande est enregistrée. */
-export const Relie = ({ vous }: { vous: string }) => (
+/**
+ * Le trait qui relie le client à Babacar. La demande est notée du côté du client ; le chemin vers Babacar reste en pointillés, avec une enveloppe qui attend.
+ * `arrive` : rien à envoyer, c'est déjà chez Babacar (« Prévenez-moi »).
+ */
+export const Relie = ({ vous, arrive = false }: { vous: string; arrive?: boolean }) => (
   <svg className="ok-l" viewBox="0 0 460 130" aria-hidden="true">
-    <path className="e" pathLength={1} d="M-13 -170V38Q-13 60 6 60H14" /><path className="t" pathLength={1} d="M58 60C130 -10 170 120 235 66S350 10 400 60" /><circle cx="44" cy="60" r="34" fill="#ffc13b" /><path className="v" d="M32 72V54L44 44L56 54V72Z" />
-    <circle cx="416" cy="60" r="34" fill="#0b4a32" /><path className="k" pathLength={1} d="M402 61l10 10L431 50" /><text x="44" y="118">{vous}</text><text x="416" y="118">Babacar</text>
+    <path className="e" pathLength={1} d="M-13 -170V38Q-13 60 6 60H14" /><path className={arrive ? 't' : 'attend'} pathLength={arrive ? 1 : undefined} d="M58 60C130 -10 170 120 235 66S350 10 400 60" /><circle cx="44" cy="60" r="34" fill="#ffc13b" />{arrive ? <path className="v" d="M32 72V54L44 44L56 54V72Z" /> : <path className="k v" pathLength={1} d="M30 61l10 10L59 50" />}
+    <circle cx="416" cy="60" r="34" fill="#0b4a32" />{arrive ? <path className="k" pathLength={1} d="M402 61l10 10L431 50" /> : <path className="lettre-v" d="M401 49h30v22h-30zM402 50l14 12 14-12" />}<text x="44" y="118">{vous}</text><text x="416" y="118">Babacar</text>
   </svg>
 );
 

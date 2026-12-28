@@ -13,7 +13,7 @@ import { useContenu } from './Donnees.tsx';
 import { useFeuille } from './Feuille.tsx';
 import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
-import { enPoids, listeMoyens, nombre, nomType } from './mots.ts';
+import { ditGenre, enPoids, listeMoyens, nombre, nomType } from './mots.ts';
 import { useVu } from './mouvement.ts';
 import { premiereVisite } from './Rideau.tsx';
 import { Scene, Troupe } from './Scene.tsx';
@@ -51,7 +51,7 @@ function Ouverture() {
           {/* Sans aucun poulet à montrer, « Grande quantité » passe devant. */}
           {contenu && !total && !arrivages ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button> : <Link className="btn" to="/poulets">{t('voir')}</Link>}
           {/* La ligne garde sa place en attendant le nombre : rien ne bouge quand il arrive. */}
-          {(!contenu || total > 0) && <p>{total > 0 && <><Compteur n={total} /><span>{t('dispo_jour')}</span></>}</p>}
+          {(!contenu || total > 0) && <p>{total > 0 && <><Compteur n={total} /><span>{t(total > 1 ? 'dispo_jour' : 'dispo_un')}</span></>}</p>}
         </div>
       </div></div>
     </div>
@@ -69,10 +69,10 @@ function Encore() {
   const offre = contenu.offres.find((o) => o.id === d.offreId && o.stock > 0), partie = d.offreId !== null && !offre;
   const refaire = () => {
     if (offre) ouvrir({ quoi: 'offre', offreId: offre.id, quantite: Math.min(d.quantite, offre.stock), pretACuire: d.pretACuire, encore: true });
-    else if (d.offreId === null) ouvrir({ quoi: 'gros', quantite: d.quantite, pretACuire: d.pretACuire });
+    else if (d.offreId === null) ouvrir({ quoi: 'gros', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
     else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0 }); void aller('/poulets'); }
   };
-  const quoi = d.offreId === null ? `${nombre(d.quantite)} ${t(d.quantite > 1 ? 'poulets' : 'poulet')}` : `${nombre(d.quantite)} × ${nomType(d, langue)}, ${d.zone}`;
+  const quoi = !d.nomFr ? `${nombre(d.quantite)} ${t(d.quantite > 1 ? 'poulets' : 'poulet')}` : `${nombre(d.quantite)} × ${nomType(d, langue)}${d.zone && `, ${d.zone}`}`;
   return (
     <div className="encore"><div className="wrap">
       <p>{t('encore_t')}{quoi}{partie && `. ${t('epuise')}`}</p>
@@ -159,7 +159,7 @@ function Avis() {
   if (!avis?.length) return null;
   return (
     <div className="avis band"><div className="wrap"><h2>{t('av_h')}</h2><p>{t('av_p')}</p>
-      <div className="liste">{avis.map((a) => <blockquote key={a.id} className={a.texte.length > 150 ? 'long' : undefined}><p>{a.texte}</p><cite>{a.nom && <b>{a.nom}</b>}<span>{nomGenre(a.genre, langue)}</span>{a.zone && <span>{a.zone}</span>}</cite></blockquote>)}</div>
+      <div className="liste">{avis.map((a) => <blockquote key={a.id} className={a.texte.length > 150 ? 'long' : undefined}><p>{a.texte}</p><cite>{a.nom && <b>{a.nom}</b>}{!ditGenre(a) && <span>{nomGenre(a.genre, langue)}</span>}{a.zone && <span>{a.zone}</span>}</cite></blockquote>)}</div>
     </div></div>
   );
 }

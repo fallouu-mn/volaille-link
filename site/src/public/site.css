@@ -151,6 +151,9 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   form .choix { margin-bottom: 0; }
   .choix button { min-height: 64px; border-radius: 20px; background: var(--brume); font-weight: 700; padding: 8px 14px; line-height: 1.25; }
   .choix button small { display: block; font-weight: 500; }
+  .types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .types button { min-height: 48px; border-radius: 99px; background: var(--brume); font-weight: 700; padding: 8px 18px; line-height: 1.2; }
+  .types [aria-pressed=true] { background: var(--vert); color: #fff; }
   .choix [aria-pressed=true] { background: var(--vert); color: #fff; }
   .pas-q { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; }
   form .pas-q { margin-bottom: 0; }
@@ -224,6 +227,10 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
 
   /* Le formulaire, posé sur deux feuilles de couleur */
   .feuille { position: fixed; inset: auto 0 0; width: min(100%, 620px); max-width: none; height: min(94vh, 860px); height: min(94svh, 860px); max-height: none; margin: 0 auto; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+  /* Le formulaire reçoit le curseur en s'ouvrant : pas de contour autour de toute la fenêtre. Les champs et les boutons gardent le leur. */
+  .feuille:focus-visible, .corps:focus-visible { outline: 0; }
+  .feuille.fini { height: auto; }
+  .feuille.fini .corps { height: auto; max-height: min(94vh, 860px); max-height: min(94svh, 860px); }
   .feuille::backdrop { background: rgba(7, 40, 28, .72); }
   .feuille::before, .feuille::after { content: ""; position: absolute; inset: 0; border-radius: 34px 34px 0 0; transform-origin: 50% 0; }
   .feuille::before { background: var(--mais); transform: translateY(-22px) scale(.93); }
@@ -271,7 +278,9 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .ok-l .t { animation: dessine .5s cubic-bezier(.6, 0, .2, 1) .15s backwards; }
   .ok-l .k { animation: dessine .25s ease-out .65s backwards; }
   .ok-l .v { stroke: var(--nuit); stroke-width: 5; }
-  .ok-l .k { stroke: #fff; }
+  .ok-l .k:not(.v) { stroke: #fff; }
+  .ok-l .attend { stroke-dasharray: .1 15; animation: voile .4s ease-out .15s backwards; }
+  .ok-l .lettre-v { stroke: #fff; stroke-width: 4.5; }
   .ok-l text { font: 700 17px var(--titres); fill: var(--nuit); text-anchor: middle; }
   .bulle { background: #dcf5c9; border-radius: 20px 20px 4px 20px; padding: 16px 18px; white-space: pre-line; margin: 20px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
   /* Le message qui se remplit. Sous le bouton sur téléphone, à côté du formulaire sur ordinateur, où il reste à la même place après l'envoi. */

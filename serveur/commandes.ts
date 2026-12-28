@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { calculer, devinerRegion, jourDakar, NOMS_STATUT, normaliserNumeroClient, peutPasserA, repartir, stockRetire, suivrePaiement, type Region, type Statut } from '../partage/metier.ts';
 import type { CommandeEspace, Origine, PartEspace, SaisieCommande, Somme } from '../partage/modeles.ts';
-import { Refus } from './refus.ts';
+import { NUMERO_REFUSE, Refus } from './refus.ts';
 import { varier } from './stock.ts';
 
 /** Une connexion simple ou une transaction : pour lire, les deux conviennent. */
@@ -88,7 +88,7 @@ export const verifierDate = (j: string): void => {
 export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine: Origine, referenceExemple: string | null = null, cleEnvoi: string | null = null): Promise<{ id: number; nouveauClient: number | null }> {
   const exemple = referenceExemple !== null;
   const telephone = normaliserNumeroClient(s.telephone);
-  if (!telephone) throw new Refus(400, 'Ce numéro ne va pas. Exemples : 77 000 00 00, 33 800 00 00, ou +33 6 00 00 00 00 pour l’étranger.');
+  if (!telephone) throw new Refus(400, NUMERO_REFUSE);
   if (s.dateSouhaitee) verifierDate(s.dateSouhaitee);
   if (s.typeId !== null && !(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [s.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
   const nom = s.nom.trim(), lieu = s.lieu.trim(), region = devinerRegion(lieu);

@@ -95,10 +95,15 @@
 | Fil orange | Dans la marge de gauche seulement : accueil, formulaire (jusqu'au premier champ qui manque), puis la coche | Jamais sur un texte, contrôlé par les tests à l'écran |
 | Vitesse | Fichiers compressés à la construction (`.br`, `.gz`) et poulets demandés d'avance par l'en-tête `Link` | La fiche passe de 90 à 98 sur Lighthouse mobile, sans dépendance |
 | Prévenir un client | Toucher « Écrire » ouvre WhatsApp et note le client comme prévenu, avec « Annuler ». Il reste un jour dans la liste, pour rouvrir le message | Personne n'est prévenu deux fois ni oublié. Le site ne peut pas savoir si le message est parti |
-| Avis | Deux accords séparés : montrer l'avis, montrer le nom. La base refuse l'un sans l'autre accord. Le site montre les trois derniers publiés | Demandé par Fallou. Le nom ne sort jamais sans accord |
+| Avis | Deux accords séparés : montrer l'avis, montrer le nom. Éteints à chaque nouvel avis, datés, et la base refuse de publier sans eux. Sans le premier, l'avis est gardé pour Babacar seul. Le site montre les trois derniers publiés | Demandé par Fallou. Le nom ne sort jamais sans accord |
 | Zone d'un avis | La ville ou le quartier, écrit par Babacar. Jamais repris du lieu de livraison, qui peut être une adresse exacte | Protéger le client |
-| Avis d'un client effacé | Ses mots restent, sans son nom. Babacar les relit avant d'effacer. Un avis ajouté sans commande n'a pas de numéro : le même nom est seulement signalé | On ne sait pas si c'est la même personne |
+| Avis d'un client effacé | Ses mots restent, sans son nom, sauf si Babacar choisit « Supprimer aussi son avis » sur le même écran. Un avis ajouté sans commande n'a pas de numéro : le même nom est seulement signalé | On ne sait pas si c'est la même personne |
 | Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
+| « Demande », pas « commande » | Avant l'accord sur le prix, le site public et le message disent « demande ». Le bouton « Commander sur WhatsApp » reste | Demandé par Fallou |
+| Après l'envoi | « Dernière étape : envoyez votre message ». La coche est du côté du client, le trait vers Babacar reste en pointillés. Le site ne dit jamais que le message est parti | Il ne peut pas le savoir |
+| Grande quantité | « Quel poulet ? » avec les types existants, « Babacar me conseille » au départ. Ouverte depuis une fiche, elle garde le type de cette fiche. Sans date, le message dit « Date : à voir ensemble » | Demandé par Fallou |
+| Rouge | Seulement les actions définitives, sans « Annuler » : effacer un client, supprimer un avis. L'orange reste aux gestes de tous les jours | Babacar ne doit pas appuyer par habitude |
+| Fin de ligne | « sont-ils », les numéros, « 8 h » et les signes comme « ? » ne se coupent jamais. `sansCouper` s'applique à tous les textes du site | Demandé par Fallou |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

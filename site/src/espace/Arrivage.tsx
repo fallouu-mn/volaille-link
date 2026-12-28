@@ -4,7 +4,7 @@ import type { Arrivee as Arrive, CommandeChangee, CommandeEspace, Fait, OffreEsp
 import { appeler } from './api.ts';
 import { Etiquette, LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
-import { arrives, demain, enDate, entier, francs, poulets } from './mots.ts';
+import { accord, arrives, demain, enDate, entier, francs, poulets } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
 const commandes = (n: number): string => `${n} commande${n > 1 ? 's' : ''}`;
@@ -35,7 +35,7 @@ export function Arrivee({ offre: o, fermer, regler, changerDate }: { offre: Offr
   return (
     <Tiroir titre={enAvance ? 'Déjà arrivés ?' : 'Ils sont arrivés'} fermer={fermer}>
       {enAvance && <p className="avertit">Cet arrivage est prévu le {enDate(o.disponibleLe!)}. Comptez seulement si les poulets sont déjà là.</p>}
-      <p className="note">{o.nomType}, {o.nomEleveur} : {poulets(o.stock)} annoncés{o.gardes > 0 && `, ${o.gardes} réservés pour ${commandes(o.reservations)}`}{o.demandes > 0 && `, ${o.demandes} demandés mais pas encore acceptés`}.</p>
+      <p className="note">{o.nomType}, {o.nomEleveur} : {poulets(o.stock)} {accord(o.stock, 'annoncé')}{o.gardes > 0 && `, ${o.gardes} ${accord(o.gardes, 'réservé')} pour ${commandes(o.reservations)}`}{o.demandes > 0 && `, ${o.demandes} demandés mais pas encore acceptés`}.</p>
       <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
         <label>Combien sont arrivés ?<input id="nombre-arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
         {n !== null && o.gardes > 0 && <p className={n < o.gardes ? 'avertit' : 'note'} role="status">{n < o.gardes ? `Il en manque ${o.gardes - n} pour les réservations. Personne ne sera servi tout seul : vous choisirez pour chaque client.` : 'Les réservations payées seront confirmées tout de suite. Vous choisirez pour les autres.'}</p>}
@@ -66,7 +66,7 @@ export function Reservations({ offreId, prevenir: depart = false, fermer }: { of
   );
   return (
     <Tiroir garderBandeau titre="Réservations" fermer={fermer}>
-      <p>{o.nomType}, {o.nomEleveur}<br />Arrivage du {enDate(o.disponibleLe)} : <b>{o.gardes} réservés sur {o.stock}</b></p>
+      <p>{o.nomType}, {o.nomEleveur}<br />Arrivage du {enDate(o.disponibleLe)} : <b>{o.gardes} {accord(o.gardes, 'réservé')} sur {o.stock}</b></p>
       {reservations.length > 0 && <><h3>Acceptées, poulets gardés</h3><div className="dans-t">{reservations.map((c) => <LigneCommande key={c.id} commande={c} />)}</div></>}
       {demandes.length > 0 && <><h3>Pas encore acceptées</h3><div className="dans-t">{demandes.map((c) => <LigneCommande key={c.id} commande={c} />)}</div></>}
       {tous.length ? <div className="sec"><button type="button" onClick={() => setPrevenir(true)}>Prévenir les clients d’une nouvelle date</button></div> : <p className="note">Personne n’a réservé sur cet arrivage.</p>}
@@ -102,8 +102,8 @@ function Regler({ offre: o, reservations, fermer, suite }: { offre: OffreEspace;
   const terminer = () => { faire('Arrivage terminé', () => appeler<Fait>(`/espace/offres/${o.id}/terminer`, 'POST')).then(fermer, (e: unknown) => dire(phraseErreur(e))); };
   return (
     <Tiroir garderBandeau titre={o.arrives ? 'Réservations à régler' : 'Aucun poulet arrivé'} fermer={fermer}>
-      <p className="note">{o.nomType}, {o.nomEleveur} : {arrives(o.arrives!)} sur {o.prevus} annoncés.</p>
-      {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? arrives(o.arrives) : `Il reste ${poulets(o.stock)}`}, {o.gardes} réservés, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
+      <p className="note">{o.nomType}, {o.nomEleveur} : {arrives(o.arrives!)} sur {o.prevus} {accord(o.prevus ?? 0, 'annoncé')}.</p>
+      {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? arrives(o.arrives) : `Il reste ${poulets(o.stock)}`}, {o.gardes} {accord(o.gardes, 'réservé')}, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
       {!o.arrives && (
         <form noValidate onSubmit={nouvelleDate} onInput={() => setErreur('')}>
           <label>Ils arriveront un autre jour ? Mettez la date<input name="date" type="date" min={demain()} /></label>

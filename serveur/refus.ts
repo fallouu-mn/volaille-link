@@ -1,3 +1,8 @@
+import { sansCouper } from '../partage/textes.ts';
+
+/** La même phrase partout. Un numéro ne se coupe jamais en fin de ligne. */
+export const NUMERO_REFUSE = sansCouper('Ce numéro ne va pas. Exemples : 77 000 00 00, 33 800 00 00, ou +33 6 00 00 00 00 pour l’étranger.');
+
 /** Une demande refusée, avec la phrase simple à montrer. Tout autre message d'erreur reste caché. */
 export class Refus extends Error {
   readonly statusCode: number;

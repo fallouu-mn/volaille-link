@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLangue } from '../langue.tsx';
+import { enEtat } from './mots.ts';
 
 /** Moins, le nombre, plus. Pendant la frappe le champ peut être vide ; en sortant il reprend une vraie quantité. */
 export function Quantite({ id, valeur, changer, pas = 1, max = 100_000 }: { id: string; valeur: number; changer: (n: number) => void; pas?: 1 | 10; max?: number }) {
@@ -17,12 +18,12 @@ export function Quantite({ id, valeur, changer, pas = 1, max = 100_000 }: { id: 
   );
 }
 
-export function Choix({ pret, changer }: { pret: boolean; changer: (pret: boolean) => void }) {
-  const { t } = useLangue();
+export function Choix({ quantite, pret, changer }: { quantite: number; pret: boolean; changer: (pret: boolean) => void }) {
+  const { langue, t } = useLangue();
   return (
     <div className="choix" role="group" aria-label={t('comment')}>
-      <button type="button" aria-pressed={!pret} onClick={() => changer(false)}>{t('vivant')}</button>
-      <button type="button" aria-pressed={pret} onClick={() => changer(true)}>{t('pret')}<small>{t('halal24')}</small></button>
+      <button type="button" aria-pressed={!pret} onClick={() => changer(false)}>{enEtat(quantite, false, langue)}</button>
+      <button type="button" aria-pressed={pret} onClick={() => changer(true)}>{enEtat(quantite, true, langue)}<small>{t('halal24')}</small></button>
     </div>
   );
 }

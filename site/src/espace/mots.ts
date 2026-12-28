@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { francs as enFrancs, jourDakar } from '../../../partage/metier.ts';
+import { etatPoulets, francs as enFrancs, jourDakar, poulets } from '../../../partage/metier.ts';
 import type { CommandeEspace, GenreClient, Moyen } from '../../../partage/modeles.ts';
 
 export const GENRES: [GenreClient, string][] = [['PARTICULIER', 'Particulier'], ['RESTAURANT', 'Restaurant'], ['HOTEL', 'Hôtel'], ['TRAITEUR', 'Traiteur']];
@@ -13,10 +13,12 @@ export const ORIGINES = { SITE: 'Depuis le site', TELEPHONE: 'Reçue par télép
 export const entier = (t: string): number | null => (/^\d{1,8}$/.test(t.trim()) ? Number(t) : null);
 /** À l'écran, un montant ne se coupe jamais en deux lignes. */
 export const francs = (n: number): string => enFrancs(n).replaceAll(' ', '\u00a0');
-export const sansCoupure = (texte: string): string => texte.replace(/(?<=\d) (?=\d{3}|F\b)/g, '\u00a0');
+export const sansCoupure = (texte: string): string => texte.replace(/(\d) (?=\d{3}|F\b)/g, '$1\u00a0');
 /** « 300 arrivés sur 400 annoncés », « aucun arrivé ». */
 export const arrives = (n: number): string => (n ? `${n} arrivé${n > 1 ? 's' : ''}` : 'aucun arrivé');
-export const poulets = (n: number): string => `${n} poulet${n > 1 ? 's' : ''}`;
+export { poulets };
+/** « livré » pour un poulet, « livrés » pour plusieurs. */
+export const accord = (n: number, mot: string): string => (n > 1 ? `${mot}s` : mot);
 
 const dateLongue = (d: Date, plus: Intl.DateTimeFormatOptions = {}): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC', ...plus }).replace(/\b1 (?=\p{L})/u, '1er ');
 export const enDate = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`));
@@ -32,9 +34,12 @@ export function ditJour(j: string | null): string {
 /** Le premier jour possible pour un arrivage. */
 export const demain = (): string => jourDakar(new Date(Date.now() + 86_400_000));
 
-/** Un numéro facile à lire. À l'étranger, l'indicatif reste devant. */
-export const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1 $2 $3 $4');
+/** Un numéro facile à lire, qui ne se coupe jamais en fin de ligne. À l'étranger, l'indicatif reste devant. */
+export const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1\u00a0$2\u00a0$3\u00a0$4');
 export const quoi = (c: Pick<CommandeEspace, 'quantite' | 'nomType'>): string => (c.nomType ? `${c.quantite} × ${c.nomType}` : poulets(c.quantite));
+/** « 200 poulets, vivants, type à conseiller » : le client du site a choisi « Babacar me conseille ». */
+export const quoiTout = (c: Pick<CommandeEspace, 'quantite' | 'nomType' | 'pretACuire' | 'origine'>): string =>
+  `${quoi(c)}, ${etatPoulets(c.quantite, c.pretACuire)}${!c.nomType && c.origine === 'SITE' ? ', type à conseiller' : ''}`;
 
 /** La recherche envoie vers un écran avec la fiche à ouvrir. */
 export function useAOuvrir<T extends { id: number }>(liste: readonly T[] | undefined | null, ouvrir: (x: T) => void): void {

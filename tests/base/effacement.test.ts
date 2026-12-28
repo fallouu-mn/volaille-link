@@ -47,32 +47,50 @@ test('le nom, le numéro et le lieu disparaissent partout ; quantités, montants
   // Le même numéro peut revenir : c'est un nouveau client.
   assert.equal((await surLeSite('/commandes', envoi(o, 1, { telephone, nom: 'De retour' }))).statusCode, 201);
   assert.equal((await relire(c)).nom, 'Client effacé');
-  assert.equal((await demander('GET', '/clients')).length, 3);
+  // Le client effacé quitte la liste et la recherche ; il est seulement compté.
+  const liste = await demander('GET', '/clients');
+  assert.deepEqual([liste.clients.map((x: { nom: string }) => x.nom).sort(), liste.effaces], [['De retour', 'Témoin'], 1]);
+  assert.deepEqual((await demander('GET', '/recherche?q=effac')).clients, []);
 });
 
 test('le bouton de la fiche : mêmes règles, et le nom disparaît aussi des avis', async () => {
   const t = await nouveauType(), nom = 'NOM-AVIS-SECRET';
   await offre(t, 50);
   const ouverte = await commander(t, 5, { nom, telephone: '77 123 45 67' });
-  const { id } = (await demander('GET', '/clients')).find((x: { nom: string }) => x.nom === nom);
+  const { id } = (await demander('GET', '/clients')).clients.find((x: { nom: string }) => x.nom === nom);
   const avant = await demander('GET', `/clients/${id}/effacement`);
   assert.deepEqual([avant.noms, avant.empechements.length], [[nom], 1]);
-  await demander('POST', `/clients/${id}/effacer`, undefined, 409);
+  await demander('POST', `/clients/${id}/effacer`, { avisASupprimer: [] }, 409);
   assert.ok((await partout(nom)).length, 'refusé : rien ne change');
   const c = await terminer(await changer(ouverte, { prixVente: 3500 }));
   const avis = { genre: 'PARTICULIER', zone: 'Pikine', nom, accord: true, accordNom: true };
   await demander('POST', '/avis', { ...avis, commandeId: c.id, texte: 'Merci beaucoup.' }, 201);
   await demander('POST', '/avis', { ...avis, commandeId: null, texte: 'Un homonyme.' }, 201);
   const vu = await demander('GET', `/clients/${id}/effacement`);
-  assert.deepEqual([vu.avis, vu.avisMemeNom, vu.empechements], [['Merci beaucoup.'], 1, []]);
-  await demander('POST', `/clients/${id}/effacer`);
+  assert.deepEqual([vu.avis.map((x: { texte: string; memeNom: boolean }) => [x.texte, x.memeNom]), vu.empechements], [[['Merci beaucoup.', false], ['Un homonyme.', true]], []]);
+  await demander('POST', `/clients/${id}/effacer`, { avisASupprimer: [] });
   const publics = (await app.inject('/api/public/accueil')).json().avis;
   assert.deepEqual(publics.map((x: { texte: string; nom: string | null }) => [x.texte, x.nom]), [['Un homonyme.', nom], ['Merci beaucoup.', null]], 'ses mots restent, sans son nom ; l’autre avis n’est pas à lui');
   await base.query('DELETE FROM avis WHERE commande_id IS NULL');
   assert.deepEqual(await partout(nom), []);
-  await demander('POST', `/clients/${id}/effacer`, undefined, 409);
+  await demander('POST', `/clients/${id}/effacer`, { avisASupprimer: [] }, 409);
   await demander('GET', '/clients/999999/effacement', undefined, 404);
-  assert.equal((await app.inject({ method: 'POST', url: `/api/espace/clients/${id}/effacer`, headers: { origin: 'http://localhost:5173' } })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'POST', url: `/api/espace/clients/${id}/effacer`, payload: { avisASupprimer: [] }, headers: { origin: 'http://localhost:5173' } })).statusCode, 401);
+});
+
+test('« Supprimer aussi son avis » : seulement ceux choisis, et seulement les siens', async () => {
+  const t = await nouveauType(), nom = 'NOM-AVIS-A-SUPPRIMER';
+  await offre(t, 50);
+  const c = await terminer(await changer(await commander(t, 5, { nom }), { prixVente: 3500 })), autre = await terminer(await changer(await commander(t, 5, { nom: 'Autre' }), { prixVente: 3500 }));
+  const avis = { genre: 'PARTICULIER', zone: 'Pikine', nom: null, accord: true, accordNom: false };
+  await demander('POST', '/avis', { ...avis, commandeId: c.id, texte: 'A SUPPRIMER.' }, 201);
+  await demander('POST', '/avis', { ...avis, commandeId: autre.id, texte: 'A GARDER.' }, 201);
+  const vu = await demander('GET', `/clients/${c.clientId}/effacement`), [autreAvis] = (await demander('GET', `/clients/${autre.clientId}/effacement`)).avis;
+  assert.deepEqual(vu.avis.map((x: { texte: string }) => x.texte), ['A SUPPRIMER.']);
+  await demander('POST', `/clients/${c.clientId}/effacer`, { avisASupprimer: [autreAvis.id] }, 409);
+  assert.ok((await partout(nom)).length, 'refusé : rien ne change');
+  await demander('POST', `/clients/${c.clientId}/effacer`, { avisASupprimer: [vu.avis[0].id] });
+  assert.deepEqual([await partout('A SUPPRIMER.'), await partout(nom), await partout('A GARDER.')], [[], [], ['avis']]);
 });
 
 test('« Annuler » ne peut pas ramener un nom effacé', async () => {
