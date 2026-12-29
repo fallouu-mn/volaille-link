@@ -16,7 +16,16 @@ test('aucune transition ne dépasse une seconde', () => {
   assert.ok(DUREES.trait * 2 <= 1000, 'le tracé vert : couvrir, puis découvrir');
   assert.ok(DUREES.deplie + 5 * DUREES.ligne <= 800, 'le dépliage, dernière carte comprise');
   assert.ok(DUREES.zoom <= 1000 && DUREES.retour < DUREES.zoom, 'le retour est plus court');
-  for (const nom of ['monte', 'feuille1', 'feuille2', 'feuille3', 'voile']) { const d = fin(nom); assert.ok(d > 0.2 && d <= 1, `${nom} : ${d} s`); }
+  for (const nom of ['monte', 'feuille1', 'feuille2', 'voile']) { const d = fin(nom); assert.ok(d > 0.2 && d <= 1, `${nom} : ${d} s`); }
+});
+
+test('une fenêtre qui défile n’a aucune animation : elle est lisible tout de suite', () => {
+  const espace = readFileSync(new URL('../site/src/espace/espace.css', import.meta.url), 'utf8');
+  for (const [nom, source] of [['.corps', css], ['.tir', espace], ['.apercu-fete', espace]] as const) {
+    const regles = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1]!.replace(/\/\*[^]*?\*\//g, '').split(',').some((s) => s.trim().endsWith(nom))).map((m) => m[2]!);
+    assert.ok(regles.some((r) => /overflow-y: auto/.test(r)), `${nom} défile`);
+    for (const r of regles) assert.doesNotMatch(r, /(^|[\s;])(animation|transition|transform|translate|opacity)[\w-]*:/, nom);
+  }
 });
 
 test('chaque passage a sa transition', () => {

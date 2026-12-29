@@ -349,6 +349,13 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À savoir :** lancer les fichiers d'écran un à la fois. Le PC n'a que 2 Go libres.
 - **Preuves, version `f51aa96`, passage complet sans aucun échec :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 86 contrôles d'écran sur 86. Base PostgreSQL 14 sur le PC, pas Neon.
 
+## PROXYS et carte blanche (29 décembre 2026, branche `proxys`, pas en ligne)
+- **PROXYS est trop petit sur Render, mesuré de dehors :** une seule adresse internet pour nous, mais deux compteurs sur le vrai site, avec un seul serveur. Le site compte donc deux intermédiaires de l'hébergeur au lieu de chaque visiteur. Une adresse inventée ne change rien.
+- **Fait :** le journal du serveur écrit le chiffre à mettre (« Écrivez … »), sans aucune adresse. Le chiffre exact sera connu après la mise en ligne. Fallou le change sur Render.
+- **Reste à vérifier après le changement :** un seul compteur pour nous, un autre visiteur compté à part, une adresse inventée sans effet.
+- **Carte blanche sur un iPhone, vue une fois, jamais reproduite, cause pas prouvée :** par précaution, le formulaire, les panneaux de l'espace et l'aperçu d'une fête ne bougent plus à l'ouverture. Fallou vérifie sur le vrai iPhone, dix ouvertures par page.
+- **Preuves :** types sans erreur, 126 tests rapides sur 126, 196 tests avec la base sur 196, site construit, 90 contrôles d'écran sur 90. Un test rapide avait échoué au passage complet : il cherchait encore l'animation enlevée. Le nouvel essai des fenêtres échoue sur le site d'avant. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
+
 ## À faire ensuite, dans l'ordre
 1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. La mise en ligne attend l'accord de Fallou.
 2. c) Pertes : à chaque poulet mort, Babacar choisit qui paie, lui ou l'éleveur.
