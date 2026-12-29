@@ -340,7 +340,13 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Fait :** lots regroupés sur l'accueil, dans la liste et dans la fête ; poids choisi sur la fiche, âge et coqs ou poules s'ils sont remplis ; filtre par poids ; poids dans la fenêtre de commande et dans le message.
 - **Preuves, a) et b) ensemble :** types sans erreur, 121 tests rapides sur 121, 195 tests avec la base sur 195, site construit, 80 contrôles d'écran sur 80. Base PostgreSQL 14 sur le PC, pas Neon.
 - **Lighthouse mobile sur le PC :** liste 97, fiche 93. Accueil : 78 et 87 pour les deux premières mesures, à froid, puis 96, 97 et 96.
-- **À relire en wolof avec Babacar** (`partage/textes.ts`) : `poids_quel`, `poids_n`, `poids_autre`, `poids_tous`, `poids_moins`, `poids_plus`, `age`, `semaine`, `semaines`, `sexe`, `coqs`, `poules`.
+- **À relire en wolof avec Babacar** (`partage/textes.ts`) : `poids_quel`, `poids_n`, `poids_ou`, `poids_dem`, `poids_tous`, `poids_moins`, `poids_plus`, `age`, `semaine`, `semaines`, `sexe`, `coqs`, `poules`.
+
+## Poids facultatif (29 décembre 2026, branche `lots`, pas en ligne)
+- **Fait :** « Je ne connais pas le poids », à l'ajout et dans « Modifier ». Le client lit « Poids à demander à Babacar ». Le lot reste dans la liste quand on ne filtre pas par poids. Le message WhatsApp n'a alors pas de ligne « Poids ». Les offres déjà en ligne sans poids liront la même phrase.
+- **Corrigé aussi, défaut déjà en ligne :** le jour, le point vert du pied de page bougeait encore hors de l'écran. L'essai le contrôle maintenant de jour comme de nuit.
+- **Un premier passage complet a eu quatre échecs d'écran :** ce défaut, et trois essais trop lents parce que le PC était chargé (`notifications`, deux dans `ecran`), qui passent relancés seuls.
+- **Preuves, passage complet refait depuis zéro, un fichier à la fois :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 85 contrôles d'écran sur 85. Base PostgreSQL 14 sur le PC, pas Neon.
 
 ## À faire ensuite, dans l'ordre
 1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. La mise en ligne attend l'accord de Fallou.
