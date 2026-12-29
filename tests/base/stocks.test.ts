@@ -42,7 +42,7 @@ after(async () => { await app?.close(); await base?.end(); });
 
 test('toutes les routes de l’espace sont fermées sans session', async () => {
   for (const [method, url] of [['GET', 'eleveurs'], ['POST', 'eleveurs'], ['PUT', 'eleveurs/1'], ['GET', 'types'], ['POST', 'types'], ['GET', 'offres'], ['POST', 'offres'], ['PATCH', 'offres/1'], ['POST', 'offres/1/stock'],
-    ['POST', 'offres/1/verifier'], ['POST', 'offres/1/arriver'], ['GET', 'photos'], ['POST', 'photos'], ['POST', 'vocal'], ['GET', 'babacar'], ['PATCH', 'babacar'], ['GET', 'fete'], ['PUT', 'fete'], ['DELETE', 'fete'], ['GET', 'notifications'], ['POST', 'notifications'], ['DELETE', 'notifications'], ['POST', 'notifications/essai'], ['POST', 'actions/1/annuler']] as const)
+    ['POST', 'offres/1/verifier'], ['POST', 'offres/1/arriver'], ['GET', 'photos'], ['POST', 'photos'], ['POST', 'vocal'], ['GET', 'babacar'], ['PATCH', 'babacar'], ['GET', 'fetes'], ['PATCH', 'fetes/KORITE'], ['POST', 'fetes/KORITE/activer'], ['POST', 'fetes/KORITE/arreter'], ['POST', 'fetes/KORITE/plus-tard'], ['GET', 'notifications'], ['POST', 'notifications'], ['DELETE', 'notifications'], ['POST', 'notifications/essai'], ['POST', 'actions/1/annuler']] as const)
     for (const debut of ['/api/espace/', '/%61pi/%65space/']) assert.equal((await app.inject({ method, url: debut + url, headers: { origin: 'http://localhost:5173' } })).statusCode, 401, `${method} ${debut}${url}`);
 });
 

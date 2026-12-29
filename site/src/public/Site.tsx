@@ -25,6 +25,13 @@ export function Site({ depart }: { depart?: Contenu }) {
   const page = useRef<HTMLElement>(null), trait = useRef<SVGPathElement>(null);
   const [premiere] = useState(premiereVisite);
   const montree = useTransitions(page, trait);
+  // « Prochains arrivages » et « Livraison », dans le pied de page : la partie peut arriver un peu après la page.
+  useEffect(() => {
+    if (!montree.hash) return;
+    let essais = 0;
+    const m = setInterval(() => { const e = document.getElementById(montree.hash.slice(1)); if (e || ++essais > 40) clearInterval(m); e?.scrollIntoView({ block: 'start', behavior: 'instant' }); }, 50);
+    return () => clearInterval(m);
+  }, [montree.hash, montree.key]);
   return (
     <FournisseurContenu depart={depart ?? null}>
       <div className={premiere ? 'site premiere' : 'site'}>

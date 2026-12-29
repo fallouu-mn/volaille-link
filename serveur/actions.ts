@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS' | 'TYPE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS' | 'TYPE' | 'FETE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -21,15 +21,16 @@ const CHAMPS = {
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
   avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le', 'texte', 'texte_premier', 'modifie_le', 'genre', 'zone', 'nom'],
   type_poulet: ['nom_fr', 'nom_wo', 'description_fr', 'description_wo', 'photo_url', 'rare', 'masque'],
-  reglage: ['rappel_a', 'whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_photo_retiree', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_retire', 'vocal_texte_fr', 'vocal_texte_wo', 'fete_titre_fr', 'fete_titre_wo', 'fete_texte_fr', 'fete_texte_wo', 'fete_debut', 'fete_fin'],
+  reglage: ['rappel_a', 'whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_photo_retiree', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_retire', 'vocal_texte_fr', 'vocal_texte_wo'],
+  fete: ['nom_fr', 'nom_wo', 'texte_fr', 'texte_wo', 'jour', 'confirmee', 'rappel_jours', 'pas_avant', 'active'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
 
 async function revenir(c: pg.PoolClient, table: keyof typeof CHAMPS, id: number, avant: Ligne, apres: Ligne): Promise<void> {
   const actuel = (await c.query<{ l: Ligne }>(`SELECT to_jsonb(t) AS l FROM ${table} t WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.l;
   const noms: string[] = CHAMPS[table].filter(change(avant, apres));
-  // Les deux heures vont ensemble : remettre l'une sans regarder l'autre pourrait finir avant de commencer. Le message vocal et son texte aussi, une photo et sa marque « retirée », une fête et ses dates.
-  const lies = ['heure_', 'babacar_photo_', 'vocal_', 'fete_'].filter((d) => noms.some((n) => n.startsWith(d))).flatMap((d) => CHAMPS[table].filter((n) => n.startsWith(d)));
+  // Les deux heures vont ensemble : remettre l'une sans regarder l'autre pourrait finir avant de commencer. Le message vocal et son texte aussi, une photo et sa marque « retirée ».
+  const lies = ['heure_', 'babacar_photo_', 'vocal_'].filter((d) => noms.some((n) => n.startsWith(d))).flatMap((d) => CHAMPS[table].filter((n) => n.startsWith(d)));
   if (!actuel || [...noms, ...lies].some(change(actuel, apres))) throw new Refus(409, 'Ça a encore changé depuis. Corrigez à la main.');
   if (table === 'offre') {
     // La variation inverse, et non l'ancien chiffre : une vente faite entre-temps n'est pas effacée.
@@ -53,6 +54,12 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'REGLAGE') await revenir(c, 'reglage', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'TYPE') await revenir(c, 'type_poulet', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'FETE') {
+      // Une fête remplacée et celle qui l'a remplacée reviennent ensemble. D'abord celle qui s'arrête : une seule est active à la fois.
+      const avant = a.avant.fetes as Ligne[], apres = a.apres.fetes as Ligne[], ordre = avant.map((_, i) => i).sort((x, y) => Number(avant[x]!.active) - Number(avant[y]!.active));
+      if (avant.some((l) => l.active) && (await c.query('SELECT 1 FROM fete WHERE active AND id <> ALL ($1)', [avant.map((l) => l.id)])).rowCount) throw new Refus(409, 'Une autre fête a été activée depuis.');
+      for (const i of ordre) await revenir(c, 'fete', Number(avant[i]!.id), avant[i]!, apres[i]!);
+    }
     else if (a.genre === 'AVIS') await revenir(c, 'avis', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'DEMANDE_AVIS') await c.query('UPDATE commande SET avis_demande_le = NULL WHERE id = $1', [a.cible_id]);
     else if (a.genre === 'COMMANDE') {

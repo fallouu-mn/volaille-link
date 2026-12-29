@@ -58,7 +58,7 @@ export interface Accueil {
   whatsapp: string; heureDebut: number; heureFin: number; seuilAvance: number; moyensPaiement: Moyen[];
   /** Les types que Babacar vend, pour « Quel poulet ? ». */
   types: TypePublic[];
-  fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
+  /** La fête activée par Babacar. */ fete: FetePublique | null;
   /** Le message vocal ne va jamais sans son texte. `vocalTexteWo` null : ses mots en wolof manquent, le site montre le français et le dit. */
   vocalUrl: string | null; vocalTexteFr: string | null; vocalTexteWo: string | null;
   /** Années d'expérience, comptées depuis l'année donnée par Babacar. null : il ne l'a pas donnée. */
@@ -145,7 +145,13 @@ export interface EtatNotifications { appareils: number }
 export interface SurBabacar { photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null; vocal: { url: string; texteFr: string; texteWo: string } | null; depuis: number | null }
 export type ChangementBabacar = Partial<SurBabacar>;
 /** Une fête mise en avant sur l'accueil, du premier au dernier jour compris (« AAAA-MM-JJ »). Sans titre en wolof, elle n'apparaît pas en wolof. */
-export interface FeteEspace { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null; debut: string; fin: string }
+export type CodeFete = 'FIN_ANNEE' | 'KORITE' | 'TABASKI' | 'MAGAL' | 'GAMOU' | 'ANNIVERSAIRE' | 'AUTRE';
+/** Ce que le site reçoit. Le nom sert seulement à « Autre fête ». Un texte vide : le texte proposé. Sans `confirmee`, la date dépend encore de la lune. */
+export interface FetePublique { code: CodeFete; nomFr: string | null; nomWo: string | null; texteFr: string | null; texteWo: string | null; jour: string | null; confirmee: boolean }
+export interface FeteEspace extends FetePublique { active: boolean; rappelJours: number }
+export type ChangementFete = Partial<Omit<FeteEspace, 'code' | 'active'>>;
+/** « La Korité approche. L'activer ? », ou une date passée à remplacer par celle de l'année suivante. */
+export interface RappelFete { code: CodeFete; nomFr: string | null; jour: string; quoi: 'APPROCHE' | 'PASSEE' }
 
 /** Réponse à chaque changement. `action` sert à l'annuler pendant 30 secondes. */
 export interface Fait { action: number | null }
@@ -203,6 +209,7 @@ export interface CommandeChangee extends Fait { commande: CommandeEspace; proble
 export interface ListeCommandes { commandes: CommandeEspace[]; comptes: Record<Statut, number>; total: number }
 export interface Aujourdhui {
   demandes: CommandeEspace[]; aLivrer: CommandeEspace[];
+  /** Les fêtes à activer ou à dater, la plus proche d'abord. */ fetes: RappelFete[]; /** Celle qui est sur le site. */ feteActive: Pick<FetePublique, 'code' | 'nomFr'> | null;
   /** Annulées avec de l'argent reçu, ou payées plus que leur nouveau total. */
   aRegler: CommandeEspace[];
   /** Réservées, attendues aujourd'hui ou avant, mais leurs poulets ne sont pas encore arrivés. */

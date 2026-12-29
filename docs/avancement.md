@@ -315,3 +315,18 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Captures** (hors de Git) : `captures/tableau/`, avec des données d'essai : ordinaire, vide, un seul jour, perte, très gros montants.
 - **À relire en wolof avec Babacar :** `messageReste` dans `partage/metier.ts`.
 - **Preuves :** types sans erreur, 106 tests rapides sur 106, 183 tests avec la base sur 183, site construit, 59 contrôles d'écran sur 59. Dans ce total, deux essais de `ecran` avaient échoué quand deux groupes tournaient ensemble (« out of memory », puis Chrome sans réponse) ; relancés seuls, ils passent. Cinq cas regardés à 320, 390, 768, 1280 et 1920 px : rien ne dépasse, rien ne se superpose. Le vrai serveur démarre sur la base d'essai. Base PostgreSQL 14 sur le PC, pas Neon.
+
+## Fêtes, avis et pied de page d'après le modèle (29 décembre 2026)
+- **Sur la branche `finitions`, pas en ligne :** Fallou regarde les captures d'abord. Elle part de `tableau-de-bord` : le rappel d'une fête est dans le nouvel « Aujourd'hui ».
+- **Fêtes :** Réglages, « Fêtes » : Activer, Arrêter, Modifier, « Voir comme un client ». Babacar décide, le site ne choisit jamais. Rappel dans « Aujourd'hui ».
+- **Avis :** un à la fois, le poulet marche sur le fil. **Pied de page :** nouveau dessin, heure de Dakar, liens « Prochains arrivages » et « Livraison ».
+- **Migration `021_fetes.sql` :** elle ajoute une table, elle n'efface rien. Passée sur une base remplie arrêtée à la 020 : aucune ligne changée, et la fête déjà préparée est reprise.
+- **Captures** (hors de Git) : `captures/finitions/`, avec des données d'essai.
+- **À relire en wolof avec Babacar :** tous les textes de `partage/fetes.ts`, et dans `partage/textes.ts` ceux qui commencent par `av_`, `f_` et `pd_`, plus `pied_p`.
+- **Preuves :** types sans erreur, 110 tests rapides sur 110, 188 tests avec la base sur 188, site construit, 66 contrôles d'écran sur 66. Quatre essais d'écran et la moitié des tests de base avaient échoué quand trop de choses tournaient ensemble (mémoire du PC) ; relancés seuls, ils passent. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
+- **Lighthouse mobile, sur le PC, avec fête, avis et photo :** accueil 94 et 96, liste 97, fiche 98. Accessibilité, bonnes pratiques et référencement : 100.
+
+## À faire ensuite, dans l'ordre
+1. Mettre en ligne « Aujourd'hui » et « Bénéfices », puis fêtes, avis et pied de page, après l'accord de Fallou.
+2. Plan des poulets par lots, puis son code après accord.
+3. **Lot 4, aider les gens à trouver le site** (demandé le 29 décembre 2026) : `robots.txt` et `sitemap.xml` avec les pages publiques seulement, l'espace jamais dans Google ; un titre et une description simples par page ; les informations d'entreprise pour Google (nom, WhatsApp, heures, zone de livraison, sans inventer d'adresse ni d'avis) ; l'image et le texte du partage WhatsApp ; l'adresse du site à changer à un seul endroit.

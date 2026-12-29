@@ -7,7 +7,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
-| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête en cours, vocal avec son texte, années d'expérience (`null` sans l'année des débuts), trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
+| GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête activée par Babacar et pas encore passée (`FetePublique` ou `null`), vocal avec son texte, années d'expérience (`null` sans l'année des débuts), trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/version` | `{ version }` : change à chaque écriture de Babacar et au démarrage du serveur. Lu en mémoire, sans la base, jamais gardé en cache. Une page ouverte le compare et relit les stocks s'il a changé |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
@@ -34,7 +34,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/deconnexion` | ferme la session |
 | POST | `/api/mot-de-passe` | `{ actuel, nouveau }`, renvoie `{ fermees }`. Garde cet appareil connecté, ferme les autres. Même limite d'essais que la connexion. Mauvais mot de passe : 400, jamais 401 |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
-| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, 7 derniers jours et 7 jours d'avant, bénéfice du mois, ce que les clients doivent encore, poulets déjà réservés par type. Les stocks à vérifier viennent de la liste des offres |
+| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, 7 derniers jours et 7 jours d'avant, bénéfice du mois, ce que les clients doivent encore, poulets déjà réservés par type, fêtes à rappeler et fête active. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
 | GET, POST | `/api/espace/types` | `TypePoulet`, `SaisieType` : nom, nom wolof, descriptions, photo, `rare`, `masque`. Un nom déjà connu redonne le même type ; supprimé, il revient |
@@ -52,9 +52,10 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/vocal` | le son lui-même (`application/octet-stream`, 8 Mo) : Ogg, M4A, 3GP, AMR, MP3 ou AAC. Converti en MP3, renvoie `{ vocalUrl, duree }`. 400 au-dessus d'une minute, 503 sans Cloudinary. Rien n'est encore publié |
 | GET | `/api/espace/babacar` | `SurBabacar`, ce qui est vraiment sur le site : les trois photos, le vocal avec son texte en français et en wolof, l'année des débuts |
 | PATCH | `/api/espace/babacar` | seulement ce qui change ; `null` retire, et enlève aussi la photo ou le vocal livrés avec le site (`partage/babacar.ts`). `vocal` va toujours avec ses deux textes. Renvoie `{ action }`. 409 si le fichier n'est plus disponible |
-| GET | `/api/espace/fete` | `{ fete }` : `FeteEspace` ou `null`. Une fête terminée est encore renvoyée ici, plus au site |
-| PUT | `/api/espace/fete` | `FeteEspace` en entier. Titre en français et deux dates obligatoires, trois mois au maximum, dernier jour pas encore passé. Renvoie `{ action }` |
-| DELETE | `/api/espace/fete` | arrête et efface la fête. Renvoie `{ action }` |
+| GET | `/api/espace/fetes` | `FeteEspace[]`, les sept, dans l'ordre : date, textes, « Date confirmée », jours du rappel, et `active` |
+| PATCH | `/api/espace/fetes/{code}` | `ChangementFete`, seulement ce qui change. Date : pas passée, 400 jours au plus. Pas de date pour la fin d'année. `nomFr` et `nomWo` : « Autre fête » seulement |
+| POST | `/api/espace/fetes/{code}/activer` | `{ remplace }` : la fête que Babacar accepte d'arrêter, ou `null`. 409 si une autre est active et qu'elle n'est pas nommée, ou si la date manque ou est passée |
+| POST | `/api/espace/fetes/{code}/arreter`, `/plus-tard` | arrête la fête ; ne plus rappeler pendant trois jours. Toutes ces écritures renvoient `{ action }` |
 | GET | `/api/espace/commandes?statut=&client=` | `ListeCommandes` : les 200 plus récentes, et le nombre par statut |
 | POST | `/api/espace/commandes` | `AjoutCommande` : reçue par téléphone ou en personne |
 | GET | `/api/espace/commandes/{id}` | `DetailCommande` : comptes, sommes, les stocks où prendre, et l'arrivage choisi |

@@ -11,6 +11,7 @@ import { LigneCommande } from './Commandes.tsx';
 import { LigneDette } from './Dettes.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
 import { accord, arrives, compte, ditJour, francs, ilYA, maj, nb, nomDuJour } from './mots.ts';
+import { RappelsFetes } from './Fete.tsx';
 import { Chiffre } from './Gestes.tsx';
 import { Vignette } from './Stocks.tsx';
 import './tableau.css';
@@ -75,7 +76,7 @@ export function Aujourdhui() {
   const heure = new Date().getUTCHours(); // l'heure de Dakar
   const salut = <div className="tt"><div><h1>{heure < 18 ? 'Bonjour' : 'Bonsoir'} Babacar</h1><p>{maj(nomDuJour(jourDakar()))} {jourDakar().slice(0, 4)}</p></div><Link className="bt o" to="/espace/stocks" state={{ ajouter: true }}>Ajouter des poulets</Link></div>;
   if (!donnees) return <div className="tb">{salut}<Attente /></div>;
-  const { demandes, aConfirmer, aLivrer, aRegler, enAttente, gagneCeMois, pouletsCeMois, semaine, gagneAvant, resteAEncaisser, dettes, reserves } = donnees.aujourdhui;
+  const { demandes, aConfirmer, aLivrer, aRegler, enAttente, gagneCeMois, pouletsCeMois, semaine, gagneAvant, resteAEncaisser, dettes, reserves, fetes, feteActive } = donnees.aujourdhui;
   const premiere = demandes[0], clients = new Set(demandes.map((c) => c.clientId)).size, gagne = semaine.reduce((t, b) => t + b.gagne, 0), aFaire = demandes.length + aLivrer.length > 0;
   const aVerifier = donnees.offres.filter((o) => estAVerifier(o));
   const deRetour = donnees.offres.filter((o) => o.attentes > 0 && o.enVente);
@@ -89,6 +90,7 @@ export function Aujourdhui() {
         <section className="une"><div><h2>{clients > 1 ? `${clients} clients attendent votre prix` : '1 client attend votre prix'}</h2><p>{demandes.length > 1 ? 'Le premier a écrit' : 'La demande est arrivée'} {ilYA(premiere.creeLe, true)}.</p></div>
           <button type="button" className="btn" onClick={() => ouvrir(premiere.id)}>{demandes.length > 1 ? 'Répondre au premier' : 'Donner le prix'}</button></section>
       )}
+      <RappelsFetes rappels={fetes} active={feteActive} />
       {aFaire && <div className="g2"><Demandes demandes={demandes} /><ALivrer commandes={aLivrer} /></div>}
       {comptes.length > 0 && <><h2>Arrivages à régler</h2><div className="bloc">{comptes.map((o) => (
         <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.nomType}</b><small>{o.nomEleveur}, {arrives(o.arrives!)} sur {o.prevus} {accord(o.prevus ?? 0, 'annoncé')}<br />{o.gardes ? `${o.gardes} ${accord(o.gardes, 'réservé')} à régler` : 'Nouvelle date ou fin à donner'}</small></span>

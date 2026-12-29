@@ -19,7 +19,7 @@ const reponse = (l: Comptee[], dettes: Dette[] = [], avant = 0): Benefices => ({
   classement: { poulets: classer('poulets', l), eleveurs: classer('eleveurs', l), clients: classer('clients', l) }, recu: l.length ? [{ moyen: 'WAVE', montant: 35_000 }] : [], resteAEncaisser: dettes.length * 17_500, dettes,
   commandes: l.map((c, i) => ({ id: i + 1, reference: `VL-000${i + 1}`, jour: c.jour, nom: `Client ${i + 1}`, nomType: 'Poulet de chair', quantite: c.quantite, vente: c.total, eleveurs: c.coutEleveurs, transport: c.fraisTransport, gagne: c.marge })),
 });
-const JOUR: Aujourdhui = { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, resteAEncaisser: 0, dettes: [], reserves: [] };
+const JOUR: Aujourdhui = { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, fetes: [], feteActive: null, resteAEncaisser: 0, dettes: [], reserves: [] };
 const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/aujourdhui': JOUR,
   '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 } };
 

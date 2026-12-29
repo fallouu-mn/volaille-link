@@ -31,6 +31,10 @@ export async function superpositions(): Promise<string[]> {
     return n > 6;
   };
 
+  // Collé sous la page, le pied de page passe exprès derrière elle : on le mesure à sa place. Collé, il a son essai dans finitions.test.ts.
+  const pied = document.querySelector('footer');
+  if (pied) pied.style.position = 'relative';
+
   for (const zone of fenetre ? [[fenetre]] : [[document.querySelector('header')!], [document.querySelector('main')!, document.querySelector('footer')!], [document.querySelector('nav.bas')!]]) {
     const textes: { e: Element; mot: string; b: Boite }[] = [];
     for (const racine of zone) {
@@ -48,7 +52,7 @@ export async function superpositions(): Promise<string[]> {
     }
     for (let i = 0; i < textes.length; i++) for (let j = i + 1; j < textes.length; j++) if (textes[i]!.e !== textes[j]!.e && croise(textes[i]!.b, textes[j]!.b)) pb.add(`${dire(textes[i]!.mot)} et ${dire(textes[j]!.mot)}`);
 
-    const choses = zone.flatMap((z) => [...z.querySelectorAll('.btn, button, input:not([type=range]), select, img, dd.r, .jour, .rond, .img, .portrait, svg:not(.scene, .fil, .colline, .troupe), .scene > g, .scene circle, .troupe .venu, .colline > g')])
+    const choses = zone.flatMap((z) => [...z.querySelectorAll('.btn, button, input:not([type=range]), select, img, dd.r, .jour, .rond, .img, .portrait, svg:not(.scene, .fil, .colline, .troupe, .ciel, .lune, .sol, .guir, .defile svg, .corde, .perche), .lum, .defile .dod, .corde .dod, .perche .p, .scene > g, .scene circle, .troupe .venu, .colline > g')])
       .filter((e) => voir(e) && !e.closest('.geo, .piege') && !fixe(e, zone[0]!));
     for (const t of textes) for (const c of choses) {
       if (c.contains(t.e) || t.e.contains(c)) continue;
@@ -84,11 +88,12 @@ export async function superpositions(): Promise<string[]> {
 
   const troupe = document.querySelector('.troupe');
   if (troupe && !fenetre) {
-    const s = boite(troupe), pied = boite(document.querySelector('footer')!);
-    for (const p of troupe.querySelectorAll('.venu')) { const b = boite(p); if (b.b > Math.min(s.b, pied.t) + 0.5) pb.add('un poulet de la troupe a les pattes coupées'); if (b.l < Math.max(s.l, 0) - 0.5 || b.r > Math.min(s.r, innerWidth) + 0.5) pb.add('un poulet de la troupe est coupé sur le côté'); }
+    const s = boite(troupe), sol = boite(document.querySelector('footer')!);
+    for (const p of troupe.querySelectorAll('.venu')) { const b = boite(p); if (b.b > Math.min(s.b, sol.t) + 0.5) pb.add('un poulet de la troupe a les pattes coupées'); if (b.l < Math.max(s.l, 0) - 0.5 || b.r > Math.min(s.r, innerWidth) + 0.5) pb.add('un poulet de la troupe est coupé sur le côté'); }
   }
   const colline = document.querySelector('.colline');
   if (colline && !fenetre) for (const p of colline.querySelectorAll('g')) if (boite(p).b > boite(colline).b + 0.5) pb.add('un poulet de la colline a les pattes coupées');
   if (document.documentElement.scrollWidth > innerWidth || (fenetre && fenetre.scrollWidth > fenetre.clientWidth)) pb.add('la page déborde sur le côté');
+  if (pied) pied.style.position = '';
   return [...pb];
 }

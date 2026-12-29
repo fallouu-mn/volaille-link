@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { DEFAUT } from '../../partage/babacar.ts';
-import type { AvisADemander, ClientAPrevenir, CommandeEspace, OffreEspace, OffrePossible } from '../../partage/modeles.ts';
+import { plusJours } from '../../partage/metier.ts';
+import type { AvisADemander, ClientAPrevenir, CodeFete, CommandeEspace, FeteEspace, OffreEspace, OffrePossible } from '../../partage/modeles.ts';
 import { jourDakar, type Statut } from '../../partage/metier.ts';
 import sharp from 'sharp';
 import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
@@ -17,7 +18,7 @@ const COMMANDE: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom
     lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null, statut: 'NOUVELLE', prixVente: 3500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50, creeLe: LA, confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 1,
     parts: [], sommes: [], reglements: [], total: 35000, coutEleveurs: 0, marge: 35000, avance: 0, quantiteRepartie: 0, repartitionComplete: false, recu: 0, reste: 35000, avanceManquante: 0, aRegler: 0 };
 const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 },
-  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, resteAEncaisser: 0, dettes: [], reserves: [] },
+  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, fetes: [], feteActive: null, resteAEncaisser: 0, dettes: [], reserves: [] },
   '/api/espace/offres/1/attentes': [attend(7, 'Awa Ndiaye', '+221771112233'), attend(8, 'Hôtel du Lac', '+221338112233')], '/api/espace/attentes/7/prevenir': { action: 3 }, '/api/espace/avis': { avis: [], aDemander: [livree] } };
 
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, site: Awaited<ReturnType<typeof servir>>;
@@ -230,7 +231,7 @@ test('le texte à partager : avec l’image si le téléphone le permet, sinon �
 });
 
 test('la même heure au début et à la fin : l’espace demande avant d’enregistrer', { skip: sauter }, async () => {
-  const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], heureFin: 20, action: 6 }, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+  const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], heureFin: 20, action: 6 }, '/api/espace/babacar': VIDE, '/api/espace/fetes': [] });
   try {
     const o = await nav.onglet(390, 844), envois = () => s.recus.filter((r) => r.methode === 'PATCH').map((r) => JSON.parse(r.corps));
     const choisir = async (nom: string, h: number) => { await o.lire(`(()=>{const c=document.querySelector('select[aria-label=${nom}]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(c,'${h}');c.dispatchEvent(new Event('change',{bubbles:true}))})()`); await o.attendre(120); };
@@ -251,7 +252,7 @@ test('la même heure au début et à la fin : l’espace demande avant d’enreg
 
 test('la carte : elle attend l’adresse du site, puis elle la montre', { skip: sauter }, async () => {
   const lire = async (adresseSite: string | null) => {
-    const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], adresseSite }, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+    const s = await servir({ ...REPONSES, '/api/espace/reglages': { ...REPONSES['/api/espace/reglages'], adresseSite }, '/api/espace/babacar': VIDE, '/api/espace/fetes': [] });
     try {
       const o = await avecMots(390, 844, `${s.adresse}/espace/reglages`);
       await o.jusqua(bouton('Voir la carte'));
@@ -270,7 +271,7 @@ test('la carte : elle attend l’adresse du site, puis elle la montre', { skip: 
 });
 
 test('la carte à imprimer : dix cartes sur une seule feuille, et l’espace reste imprimable quand elle est fermée', { skip: sauter }, async () => {
-  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null } });
+  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fetes': [] });
   try {
     const o = await avecMots(390, 844, `${s.adresse}/espace/reglages`);
     await o.jusqua(bouton('Voir la carte')); await o.lire(`${bouton('Voir la carte')}.click()`); await o.jusqua(`document.querySelector('.tir .image img')?.naturalWidth`);
@@ -288,23 +289,64 @@ test('la carte à imprimer : dix cartes sur une seule feuille, et l’espace res
   } finally { s.fermer(); }
 });
 
-test('préparer une fête : les dates viennent de Babacar, et le wolof manquant est signalé', { skip: sauter }, async () => {
-  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fete': { fete: null, action: 5 } });
+test('les fêtes : activer demande d’abord la date, remplacer demande son accord, et « Voir comme un client » ne change rien', { skip: sauter }, async () => {
+  const proche = plusJours(LA.slice(0, 10), 12);
+  const fete = (code: CodeFete, plus: Partial<FeteEspace> = {}): FeteEspace => ({ code, nomFr: null, nomWo: null, texteFr: null, texteWo: null, jour: null, confirmee: false, active: false, rappelJours: 30, ...plus });
+  const FETES = [fete('FIN_ANNEE', { jour: `${LA.slice(0, 4)}-12-31` }), fete('KORITE', { jour: proche, active: true }), fete('TABASKI', { jour: '2020-05-17' }), fete('MAGAL', { jour: plusJours(proche, 30) }), fete('GAMOU', { jour: plusJours(proche, 40) }), fete('ANNIVERSAIRE'), fete('AUTRE')];
+  const s = await servir({ ...REPONSES, '/api/espace/babacar': VIDE, '/api/espace/fetes': FETES, '/api/espace/fetes/ANNIVERSAIRE/activer': { action: 5 }, '/api/espace/fetes/KORITE/arreter': { action: 6 }, '/api/espace/fetes/TABASKI': { action: 7 }, '/api/public/offres': [] });
   try {
-    const o = await nav.onglet(390, 844), erreur = () => o.lire<string>(`document.querySelector('.tir form [role=alert]').textContent`), publier = async () => { await o.lire(`document.querySelector('.tir form .btn').click()`); await o.attendre(100); };
-    const ecrire = async (i: number, v: string) => { await o.lire(`(()=>{const c=document.querySelectorAll('.tir form input:not([type=radio]),.tir form textarea')[${i}];Object.getOwnPropertyDescriptor(Object.getPrototypeOf(c),'value').set.call(c,${JSON.stringify(v)});c.dispatchEvent(new Event('input',{bubbles:true}))})()`); await o.attendre(60); };
-    await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
-    await o.jusqua(bouton('Préparer une fête')); await o.lire(`${bouton('Préparer une fête')}.click()`); await o.jusqua(`document.querySelector('.tir .choix')`);
-    assert.equal(await o.lire(`document.querySelectorAll('.tir input[type=date]').length`), 0, 'd’abord la fête');
-    await o.lire(`[...document.querySelectorAll('.tir .choix label')].find(l=>l.textContent==='Korité').querySelector('input').click()`); await o.jusqua(`document.querySelector('.apercu-f')`);
-    await publier(); assert.match(await erreur(), /premier et le dernier jour/, 'aucune date n’est inventée');
-    await ecrire(1, '2020-01-01'); await publier(); assert.match(await erreur(), /après le premier/);
-    const fin = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), debut = LA.slice(0, 10);
-    await ecrire(1, fin); await ecrire(4, ''); assert.match(await o.lire<string>(`document.querySelector('.tir .avertit').textContent`), /titre en wolof/);
-    await publier(); await o.jusqua(`!document.querySelector('.tir')`);
-    const corps = JSON.parse(s.recus.find((r) => r.methode === 'PUT')!.corps);
-    assert.deepEqual([corps.titreFr, corps.titreWo, corps.debut, corps.fin], ['La Korité approche', null, debut, fin]);
-    assert.deepEqual(o.erreurs, []);
+    for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) {
+      const o = await nav.onglet(l, h), toucher = async (nom: string) => { await o.jusqua(bouton(nom)); await o.lire(`${bouton(nom)}.click()`); await o.attendre(80); }, depuis = s.recus.length, envois = () => s.recus.slice(depuis).filter((r) => r.methode !== 'GET').map((r) => [`${r.methode} ${r.chemin.split('/fetes/')[1]}`, r.corps && JSON.parse(r.corps)]);
+      await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage.clear()` });
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+      await o.jusqua(`document.querySelectorAll('.regl.fe').length===7`);
+      assert.deepEqual(await o.lire(`[...document.querySelectorAll('.regl.fe em')].map(e=>e.parentElement.textContent)`), [`La KoritéActiveSur le site jusqu’au ${await o.lire(`new Date('${proche}T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'})`)} ${proche.slice(0, 4)}`], 'on voit tout de suite laquelle est active');
+      assert.deepEqual(await o.lire(`(()=>{const t=[...document.querySelectorAll('.regl.fe button')].filter(b=>b.getBoundingClientRect().height<44).map(b=>b.textContent);if(document.documentElement.scrollWidth>innerWidth)t.push('déborde');return t})()`), []);
+      // La date est passée : on la demande, rien ne part.
+      await toucher('Activer : La Tabaski'); await o.jusqua(`document.querySelector('.tir input[type=date]')`);
+      assert.match(await o.lire<string>(`document.querySelector('.tir .avertit').textContent`), /nouvelle date/);
+      assert.equal(await o.lire(`document.querySelector('.tir input[type=date]').value`), '', 'la prochaine date n’est pas inventée');
+      await o.lire(`document.querySelector('.tir form .btn').click()`); await o.attendre(60); assert.match(await o.lire<string>(`document.querySelector('.tir form [role=alert]').textContent`), /date/);
+      assert.deepEqual(envois(), []);
+      await o.lire(`(()=>{const c=document.querySelector('.tir input[type=date]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${proche}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`); await o.attendre(60);
+      assert.match(await o.lire<string>(`document.querySelector('.tir form').textContent`), /vers le .*selon la lune/); await o.lire(`document.querySelector('.tir .int').click()`); await o.attendre(60); assert.match(await o.lire<string>(`document.querySelector('.tir form').textContent`), /Le site écrit : « le /);
+      await o.lire(`document.querySelector('.tir form .btn').click()`); await o.jusqua(`!document.querySelector('.tir')`);
+      assert.deepEqual(envois(), [['PATCH TABASKI', { texteFr: null, texteWo: null, rappelJours: 30, jour: proche, confirmee: true }]]);
+      // Une autre est active : il est prévenu, et « Non » ne change rien.
+      await toucher('Activer : L’anniversaire'); await o.jusqua(`document.querySelector('.tir')`);
+      assert.match(await o.lire<string>(`document.querySelector('.tir').textContent`), /Activer l’anniversaire .*La Korité sera arrêtée\./);
+      await toucher('Non, ne rien changer'); await o.jusqua(`!document.querySelector('.tir')`); assert.equal(envois().length, 1);
+      await toucher('Activer : L’anniversaire'); await toucher('Oui, activer'); await o.jusqua(`!document.querySelector('.tir')`);
+      assert.deepEqual(envois()[1], ['POST ANNIVERSAIRE/activer', { remplace: 'KORITE' }]);
+      await toucher('Voir comme un client : Le Grand Magal'); await o.jusqua(`document.querySelector('.apercu-fete .fete.f-magal .defile svg')`);
+      assert.match(await o.lire<string>(`document.querySelector('.apercu-fete').innerText`), /Rien n’est sur le site tant que vous n’activez pas[^]*Le Grand Magal[^]*selon la\u00a0lune/);
+      assert.equal(await o.lire(`document.querySelector('.apercu-fete').scrollWidth>innerWidth`), false);
+      await toucher('Wolof'); await o.jusqua(`document.querySelector('.apercu-fete h2').textContent.includes('Màggal')`); await toucher('Fermer'); await o.jusqua(`!document.querySelector('.apercu-fete')`);
+      assert.equal(envois().length, 2, 'l’aperçu n’envoie rien');
+      await toucher('Arrêter : La Korité'); await o.attendre(100); assert.equal(envois()[2]![0], 'POST KORITE/arreter');
+      assert.deepEqual(o.erreurs, []); await o.fermer();
+    }
+  } finally { s.fermer(); }
+});
+
+test('« Aujourd’hui » rappelle une fête proche ou passée, sans rien changer tout seul', { skip: sauter }, async () => {
+  const jour = plusJours(LA.slice(0, 10), 9), passe = plusJours(LA.slice(0, 10), -1);
+  const s = await servir({ ...REPONSES, '/api/espace/aujourdhui': { ...REPONSES['/api/espace/aujourdhui'], fetes: [{ code: 'KORITE', nomFr: null, jour, quoi: 'APPROCHE' }, { code: 'GAMOU', nomFr: null, jour: passe, quoi: 'PASSEE' }], feteActive: { code: 'ANNIVERSAIRE', nomFr: null } },
+    '/api/espace/fetes': [{ code: 'GAMOU', nomFr: null, nomWo: null, texteFr: null, texteWo: null, jour: passe, confirmee: true, active: false, rappelJours: 30 }], '/api/espace/fetes/KORITE/activer': { action: 5 }, '/api/espace/fetes/KORITE/plus-tard': { action: 6 } });
+  try {
+    for (const [l, h] of [[320, 640], [1280, 800]] as const) {
+      const o = await nav.onglet(l, h), envois = () => s.recus.filter((r) => r.methode === 'POST').map((r) => r.chemin.split('/fetes/')[1]), avant = envois().length;
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace` }); await o.jusqua(`document.querySelector('.rappels-f')`); await o.attendre(150);
+      const texte = await o.lire<string>(`document.querySelector('.rappels-f').innerText`);
+      assert.match(texte, /La Korité approche\. L’activer ?[^]*Dans 9 jours/); assert.match(texte, /Le Gamou est passé\. Quelle est la prochaine date/);
+      assert.equal(envois().length, avant);
+      await o.lire(`${bouton('Activer : La Korité')}.click()`); await o.jusqua(`document.querySelector('.tir')`); assert.match(await o.lire<string>(`document.querySelector('.tir').textContent`), /L’anniversaire sera arrêté\./);
+      await o.lire(`${bouton('Oui, activer')}.click()`); await o.jusqua(`!document.querySelector('.tir')`); await o.lire(`${bouton('Plus tard : La Korité')}.click()`); await o.attendre(120);
+      assert.deepEqual(envois().slice(avant), ['KORITE/activer', 'KORITE/plus-tard']);
+      await o.jusqua(bouton('Mettre la date : Le Gamou') + '.disabled===false'); await o.lire(`${bouton('Mettre la date : Le Gamou')}.click()`); await o.jusqua(`document.querySelector('.tir input[type=date]')`);
+      assert.deepEqual(await o.lire(`[document.querySelector('.tir input[type=date]').value,document.documentElement.scrollWidth>innerWidth]`), ['', false]);
+      assert.deepEqual(o.erreurs, []); await o.fermer();
+    }
   } finally { s.fermer(); }
 });
 

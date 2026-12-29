@@ -3,19 +3,20 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react
 import { Link, useNavigate } from 'react-router';
 import { tant } from '../../../partage/accords.ts';
 import type { Occasion, OffrePublique } from '../../../partage/modeles.ts';
-import { nomGenre, OCCASIONS, remplir } from '../../../partage/textes.ts';
+import { OCCASIONS, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
+import { Avis } from './Avis.tsx';
 import { Babacar } from './Babacar.tsx';
 import { Attente, Image, Jauge, mentionOffre, resteDesPoulets } from './Carte.tsx';
 import { useCiel } from './ciel.ts';
 import { CarteLivraison } from './CarteLivraison.tsx';
-import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
+import { Fete } from './Fete.tsx';
 import { useFeuille, type Chemin } from './Feuille.tsx';
 import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
-import { ditGenre, enPoids, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
+import { enPoids, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
 import { useVu } from './mouvement.ts';
 import { GRAND, Quantite } from './Quantite.tsx';
 import { premiereVisite } from './Rideau.tsx';
@@ -25,7 +26,7 @@ import { useTitre } from './titre.ts';
 export function Accueil() {
   const { t } = useLangue();
   useTitre(t('titre'));
-  return <><Ouverture /><Encore /><Fete /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Gros /><FilMarge /></div></>;
+  return <><Ouverture /><Encore /><LaFete /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Gros /><FilMarge /></div></>;
 }
 
 /** Le nombre de poulets, comme un compteur qui tourne. */
@@ -145,7 +146,7 @@ function Livraison() {
   const { contenu } = useContenu();
   const a = contenu?.accueil;
   return (
-    <div className="livre band"><div className="wrap">
+    <div className="livre band" id="livraison"><div className="wrap">
       <CarteLivraison />
       <div className="tx"><h2>{t('livre_h')}</h2>
         <dl>
@@ -158,32 +159,12 @@ function Livraison() {
   );
 }
 
-function Avis() {
-  const { langue, t } = useLangue();
-  const avis = useContenu().contenu?.accueil.avis;
-  if (!avis?.length) return null;
-  return (
-    <div className="avis band"><div className="wrap"><h2>{t('av_h')}</h2><p>{t('av_p')}</p>
-      <div className="liste">{avis.map((a) => <blockquote key={a.id} className={a.texte.length > 150 ? 'long' : undefined}><p>{a.texte}</p><cite>{a.nom && <b>{a.nom}</b>}{!ditGenre(a) && <span>{nomGenre(a.genre, langue)}</span>}{a.zone && <span>{a.zone}</span>}</cite></blockquote>)}</div>
-    </div></div>
-  );
-}
-
-/** La fête choisie par Babacar, avec les prochains arrivages à réserver. Le serveur ne l'envoie que du premier au dernier jour. */
-function Fete() {
-  const { langue, t } = useLangue();
+/** La fête activée par Babacar, juste après l'ouverture. Pour un anniversaire, « Votre demande » commence avec cette occasion. */
+function LaFete() {
+  const { langue } = useLangue();
   const { ouvrir } = useFeuille();
   const { contenu } = useContenu(), fete = contenu?.accueil.fete;
-  // Une fête sans titre en wolof n'apparaît pas en wolof, plutôt que de montrer du français.
-  const titre = langue === 'wo' ? fete?.titreWo : fete?.titreFr, texte = langue === 'wo' ? fete?.texteWo : fete?.texteFr;
-  if (!titre) return null;
-  const arrivages = (contenu?.offres ?? []).filter((o) => o.disponibleLe && o.stock > 0).sort((a, b) => a.disponibleLe!.localeCompare(b.disponibleLe!)).slice(0, 3);
-  return (
-    <div className="fete"><div className={arrivages.length ? 'wrap avec' : 'wrap'}>
-      <div><h2>{titre}</h2>{texte && <p>{texte}</p>}<button type="button" className="btn" onClick={() => ouvrir({ quoi: 'libre', quantite: 2 })}>{t('reserver')}</button></div>
-      {arrivages.length > 0 && <div><h3>{t('arr_h')}</h3><ul>{arrivages.map((o) => <li key={o.id}><Link to={`/offre/${o.id}`}><span><b>{mentionOffre(o, langue, t)}</b><span>{tant(o.stock, nomType(o, langue), langue)}</span><small>{o.zone}</small></span><Icone nom="apres" /></Link></li>)}</ul></div>}
-    </div></div>
-  );
+  return fete && <Fete key={fete.code} fete={fete} offres={contenu!.offres} langue={langue} commander={() => ouvrir({ quoi: 'libre', ...(fete.code === 'ANNIVERSAIRE' ? { quantite: 10, occasion: 'ANNIVERSAIRE' as const } : { quantite: 2 }) })} />;
 }
 
 /**

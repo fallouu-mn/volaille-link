@@ -1,0 +1,69 @@
+/* La fête activée par Babacar, d'après docs/maquette/fete-avis-et-pied-de-page.html. Six ambiances, une seule mise en page.
+   Les états décalés sont dans les animations, jamais dans le style de base : avec « réduire les animations », tout est visible et immobile. */
+.site .fete {
+  --a: #c92c25; --b: #9d1a17; --sol: #7d1210; --t: #fff; --l1: #ffd56b; --l2: #fff3d6;
+  position: relative; background: linear-gradient(var(--a), var(--b)); color: var(--t); overflow: hidden; padding: clamp(150px, 17vw, 210px) var(--pad) clamp(190px, 24vw, 300px); isolation: isolate;
+  &.f-korite { --a: #0a3f3b; --b: #062b28; --sol: #041f1c; --l1: #ffcf5c; --l2: #ffe9b0; }
+  &.f-tabaski { --a: #12653f; --b: #0a3f28; --sol: #072e1d; --l1: #ffcf5c; --l2: #fff1c9; }
+  &.f-magal { --a: #1d3f73; --b: #0f2447; --sol: #0a1a35; --l1: #ffd98a; --l2: #fff1c9; }
+  &.f-gamou { --a: #4a2a66; --b: #2b173f; --sol: #1e0f2e; --l1: #ffd98a; --l2: #fff1c9; }
+  &.f-anniv { --a: #ffc13b; --b: #f7a02c; --sol: #d97a12; --t: var(--nuit); --l1: var(--nuit); }
+
+  .ciel, .guir, .lune, .defile, .sol { position: absolute; pointer-events: none; }
+  .ciel { inset: 0; width: 100%; height: 100%; }
+  .ciel circle { animation: f-feu 3.4s ease-in-out var(--r) infinite; }
+  .guir { inset: 0 0 auto; width: 100%; height: clamp(130px, 15vw, 190px); overflow: visible; }
+  .lum, .fan { transform-box: fill-box; transform-origin: 50% 0; animation: f-bal var(--d, 1.5s) ease-in-out var(--r) infinite alternate; }
+  .lum .f { animation: f-feu 2.6s ease-in-out var(--r) infinite; }
+  .lune { right: -4vw; top: 70px; width: min(74vw, 600px); fill: #125049; }
+  .lune path + path { fill: #1a625a; }
+  &.f-tabaski .lune { fill: #1b7a4d; }
+  &.f-tabaski .lune path + path { fill: #268a5a; }
+  .sol { inset: auto 0 0; width: 100%; height: clamp(54px, 6vw, 82px); fill: var(--sol); }
+  .defile { left: 0; bottom: 0; width: 100%; height: clamp(170px, 21vw, 270px); z-index: 1; }
+  .defile svg { position: absolute; bottom: 0; left: 0; overflow: visible; will-change: transform; animation: f-defile var(--duree) linear infinite; }
+  &.f-anniv .defile .va path { stroke: #9c4f0b; }
+
+  .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px clamp(30px, 6vw, 90px); align-items: end; }
+  .seule-f { grid-template-columns: minmax(0, 1fr); }
+  h2 { font-size: clamp(42px, 6.2vw, 84px); font-weight: 800; line-height: 1.02; letter-spacing: -.018em; overflow-wrap: break-word; }
+  h2 span { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+  h2 i { display: block; font-style: normal; }
+  &.vu h2 i { animation: f-leve .9s var(--ease) calc(var(--i) * 90ms) backwards; }
+  .p { font-size: clamp(18px, 1.6vw, 21px); margin: 18px 0 28px; max-width: 30em; }
+  .btn { min-height: 58px; padding: 0 30px; font-size: 18px; background: #fff; color: var(--nuit); transition: transform .35s var(--ease); }
+  &.f-anniv .btn { background: var(--nuit); color: #fff; }
+  @media (hover: hover) { .btn:hover { transform: translateY(-3px); } }
+  .btn:active { transform: scale(.96); }
+  :focus-visible { outline-color: currentColor; }
+
+  .jours { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
+  .jours .n { flex: none; font: 800 clamp(96px, 11vw, 150px)/.8 var(--titres); letter-spacing: -.018em; color: var(--l1); font-variant-numeric: tabular-nums; }
+  .jours p { font-size: clamp(20px, 1.9vw, 25px); font-weight: 700; line-height: 1.2; }
+  .jours small { display: block; font-weight: 500; font-size: 16px; opacity: .9; margin-top: 4px; }
+  .arr { border-top: 2px solid rgba(255, 255, 255, .34); padding-top: 16px; }
+  &.f-anniv .arr { border-color: rgba(7, 40, 28, .35); }
+  .arr > p { font-weight: 600; }
+  .pile { display: grid; overflow: hidden; margin-top: 6px; }
+  .pile > a { grid-area: 1/1; text-decoration: none; display: grid; align-content: start; gap: 2px; min-height: 44px; padding: 4px 0; transform: translateY(105%); opacity: 0; visibility: hidden; transition: transform .7s var(--ease), opacity .35s, visibility 0s .7s; }
+  .pile > .off { transform: translateY(-105%); }
+  .pile > .on, .toutes > a { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+  .toutes { gap: 12px; }
+  .toutes > a { grid-area: auto; }
+  .pile b { font: 700 clamp(25px, 2.4vw, 32px)/1.1 var(--titres); }
+  .pile a:focus-visible { outline-offset: -3px; }
+  @media (max-width: 820px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; } .jours { margin-bottom: 20px; } }
+}
+
+/* Les pattes et le corps, pour tous ceux qui marchent : la fête et le fil des avis. */
+.site .va { transform-origin: 98px 138px; animation: f-pas .62s ease-in-out infinite alternate; }
+.site .va.b { animation-direction: alternate-reverse; }
+.site .dod { animation: f-dod .62s ease-in-out infinite alternate; }
+.site .dort, .site .dort * { animation-play-state: paused !important; }
+
+@keyframes f-bal { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes f-feu { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+@keyframes f-leve { from { transform: translateY(105%); } }
+@keyframes f-defile { from { transform: translateX(var(--tour)); } to { transform: none; } }
+@keyframes f-pas { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes f-dod { from { transform: translateY(0); } to { transform: translateY(-5px); } }

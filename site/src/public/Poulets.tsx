@@ -51,7 +51,7 @@ export function Poulets() {
             {reste && !voulues.length && <div className="part"><div className="wrap vide" role="status"><p>{t('vide')}</p><button type="button" className="btn" onClick={() => ouvrir({ quoi: 'libre', quantite: choisis.quantite || 2, occasion })}>{t('dem_b')}</button></div></div>}
             {arrivages.length > 0 && !offres.some((o) => !o.disponibleLe && o.stock > 0) && <div className="part"><div className="wrap"><p className="grand">{t('aucun_arr')}</p></div></div>}
             {presentes.length > 0 && <section className="part"><div className="wrap"><h2 className="cache">{t('offres_h')}</h2><div className="rangs">{presentes.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
-            {arrivages.length > 0 && <section className="part arrivages"><div className="wrap"><h2>{t('arr_h')}</h2><div className="rangs">{arrivages.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
+            {arrivages.length > 0 && <section className="part arrivages" id="arrivages"><div className="wrap"><h2>{t('arr_h')}</h2><div className="rangs">{arrivages.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
             {epuises.length > 0 && <section className="part epuises"><div className="wrap"><h2>{t('epuises_h')}</h2><div className="rangs">{epuises.map((o) => <Ligne key={o.id} offre={o} chemin={chemin} />)}</div></div></section>}
           </>
         )}

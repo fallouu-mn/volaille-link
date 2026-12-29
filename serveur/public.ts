@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { surLeSite } from '../partage/babacar.ts';
 import { ansDepuis, lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
-import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, Occasion, OffrePublique } from '../partage/modeles.ts';
+import type { Accueil, CommandeCreee, FetePublique, GenreClient, NouvelleAttente, NouvelleCommande, Occasion, OffrePublique } from '../partage/modeles.ts';
 import { nomGenre, nomOccasion, OCCASIONS } from '../partage/textes.ts';
 import { transaction, type Base } from './base.ts';
 import { creerCommande } from './commandes.ts';
@@ -58,19 +58,20 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base; notifications: No
   });
 
   app.get('/accueil', async (): Promise<Accueil> => {
-    const [reglages, types, avis] = await Promise.all([
-      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete' | 'experience' | 'photoUrl' | 'visageUrl' | 'vocalUrl' | 'vocalTexteFr' | 'vocalTexteWo'> & { photo: string | null; photoRetiree: boolean; vocal: string | null; vocalRetire: boolean; vocalFr: string | null; vocalWo: string | null; depuis: number | null; moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
+    const [reglages, types, avis, fete] = await Promise.all([
+      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete' | 'experience' | 'photoUrl' | 'visageUrl' | 'vocalUrl' | 'vocalTexteFr' | 'vocalTexteWo'> & { photo: string | null; photoRetiree: boolean; vocal: string | null; vocalRetire: boolean; vocalFr: string | null; vocalWo: string | null; depuis: number | null; moyens: string }>(
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
-          moyens_paiement AS moyens, vocal_url AS vocal, vocal_retire AS "vocalRetire", vocal_texte_fr AS "vocalFr", vocal_texte_wo AS "vocalWo", babacar_depuis AS depuis, babacar_photo_url AS photo, babacar_photo_retiree AS "photoRetiree", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
-          fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
+          moyens_paiement AS moyens, vocal_url AS vocal, vocal_retire AS "vocalRetire", vocal_texte_fr AS "vocalFr", vocal_texte_wo AS "vocalWo", babacar_depuis AS depuis, babacar_photo_url AS photo, babacar_photo_retiree AS "photoRetiree", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl" FROM reglage`),
       base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo", description_fr AS "descriptionFr", description_wo AS "descriptionWo", photo_url AS "photoUrl", rare FROM type_poulet WHERE retire_le IS NULL AND NOT masque ORDER BY ordre, id'),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, CASE WHEN a.accord_nom THEN a.nom END AS nom
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND c.exemple IS NOT TRUE ORDER BY a.recu_le DESC, a.id DESC LIMIT 3`),
+      // Activée par Babacar. Le lendemain de sa date, elle n'est plus envoyée : personne n'a rien à faire.
+      base.query<FetePublique>(`SELECT code, nom_fr AS "nomFr", nom_wo AS "nomWo", texte_fr AS "texteFr", texte_wo AS "texteWo", jour, confirmee FROM fete WHERE active AND (jour IS NULL OR jour >= ${AUJOURDHUI})`),
     ]);
-    const { photo, photoRetiree, vocal, vocalRetire, vocalFr, vocalWo, depuis, moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
+    const { photo, photoRetiree, vocal, vocalRetire, vocalFr, vocalWo, depuis, moyens, ...r } = reglages.rows[0]!;
     const bab = surLeSite({ photo, photoRetiree, vocal, vocalRetire, texteFr: vocalFr, texteWo: vocalWo });
-    return { ...r, photoUrl: bab.photoUrl, visageUrl: bab.visageUrl, vocalUrl: bab.vocal?.url ?? null, vocalTexteFr: bab.vocal?.texteFr ?? null, vocalTexteWo: bab.vocal?.texteWo ?? null, experience: depuis && ansDepuis(depuis), moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
+    return { ...r, photoUrl: bab.photoUrl, visageUrl: bab.visageUrl, vocalUrl: bab.vocal?.url ?? null, vocalTexteFr: bab.vocal?.texteFr ?? null, vocalTexteWo: bab.vocal?.texteWo ?? null, experience: depuis && ansDepuis(depuis), moyensPaiement: enMoyens(moyens), types: types.rows, fete: fete.rows[0] ?? null, avis: avis.rows };
   });
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);

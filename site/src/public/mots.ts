@@ -45,8 +45,16 @@ const simple = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').
 /** Le nom montré dit déjà le genre : « Restaurant Chez Mame ». On ne l'écrit pas une deuxième fois. */
 export const ditGenre = (a: Pick<Accueil['avis'][number], 'nom' | 'genre'>): boolean => ([0, 1] as const).some((l) => simple(a.nom ?? '').split(/[^\p{L}]+/u).includes(simple(TEXTES.quis[l][GENRES.indexOf(a.genre)]!)));
 
+/** Un avis reste le temps de le lire, et jamais moins de cinq secondes. */
+export const dureeAvis = (texte: string): number => Math.max(5000, texte.trim().split(/\s+/).length * 330);
+/** Babacar a parfois déjà mis les guillemets du client : le site met les siens, une seule fois. */
+export const sansGuillemets = (texte: string): string => { const t = texte.trim(), dedans = /^(?:«|“|"|”)\s*([^«»“”"]*?)\s*(?:»|”|"|“)$/s.exec(t); return dedans?.[1] || t; };
+
 /** « 8 h », et « minuit » pour 0 ou 24, jamais « 24 h ». */
 export const enHeure = (h: number, langue: Langue): string => (h % 24 === 0 ? TEXTES.minuit : TEXTES.heure)[rang(langue)].replace('{n}', String(h));
+
+/** « 14 h 05 », ou « 14h05 » en wolof. */
+export const enHeureExacte = (m: Date, langue: Langue): string => { const min = String(m.getUTCMinutes()).padStart(2, '0'); return langue === 'wo' ? `${m.getUTCHours()}h${min}` : `${m.getUTCHours()}\u00a0h\u00a0${min}`; };
 
 /** Il répond à toute heure : la même heure au début et à la fin, ou de minuit à minuit. */
 export const touteHeure = (a: Pick<Accueil, 'heureDebut' | 'heureFin'>): boolean => a.heureDebut === a.heureFin || a.heureFin - a.heureDebut === 24;

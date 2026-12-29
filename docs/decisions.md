@@ -78,7 +78,6 @@
 | Barre « Commander 10 poulets » | Sur téléphone, après un choix du client. Elle s'en va quand le vrai bouton est visible ou dépassé. Si elle recouvre ce qu'il vient de toucher, la page monte un peu, 0,6 seconde après son dernier appui | Demandé par Fallou. Rien ne bouge sous le doigt |
 | « Photo d'illustration » | Seulement si Babacar a coché « C'est une photo d'exemple, pas les vrais poulets ». Au pluriel seulement pour les deux images « vivant ou prêt à cuire », qui sont au site | Demandé par Fallou |
 | Contrôle des superpositions | Dans `tests/ecran`, avec le Chrome du PC et aucune dépendance de plus. Sans Chrome, il est sauté et le dit | Demandé par Fallou |
-| Pied de page | Appel à Babacar, puis logo, une phrase, six liens, l'année qui change seule et « Site réalisé par Fallou Mbacké Ndiaye » | Demandé par Fallou |
 | Pages légales | Conditions générales et mentions légales absentes du site construit tant qu'une information manque (`docs/pages-legales.md`). Seuil, moyens de paiement et numéro viennent des réglages. Le nom complet de Babacar n'est que dans ces deux pages | Demandé par Fallou. Rien d'inventé |
 | Langue des pages légales | En français pour tous. En wolof, le titre et une phrase le disent. Confidentialité existe dans les deux langues | Une règle mal traduite serait un risque. Validé par Fallou |
 | « Commander » sur la fiche | À sa place dans la page, plus collé en bas de l'écran | Collé, il cachait la zone et la livraison |
@@ -122,7 +121,6 @@
 | « Livré par Babacar. » | Sombre sur le jaune, blanc sur le rouge : la couleur change avec le curseur | En blanc partout, il disparaîtrait sur le jaune (1,6 au lieu de 4,5) |
 | Image d'une offre | Faite dans le téléphone de Babacar, rien n'est envoyé ailleurs. Stock, type, date ou « Disponibles maintenant », zone, poids, jour du stock, QR. Ni prix, ni éleveur. Le bouton existe seulement si le site montre l'offre | Règle absolue 1. Le jour est écrit, car un stock change vite |
 | Carte à imprimer | 85 × 55 mm, dix par feuille A4, fond blanc | Une imprimante ordinaire suffit |
-| Fêtes | Babacar choisit les dates : aucune n'est proposée. Une seule fête à la fois, trois mois au maximum. Elle s'arrête seule. Sur l'accueil, juste après l'ouverture, avec trois arrivages à réserver au plus | La Korité et le Gamou dépendent de la lune. Une faute dans l'année la laisserait très longtemps |
 | Notifications | Une nouvelle demande du site, un nouveau « Prévenez-moi », le rappel du matin. Jamais de nom, de numéro, de prix ni de lieu exact | Un téléphone verrouillé se lit par n'importe qui |
 | Envoi des notifications | Écrit dans le projet (`serveur/push.ts`), sans dépendance. L'exemple exact de la norme (RFC 8291) est dans les tests. L'envoi part après la réponse au client | Une notification ratée ne bloque jamais une commande |
 | Rappel du matin | 7 h 30 au départ, changeable. Une fois par jour. Rien s'il n'y a rien à vérifier. Si le serveur dormait, il part au réveil, jusqu'à 3 heures après | Un rappel vide ou l'après-midi apprend à les ignorer |
@@ -144,6 +142,13 @@
 | « Argent reçu » | Les sommes notées pendant la période, avances comprises, sans les sommes barrées. Ce n'est donc pas toujours le total des ventes livrées | C'est l'argent qui est vraiment entré ces jours-là |
 | « Déjà réservés » | Les poulets sortis du stock pour une commande confirmée, pas encore livrée. Ceux d'un arrivage se lisent dans « Prochains arrivages » | Ne pas les compter deux fois |
 | « Pertes » dans Bénéfices | Pas encore affiché : le projet ne note pas les poulets morts ou malades. Ce bloc viendra avec « commande livrée avec un problème » | Écrire « Aucun poulet perdu » sans le savoir serait faux |
+| Fêtes | Babacar active et arrête lui-même, une seule à la fois. Le site ne choisit jamais. Aucune active : la partie n'apparaît pas. Avec une date, elle s'arrête seule le lendemain, à l'heure de Dakar. Sans date, on la demande d'abord, sauf pour l'anniversaire et « Autre fête ». Une date passée bloque toujours | Demandé par Fallou |
+| Rappel d'une fête | Dans « Aujourd'hui » seulement, 30 jours avant (à changer dans Réglages). « Plus tard » attend trois jours. Après une fête, on demande la prochaine date sans la proposer | Rien ne change sur le site sans son accord |
+| Dates des fêtes musulmanes | « vers le …, selon la lune » tant que Babacar n'a pas touché « Date confirmée ». Dates de 2027 données par Fallou | La date dépend de la lune |
+| Ambiances | Six, d'après `docs/maquette/fete-avis-et-pied-de-page.html`. « Autre fête » prend celle de l'anniversaire. Magal et Gamou : ni fanions, ni défilé rapide. Le mouton de la Tabaski est un décor | Demandé par Fallou |
+| Avis sur l'accueil | Trois au plus, un à la fois, avec pause, flèches et glissement du doigt. Un seul avis : rien ne défile. Aucun : pas de partie | Demandé par Fallou |
+| Pied de page | D'après la même maquette. Il attend sous la page s'il tient dans l'écran, sinon il suit la page. L'heure de Dakar et « Babacar répond » viennent des Réglages. Les poulets dorment de 20 h à 6 h | Demandé par Fallou |
+| Réduire les animations | Fête, avis et pied de page : tout est visible en même temps, et rien ne bouge. Hors de l'écran, les mouvements s'arrêtent | Confort et batterie |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

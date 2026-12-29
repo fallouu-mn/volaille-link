@@ -50,8 +50,8 @@ test('l’accueil suit les réglages : heures, seuil, moyens, numéro, fête, av
   assert.match(r.lienWhatsApp, /^https:\/\/wa\.me\/221770009999\?/);
   assert.doesNotMatch(r.message, /moitié/, '60 poulets, sous le nouveau seuil de 80');
 
-  const fete = async (debut: string, fin: string) => { await base.query(`UPDATE reglage SET fete_titre_fr = 'Korité', fete_debut = $1, fete_fin = $2`, [debut, fin]); return (await accueil()).fete?.titreFr ?? null; };
-  assert.deepEqual([await fete(dans(-3), dans(-1)), await fete(dans(1), dans(4)), await fete(dans(0), dans(0))], [null, null, 'Korité'], 'elle s’arrête toute seule');
+  const fete = async (active: boolean, jour: string) => { await base.query(`UPDATE fete SET active = $1, jour = $2 WHERE code = 'KORITE'`, [active, jour]); return (await accueil()).fete?.code ?? null; };
+  assert.deepEqual([await fete(true, dans(-1)), await fete(false, dans(1)), await fete(true, dans(0))], [null, null, 'KORITE'], 'elle s’arrête toute seule, et ne se montre jamais sans être activée');
 
   const id = (await trouver(r.reference)).id;
   await base.query(`INSERT INTO avis (commande_id, texte, accord, accord_le, publie) VALUES ($1, 'Secret', true, now(), false), ($1, 'Très bien', true, now(), true)`, [id]);

@@ -30,7 +30,7 @@ test('aucune réponse publique ne contient un prix ou un éleveur', async () => 
 const PERMIS = {
   offre: ['disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
   accueil: ['avis', 'disponibles', 'experience', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoLivraisonUrl', 'photoTravailUrl', 'photoUrl', 'seuilAvance', 'types', 'visageUrl', 'vocalTexteFr', 'vocalTexteWo', 'vocalUrl', 'whatsapp'], type: ['descriptionFr', 'descriptionWo', 'id', 'nomFr', 'nomWo', 'photoUrl', 'rare'],
-  fete: ['texteFr', 'texteWo', 'titreFr', 'titreWo'], avis: ['genre', 'id', 'nom', 'texte', 'zone'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
+  fete: ['code', 'confirmee', 'jour', 'nomFr', 'nomWo', 'texteFr', 'texteWo'], avis: ['genre', 'id', 'nom', 'texte', 'zone'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
 };
 const champs = (x: object): string[] => Object.keys(x).sort();
 
@@ -40,7 +40,7 @@ test('chaque réponse publique ne contient que les champs permis, envois compris
     await c.query(`INSERT INTO client (nom, telephone, genre) VALUES ('CLIENT-SECRET', '+221771112233', 'HOTEL')`);
     await c.query(`INSERT INTO commande (reference, client_id, quantite, lieu, region) VALUES ('ESSAI', (SELECT id FROM client WHERE nom = 'CLIENT-SECRET'), 5, 'LIEU-SECRET', 'DAKAR')`);
     await c.query(`INSERT INTO avis (commande_id, texte, accord, accord_le, publie) SELECT id, 'Très bons poulets.', true, now(), true FROM commande WHERE reference = 'ESSAI'`);
-    await c.query(`UPDATE reglage SET fete_titre_fr = 'Fête', fete_debut = current_date - 1, fete_fin = current_date + 1`);
+    await c.query(`UPDATE fete SET active = true, jour = current_date + 1 WHERE code = 'KORITE'`);
     await c.query(`INSERT INTO offre (type_id, eleveur_id, stock, stock_reference, prix_eleveur, prix_vente) VALUES (2, 1, 0, 50, 987651, 987652)`);
   });
   const lire = async (url: string) => { const r = await app.inject(url); assert.equal(r.statusCode, 200, url); assert.doesNotMatch(r.body, secret, url); return r.json(); };

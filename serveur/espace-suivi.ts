@@ -1,8 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { enCours, jourDeFete, rappelFete } from '../partage/fetes.ts';
 import { barres, bilan, bornes, classer, jourDakar, messageReste, PERIODES, periodeAvant, plusJours, type Bornes, type Comptee, type Langue, type Periode } from '../partage/metier.ts';
 import type { AEffacer, Aujourdhui, Benefices, ClientEspace, CommandeEspace, Dette, Fait, LesClients, Trouvailles } from '../partage/modeles.ts';
 import type { Base } from './base.ts';
 import { lireCommandes } from './commandes.ts';
+import { LIRE as LIRE_FETES } from './espace-fete.ts';
 import { effacerClient, preparerEffacement } from './effacement.ts';
 import { parId, Refus, type ParId } from './refus.ts';
 
@@ -30,17 +32,20 @@ const net = (x: string): string => `translate(lower(${x}), 'àáâäãéèêëí
 export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
   app.get('/aujourdhui', async (): Promise<Aujourdhui> => {
     const aujourdhui = jourDakar(), mois = bornes('mois', aujourdhui), semaine = { du: plusJours(aujourdhui, -6), au: aujourdhui }, avant = { du: plusJours(aujourdhui, -13), au: plusJours(aujourdhui, -7) };
-    const [ouvertes, aRegler, vendues, dettes] = await Promise.all([
+    const [ouvertes, aRegler, vendues, dettes, fetes] = await Promise.all([
       // Celui qui attend depuis le plus longtemps est le premier.
       lireCommandes(base, `WHERE c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','RESERVEE','CONFIRMEE') ORDER BY c.cree_le, c.id`),
       // Plus d'argent reçu que le total, moins ce qui est déjà réglé. Le compte exact est fait par `suivrePaiement`.
       lireCommandes(base, `WHERE (SELECT coalesce(sum(s.montant), 0) FROM encaissement s WHERE s.commande_id = c.id AND s.annule_le IS NULL) > (SELECT coalesce(sum(r.montant), 0) FROM reglement_client r WHERE r.commande_id = c.id)
         AND (c.statut = 'ANNULEE' OR (SELECT sum(s.montant) FROM encaissement s WHERE s.commande_id = c.id AND s.annule_le IS NULL) > c.prix_vente * c.quantite + c.livraison_client) ORDER BY coalesce(c.annulee_le, c.cree_le), c.id`),
-      livrees(base, { du: plusTot(mois.du, avant.du), au: aujourdhui }), lireDettes(base),
+      livrees(base, { du: plusTot(mois.du, avant.du), au: aujourdhui }), lireDettes(base), base.query<Parameters<typeof rappelFete>[0]>(LIRE_FETES),
     ]);
     const ceMois = bilan(dans(vendues, mois)), reserves = new Map<number, Aujourdhui['reserves'][number]>();
     for (const c of ouvertes) if (c.statut === 'CONFIRMEE') for (const p of c.parts) reserves.set(p.typeId, { typeId: p.typeId, nomType: p.nomType, quantite: p.quantite + (reserves.get(p.typeId)?.quantite ?? 0) });
+    const activee = fetes.rows.find((f) => enCours(f, aujourdhui));
+    const rappels = fetes.rows.flatMap((f) => { const quoi = rappelFete(f, aujourdhui); return quoi ? [{ code: f.code, nomFr: f.nomFr, jour: jourDeFete(f.code, f.jour, aujourdhui)!, quoi }] : []; });
     return {
+      fetes: rappels.sort((a, b) => a.quoi.localeCompare(b.quoi) || a.jour.localeCompare(b.jour)), feteActive: activee ? { code: activee.code, nomFr: activee.nomFr } : null,
       demandes: ouvertes.filter((c) => c.statut === 'NOUVELLE'),
       aConfirmer: ouvertes.filter((c) => c.statut === 'AVANCE_ATTENDUE' && !c.avanceManquante),
       // Sans date, une commande confirmée reste visible : elle ne doit pas être oubliée.

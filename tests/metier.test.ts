@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { barres, bilan, bornes, calculer, classer, decaler, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, periodeAvant, PERIODES, plusJours, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
+import { accordFete, empeche, enCours, FETES, jourDeFete, nomFete, rappelFete, texteFete, titreFete } from '../partage/fetes.ts';
+import { barres, bilan, bornes, calculer, classer, decaler, devinerRegion, francs, estFixe, jourDakar, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, periodeAvant, PERIODES, plusJours, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
+import type { CodeFete } from '../partage/modeles.ts';
 import { nomOccasion, OCCASIONS, TEXTES } from '../partage/textes.ts';
 import { NUMERO_REFUSE } from '../serveur/refus.ts';
 import { pourExcel } from '../site/src/espace/excel.ts';
 import { numero } from '../site/src/espace/mots.ts';
-import { ditGenre, enNumero } from '../site/src/public/mots.ts';
+import { ditGenre, dureeAvis, enNumero, sansGuillemets } from '../site/src/public/mots.ts';
 
 const simple = (quantite: number, plus: Partial<Commande> = {}): Commande => ({
   quantite, prixVente: 3500, livraisonClient: 0, fraisTransport: 5000, seuilAvance: 50, parts: [{ offreId: 1, quantite, prixEleveur: 3000 }], ...plus,
@@ -208,4 +210,40 @@ test('un avis ne répète pas le genre quand le nom le dit déjà', () => {
   const dit = (nom: string | null, genre: 'RESTAURANT' | 'HOTEL' | 'PARTICULIER') => ditGenre({ nom, genre });
   assert.deepEqual([dit('Restaurant Chez Mame', 'RESTAURANT'), dit('Hotel du Lac', 'HOTEL'), dit('RESTORAA Awa', 'RESTAURANT')], [true, true, true]);
   assert.deepEqual([dit('Chez Mame', 'RESTAURANT'), dit(null, 'HOTEL'), dit('Awa', 'PARTICULIER'), dit('Restaurateur Diop', 'RESTAURANT')], [false, false, false, false]);
+});
+
+test('les fêtes : la date, l’arrêt du lendemain à l’heure de Dakar, et ce qui empêche d’activer', () => {
+  const korite = { code: 'KORITE', jour: '2027-03-10', nomFr: null, active: true, rappelJours: 30, pasAvant: null } as const;
+  // 23 h 59 à Dakar, le jour de la fête : elle est encore là. Une minute après, elle s'arrête.
+  assert.deepEqual(['2027-03-10T23:59:59Z', '2027-03-11T00:00:00Z'].map((m) => enCours(korite, jourDakar(new Date(m)))), [true, false]);
+  assert.equal(enCours({ active: true, jour: null }, '2030-01-01'), true, 'l’anniversaire reste jusqu’à ce que Babacar l’arrête');
+  assert.deepEqual([jourDeFete('FIN_ANNEE', '2026-12-31', '2027-01-01'), jourDeFete('KORITE', '2027-03-10', '2028-01-01')], ['2027-12-31', '2027-03-10'], 'seule la fin d’année revient seule');
+  const essai = (code: CodeFete, jour: string | null, nomFr: string | null = null) => empeche({ code, jour, nomFr }, '2027-03-11');
+  assert.deepEqual([essai('KORITE', '2027-03-11'), essai('ANNIVERSAIRE', null), essai('AUTRE', null, 'Un mariage'), essai('FIN_ANNEE', null)], [null, null, null, null]);
+  assert.match(essai('KORITE', '2027-03-10')!, /passée/); assert.match(essai('GAMOU', null)!, /date/); assert.match(essai('AUTRE', null)!, /nom/); assert.match(essai('AUTRE', '2027-03-10', 'Un mariage')!, /passée/);
+});
+
+test('les fêtes : le rappel vient au bon moment, et jamais pour rien', () => {
+  const rappel = (jour: string, plus: Partial<Parameters<typeof rappelFete>[0]> = {}) => rappelFete({ code: 'KORITE', jour: '2027-03-10', nomFr: null, active: false, rappelJours: 30, pasAvant: null, ...plus }, jour);
+  assert.deepEqual([rappel('2027-02-07'), rappel('2027-02-08'), rappel('2027-03-10'), rappel('2027-03-11')], [null, 'APPROCHE', 'APPROCHE', 'PASSEE']);
+  assert.equal(rappel('2027-03-01', { active: true }), null, 'déjà sur le site');
+  assert.equal(rappel('2027-03-11', { active: true }), 'PASSEE', 'arrêtée toute seule : il faut la prochaine date');
+  assert.deepEqual([rappel('2027-03-01', { pasAvant: '2027-03-04' }), rappel('2027-03-04', { pasAvant: '2027-03-04' })], [null, 'APPROCHE'], 'plus tard');
+  assert.deepEqual([rappel('2026-12-01', { code: 'FIN_ANNEE', jour: null }), rappel('2026-11-30', { code: 'FIN_ANNEE', jour: null })], ['APPROCHE', null]);
+  assert.deepEqual([rappel('2027-03-01', { code: 'AUTRE', nomFr: 'Un mariage' }), rappel('2027-03-11', { code: 'AUTRE', nomFr: 'Un mariage' }), rappel('2027-03-01', { code: 'ANNIVERSAIRE', jour: null })], ['APPROCHE', null, null]);
+});
+
+test('les fêtes : les textes, dans les deux langues, et les phrases de l’espace', () => {
+  for (const f of FETES) for (const l of ['fr', 'wo'] as const) {
+    assert.ok(texteFete({ code: f.code, texteFr: null, texteWo: null }, l).length > 20);
+    assert.equal(titreFete({ code: f.code, nomFr: null, nomWo: null }, l).length > 0, f.code !== 'AUTRE');
+    assert.ok(f.texte[0].length <= 240 && f.texte[1].length <= 240);
+  }
+  assert.equal(`${nomFete({ code: 'KORITE', nomFr: null })} sera ${accordFete({ code: 'KORITE', nomFr: null }, 'arrêté')}.`, 'La Korité sera arrêtée.');
+  assert.equal(`${nomFete({ code: 'GAMOU', nomFr: null })} sera ${accordFete({ code: 'GAMOU', nomFr: null }, 'arrêté')}.`, 'Le Gamou sera arrêté.');
+});
+
+test('les avis : le temps de lire, et des guillemets une seule fois', () => {
+  assert.deepEqual([dureeAvis('Très bons poulets.'), dureeAvis('mot '.repeat(30))], [5000, 9900]);
+  assert.deepEqual(['« Bon. »', '"Bon."', '“Bon.”', 'Bon.', 'Il a dit « bon ».', '« Bon », dit-il, « très bon »'].map(sansGuillemets), ['Bon.', 'Bon.', 'Bon.', 'Bon.', 'Il a dit « bon ».', '« Bon », dit-il, « très bon »']);
 });
