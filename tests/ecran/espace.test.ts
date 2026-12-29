@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { DEFAUT } from '../../partage/babacar.ts';
 import type { AvisADemander, ClientAPrevenir, CommandeEspace, OffreEspace, OffrePossible } from '../../partage/modeles.ts';
-import type { Statut } from '../../partage/metier.ts';
+import { jourDakar, type Statut } from '../../partage/metier.ts';
 import sharp from 'sharp';
 import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 
@@ -303,5 +304,69 @@ test('préparer une fête : les dates viennent de Babacar, et le wolof manquant 
     const corps = JSON.parse(s.recus.find((r) => r.methode === 'PUT')!.corps);
     assert.deepEqual([corps.titreFr, corps.titreWo, corps.debut, corps.fin], ['La Korité approche', null, debut, fin]);
     assert.deepEqual(o.erreurs, []);
+  } finally { s.fermer(); }
+});
+
+test('sans le service des photos : Réglages dit ce qui manque, et « Retirer » marche déjà pour la photo et le vocal du site', { skip: sauter }, async () => {
+  const livre = { photoUrl: DEFAUT.photoUrl, photoTravailUrl: null, photoLivraisonUrl: null, vocal: { url: DEFAUT.vocalUrl, texteFr: DEFAUT.vocalTexteFr, texteWo: '' }, depuis: null };
+  const s = await servir({ ...REPONSES, '/api/espace/photos': { disponibles: false }, '/api/espace/babacar': { ...livre, action: 4 } });
+  try {
+    for (const [l, h] of [[390, 844], [1280, 800]] as const) {
+      const o = await nav.onglet(l, h);
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
+      await o.jusqua(bouton('Retirer la photo : Votre visage'));
+      const texte = await o.lire<string>(`document.body.innerText`);
+      assert.match(texte, /il manque le service qui les garde \(Cloudinary\)/); assert.match(texte, /Il manque ses mots en wolof/);
+      assert.deepEqual(await o.lire(`[...document.querySelectorAll('button')].filter(b=>/^(Ajouter|Changer|Retirer) (la photo|le message)/.test(b.ariaLabel??'')).map(b=>b.ariaLabel)`), ['Retirer la photo : Votre visage', 'Retirer le message vocal']);
+      await o.lire(`${bouton('Retirer le message vocal')}.click()`); await o.attendre(200);
+      assert.deepEqual(JSON.parse(s.recus.filter((r) => r.methode === 'PATCH').at(-1)!.corps), { vocal: null });
+      assert.ok(await o.lire(`document.documentElement.scrollWidth<=innerWidth`));
+      assert.deepEqual(o.erreurs, []);
+    }
+  } finally { s.fermer(); }
+});
+
+test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement s’ils ne sont pas encore prêts', { skip: sauter }, async () => {
+  const s = await servir({ ...REPONSES, '/api/espace/offres': [], '/api/espace/eleveurs': [{ id: 1, nom: 'Modou', zone: 'Keur Massar', telephone: null, adresse: null, notes: null, actif: true, poulets: 0, exemple: false }], '/api/espace/types': [{ id: 1, nomFr: 'Poulet de chair', nomWo: null }], '/api/espace/photos': { disponibles: true } });
+  const photo = await sharp({ create: { width: 60, height: 60, channels: 3, background: '#0b4a32' } }).jpeg().toBuffer(), jour = jourDakar(new Date(Date.now() + 5 * 86_400_000));
+  try {
+    for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) {
+      const o = await nav.onglet(l, h), choisir = (n: number) => o.lire(`document.querySelectorAll('.tir [name=prets]')[${n}].click()`);
+      const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+      const partis = () => s.recus.filter((r) => r.methode === 'POST'), envoyer = async () => { await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.attendre(150); };
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      const texte = () => o.lire<string>(`document.querySelector('.tir').innerText.replace(/\\u00a0/g,' ')`);
+      assert.match(await texte(), /Ces poulets sont :\s+Déjà disponibles\s+Pas encore prêts/); assert.doesNotMatch(await texte(), /plus tard|réserver/);
+      assert.deepEqual(await o.lire(`[document.querySelectorAll('.tir [name=prets]')[0].checked,!!document.querySelector('.tir [name=date]')]`), [true, false], 'disponibles au départ, sans date');
+      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(1) input', '3000'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(2) input', '3500');
+      const avant = partis().length;
+      // Pas encore prêts : la date est obligatoire.
+      await choisir(1); await o.attendre(60);
+      assert.match(await texte(), /Ils seront prêts le :[\s\S]*Les clients pourront les réserver\./);
+      await envoyer(); assert.match(await texte(), /Choisissez le jour où ils seront prêts\./); assert.equal(partis().length, avant, 'rien ne part sans la date');
+      await ecrire('.tir [name=date]', jour);
+      // Il change d'avis : la date écrite ne part pas.
+      if (l === 390) await choisir(0);
+      // La photo d'exemple, et ce que le site écrira.
+      await donner(o, '.tir input[type=file]', photo, 'a.jpg', 'image/jpeg'); await o.jusqua(`document.querySelector('.tir [name=illustration]')`);
+      assert.match(await texte(), /C’est une photo d’exemple, pas les vrais poulets\s+Le site écrira « Photo d’illustration »\./);
+      assert.ok(await o.lire(`document.querySelector('.tir').scrollWidth<=document.querySelector('.tir').clientWidth&&[...document.querySelectorAll('.tir .choix label')].every(e=>e.getBoundingClientRect().height>=44)`), `${l} px`);
+      assert.deepEqual(o.erreurs, []);
+    }
+    // Ce qui part vraiment.
+    for (const [n, attendu] of [[0, null], [1, jour]] as const) {
+      const o = await nav.onglet(390, 844);
+      await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(1) input', '3000'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(2) input', '3500');
+      await o.lire(`document.querySelectorAll('.tir [name=prets]')[1].click()`); await o.attendre(60); await ecrire('.tir [name=date]', jour);
+      await o.lire(`document.querySelectorAll('.tir [name=prets]')[${n}].click()`); await o.attendre(60);
+      const avant = s.recus.length;
+      await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.attendre(300);
+      const envoi = s.recus.slice(avant).find((r) => r.methode === 'POST' && r.chemin === '/api/espace/offres');
+      assert.equal(JSON.parse(envoi!.corps).disponibleLe, attendu);
+    }
   } finally { s.fermer(); }
 });

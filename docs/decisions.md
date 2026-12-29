@@ -76,7 +76,7 @@
 | « Les poulets » | Des lignes, pas une grille. Trois parties : disponibles, arrivages, épuisés. Toute la ligne est un seul lien ; le bouton « Commander » ou « Réserver » est dessiné dedans et ouvre la fiche, où l'on choisit le nombre | Demandé par Fallou |
 | Prix | « Babacar vous donne le prix sur WhatsApp. », une seule fois, sous le titre des offres (accueil et liste) | Demandé par Fallou |
 | Barre « Commander 10 poulets » | Sur téléphone, après un choix du client. Elle s'en va quand le vrai bouton est visible ou dépassé. Si elle recouvre ce qu'il vient de toucher, la page monte un peu, 0,6 seconde après son dernier appui | Demandé par Fallou. Rien ne bouge sous le doigt |
-| « Photo d'illustration » | Seulement si Babacar a coché « Cette photo ne montre pas ces poulets-là ». Au pluriel seulement pour les deux images « vivant ou prêt à cuire », qui sont au site | Demandé par Fallou |
+| « Photo d'illustration » | Seulement si Babacar a coché « C'est une photo d'exemple, pas les vrais poulets ». Au pluriel seulement pour les deux images « vivant ou prêt à cuire », qui sont au site | Demandé par Fallou |
 | Contrôle des superpositions | Dans `tests/ecran`, avec le Chrome du PC et aucune dépendance de plus. Sans Chrome, il est sauté et le dit | Demandé par Fallou |
 | Pied de page | Appel à Babacar, puis logo, une phrase, six liens, l'année qui change seule et « Site réalisé par Fallou Mbacké Ndiaye » | Demandé par Fallou |
 | Pages légales | Conditions générales et mentions légales absentes du site construit tant qu'une information manque (`docs/pages-legales.md`). Seuil, moyens de paiement et numéro viennent des réglages. Le nom complet de Babacar n'est que dans ces deux pages | Demandé par Fallou. Rien d'inventé |
@@ -101,11 +101,11 @@
 | Accord sur les conditions | Rien n'est demandé au client tant que les conditions ne sont pas publiées | Demandé par Fallou |
 | « Demande », pas « commande » | Avant l'accord sur le prix, le site public et le message disent « demande ». Le bouton « Commander sur WhatsApp » reste | Demandé par Fallou |
 | Après l'envoi | « Dernière étape : envoyez votre message ». La coche est du côté du client, le trait vers Babacar reste en pointillés. Le site ne dit jamais que le message est parti | Il ne peut pas le savoir |
-| Grande quantité | « Quel poulet ? » avec les types existants, « Babacar me conseille » au départ. Ouverte depuis une fiche, elle garde le type de cette fiche. Sans date, le message dit « Date : à voir ensemble » | Demandé par Fallou |
+| Votre demande (avant : « Grande quantité ») | Commence à 2 poulets, accepte 1 à 300 et plus, avec 2, 5, 10, 50 et 100 en un appui. L'avance et « plusieurs éleveurs » se montrent seulement à partir de 50. « Quel poulet ? » avec les types existants, « Babacar me conseille » au départ. Ouverte depuis une fiche, elle garde le type de cette fiche. Sans date, le message dit « Date : à voir ensemble » | Demandé par Fallou |
 | Rouge | Seulement les actions définitives, sans « Annuler » : effacer un client, supprimer un avis. L'orange reste aux gestes de tous les jours | Babacar ne doit pas appuyer par habitude |
 | Fin de ligne | « sont-ils », les numéros, « 8 h » et les signes comme « ? » ne se coupent jamais. `sansCouper` s'applique à tous les textes du site | Demandé par Fallou |
 | Occasions | L'accueil propose cinq occasions avec un nombre de départ : famille 2, anniversaire 10, baptême 50, mariage 100, restaurant ou hôtel 50. C'est un exemple, le site ne calcule rien d'après les invités. L'occasion est facultative, s'enlève, et part dans le message et chez Babacar. Elle s'efface avec le client | Demandé par Fallou : parler autant aux familles qu'aux restaurants |
-| Jusqu'à 49 poulets | Le bouton mène à la liste avec ce nombre. À partir de 50, il ouvre « Grande quantité ». La fiche commence à 1 poulet | Demandé par Fallou |
+| Jusqu'à 49 poulets | Le bouton mène à la liste avec ce nombre. À partir de 50, ou sans aucun poulet à choisir, il ouvre « Votre demande ». La fiche commence à 1 poulet | Demandé par Fallou |
 | Ciel de l'accueil | Il suit le vrai soleil de Dakar, où que soit le client. Le matin est le dessin de la maquette | Demandé par Fallou |
 | Fichiers chez Cloudinary | Chaque envoi est d'abord noté dans la table `fichier`. Ce qui est remplacé, retiré ou jamais publié (après 2 heures) est supprimé environ une minute et demie après le dernier changement, et au démarrage. Une suppression ratée est réessayée au passage suivant | « Annuler » marche encore 30 secondes, et rien ne reste oublié |
 | Vocal de Babacar | Converti en MP3 par Cloudinary avant d'être gardé, sans nouvelle dépendance. Babacar écoute ce MP3, pas son fichier. Le bouton de publication attend qu'il l'ait lancé. Toujours avec son texte, dans les deux langues | Un vocal WhatsApp (Opus) ne se lit pas sur tous les iPhone, et tout le monde ne peut pas écouter |
@@ -127,6 +127,11 @@
 | Envoi des notifications | Écrit dans le projet (`serveur/push.ts`), sans dépendance. L'exemple exact de la norme (RFC 8291) est dans les tests. L'envoi part après la réponse au client | Une notification ratée ne bloque jamais une commande |
 | Rappel du matin | 7 h 30 au départ, changeable. Une fois par jour. Rien s'il n'y a rien à vérifier. Si le serveur dormait, il part au réveil, jusqu'à 3 heures après | Un rappel vide ou l'après-midi apprend à les ignorer |
 | Version d'essai | `ESSAI=oui` : base vide obligatoire, données inventées, mot de passe avant toute page, rien pour Google, signe rouge. Le vrai site refuse une base d'essai, et l'essai refuse une vraie base | Demandé par Fallou. Une erreur de réglage ne mélange pas les deux |
+| « Commander des poulets » | Toujours le même bouton sur l'accueil. Il ouvre la liste s'il y a des poulets ou un arrivage à réserver, « Votre demande » sinon | Demandé par Fallou : un client peut vouloir 2 poulets comme 300 |
+| Photo et vocal de Babacar | Livrés avec le site (`site/public/`, `partage/babacar.ts`). Ceux qu'il ajoute dans Réglages passent devant. « Retirer » enlève aussi ceux du site, et ils ne reviennent pas seuls | Demandé par Fallou. Babacar est d'accord pour qu'ils soient publics |
+| Nom complet de Babacar | Mentions légales, conditions générales, et depuis le 29 décembre 2026 le texte de son vocal, où il se présente lui-même. Ailleurs : « Babacar » | Demandé par Fallou |
+| Vocal sans texte en wolof | Le texte français s'affiche avec « En français », dans les deux langues | On n'invente pas ses mots |
+| Ajouter des poulets | « Ces poulets sont : Déjà disponibles / Pas encore prêts ». La date est demandée, et obligatoire, seulement dans le deuxième cas | « Prêts plus tard ? Mettez la date » n'était pas compris |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

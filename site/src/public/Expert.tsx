@@ -1,6 +1,6 @@
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
-import { Question, Reperes } from './Babacar.tsx';
+import { Portrait, Question, Reperes } from './Babacar.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { Heure } from './Heure.tsx';
@@ -21,7 +21,7 @@ export function Expert() {
           <div className={accueil?.photoUrl ? 'parle visage' : 'parle'}>
             <div><p>{t('ap_p')}</p>{accueil && <Voix accueil={accueil} />}<Heure /><Ecrire />{accueil && <Question texte={t('ex_resto')} numero={accueil.whatsapp} />}</div>
             <Reperes />
-            {accueil?.photoUrl && <div className="portrait"><img src={accueil.photoUrl} alt="Babacar" /></div>}
+            {accueil?.photoUrl && <Portrait url={accueil.photoUrl} />}
           </div>
         </div>
         <Colline />

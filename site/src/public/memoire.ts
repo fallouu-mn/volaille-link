@@ -2,7 +2,7 @@ import type { GenreClient } from '../../../partage/modeles.ts';
 
 /** Ce que le téléphone garde pour le client. Rien ne part au serveur, et tout s'efface d'un geste. */
 export interface Client { nom: string; telephone: string; genre: GenreClient; lieu: string; date: string }
-/** `offreId` null : une grande quantité, avec ou sans type. */
+/** `offreId` null : une demande sans offre choisie, avec ou sans type. */
 export interface Derniere { offreId: number | null; typeId: number | null; nomFr: string; nomWo: string; zone: string; quantite: number; pretACuire: boolean }
 export interface Filtres { typeId: number | null; zone: string; quantite: number }
 interface Contenu { client: Client; derniere: Derniere; filtres: Filtres }

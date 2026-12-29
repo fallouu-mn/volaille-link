@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
 import { jourDakar } from '../partage/metier.ts';
+import { DEFAUT, surLeSite } from '../partage/babacar.ts';
 import type { ChangementBabacar, SurBabacar } from '../partage/modeles.ts';
 import { noter } from './actions.ts';
 import { unParUn, type Base } from './base.ts';
@@ -25,10 +26,12 @@ export const changerReglage = (base: Base, travail: (c: pg.PoolClient, avant: Re
 
 export const routesBabacar: FastifyPluginAsync<{ base: Base; cloudinary: Cloudinary | null }> = async (app, { base, cloudinary }) => {
   app.get('/babacar', async (): Promise<SurBabacar> => {
-    const { vocalUrl, texteFr, texteWo, ...r } = (await base.query<Omit<SurBabacar, 'vocal'> & { vocalUrl: string | null; texteFr: string; texteWo: string }>(
-      `SELECT babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", babacar_depuis AS depuis,
-        vocal_url AS "vocalUrl", vocal_texte_fr AS "texteFr", vocal_texte_wo AS "texteWo" FROM reglage`)).rows[0]!;
-    return { ...r, vocal: vocalUrl ? { url: vocalUrl, texteFr, texteWo } : null };
+    const { photo, photoRetiree, vocal, vocalRetire, texteFr, texteWo, ...r } = (await base.query<Pick<SurBabacar, 'photoTravailUrl' | 'photoLivraisonUrl' | 'depuis'> & Parameters<typeof surLeSite>[0]>(
+      `SELECT babacar_photo_url AS photo, babacar_photo_retiree AS "photoRetiree", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", babacar_depuis AS depuis,
+        vocal_url AS vocal, vocal_retire AS "vocalRetire", vocal_texte_fr AS "texteFr", vocal_texte_wo AS "texteWo" FROM reglage`)).rows[0]!;
+    const montre = surLeSite({ photo, photoRetiree, vocal, vocalRetire, texteFr, texteWo });
+    // Le vocal livré avec le site n'a pas encore ses mots en wolof : le champ s'ouvre vide.
+    return { ...r, photoUrl: montre.photoUrl, vocal: montre.vocal && { ...montre.vocal, texteWo: montre.vocal.texteWo ?? '' } };
   });
 
   app.patch<{ Body: ChangementBabacar }>('/babacar', { schema: { body: corps } }, async (req) => {
@@ -37,14 +40,17 @@ export const routesBabacar: FastifyPluginAsync<{ base: Base; cloudinary: Cloudin
     return changerReglage(base, async (c, avant) => {
       const neuf: Record<string, unknown> = {};
       const poser = async (colonne: string, url: string | null, genre: GenreFichier): Promise<void> => {
-        if (url && url !== avant[colonne]) {
+        // Le vocal livré avec le site : Babacar peut en changer le texte, par exemple pour écrire ses mots en wolof.
+        if (url && url !== avant[colonne] && !(colonne === 'vocal_url' && url === DEFAUT.vocalUrl)) {
           if (!duDossier(cloudinary, url, genre)) throw new Refus(400, 'Ce fichier ne vient pas de votre espace. Choisissez-le de nouveau.');
           await publier(c, url);
         }
         neuf[colonne] = url;
       };
       for (const cle of Object.keys(COLONNES) as (keyof typeof COLONNES)[]) if (s[cle] !== undefined) await poser(COLONNES[cle], s[cle], 'image');
+      if (s.photoUrl !== undefined) neuf.babacar_photo_retiree = s.photoUrl === null;
       if (s.vocal !== undefined) {
+        neuf.vocal_retire = s.vocal === null;
         await poser('vocal_url', s.vocal?.url ?? null, 'video');
         neuf.vocal_texte_fr = s.vocal?.texteFr.trim() ?? null;
         neuf.vocal_texte_wo = s.vocal?.texteWo.trim() ?? null;

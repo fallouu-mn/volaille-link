@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
+import { surLeSite } from '../partage/babacar.ts';
 import { ansDepuis, lienWhatsApp, messageClient, normaliserNumeroClient, type Region } from '../partage/metier.ts';
 import type { Accueil, CommandeCreee, GenreClient, NouvelleAttente, NouvelleCommande, Occasion, OffrePublique } from '../partage/modeles.ts';
 import { nomGenre, nomOccasion, OCCASIONS } from '../partage/textes.ts';
@@ -36,9 +37,9 @@ const numeroValable = (saisi: string): string => {
 
 /** Le message déjà écrit pour Babacar, relu dans la base : le même envoi donne toujours la même réponse. */
 async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number | string): Promise<CommandeCreee | undefined> {
-  const l = (await c.query<{ reference: string; quantite: number; gros: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; occasion: Occasion | null; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
+  const l = (await c.query<{ reference: string; quantite: number; libre: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; occasion: Occasion | null; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
     lieu: string; region: Region; date: string | null; langue: 'fr' | 'wo'; avance: boolean; whatsapp: string }>(
-    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS gros, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", c.occasion, e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
+    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS libre, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", c.occasion, e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
       c.lieu, c.region, c.date_souhaitee AS date, c.langue, c.quantite >= c.seuil_avance AS avance, r.whatsapp
     FROM commande c JOIN client cl ON cl.id = c.client_id CROSS JOIN reglage r LEFT JOIN type_poulet t ON t.id = c.type_id LEFT JOIN offre o ON o.id = c.offre_demandee_id LEFT JOIN eleveur e ON e.id = o.eleveur_id
     WHERE c.${ou} = $1`, [valeur])).rows[0];
@@ -58,17 +59,18 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base; notifications: No
 
   app.get('/accueil', async (): Promise<Accueil> => {
     const [reglages, types, avis] = await Promise.all([
-      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete' | 'experience'> & { depuis: number | null; moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
+      base.query<Omit<Accueil, 'avis' | 'types' | 'moyensPaiement' | 'fete' | 'experience' | 'photoUrl' | 'visageUrl' | 'vocalUrl' | 'vocalTexteFr' | 'vocalTexteWo'> & { photo: string | null; photoRetiree: boolean; vocal: string | null; vocalRetire: boolean; vocalFr: string | null; vocalWo: string | null; depuis: number | null; moyens: string; enFete: boolean; titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null }>(
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
-          moyens_paiement AS moyens, vocal_url AS "vocalUrl", CASE WHEN vocal_url IS NOT NULL THEN vocal_texte_fr END AS "vocalTexteFr", CASE WHEN vocal_url IS NOT NULL THEN vocal_texte_wo END AS "vocalTexteWo", babacar_depuis AS depuis, babacar_photo_url AS "photoUrl", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
+          moyens_paiement AS moyens, vocal_url AS vocal, vocal_retire AS "vocalRetire", vocal_texte_fr AS "vocalFr", vocal_texte_wo AS "vocalWo", babacar_depuis AS depuis, babacar_photo_url AS photo, babacar_photo_retiree AS "photoRetiree", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
           fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
       base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo" FROM type_poulet ORDER BY ordre, id'),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, CASE WHEN a.accord_nom THEN a.nom END AS nom
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND c.exemple IS NOT TRUE ORDER BY a.recu_le DESC, a.id DESC LIMIT 3`),
     ]);
-    const { depuis, moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
-    return { ...r, experience: depuis && ansDepuis(depuis), moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
+    const { photo, photoRetiree, vocal, vocalRetire, vocalFr, vocalWo, depuis, moyens, enFete, titreFr, titreWo, texteFr, texteWo, ...r } = reglages.rows[0]!;
+    const bab = surLeSite({ photo, photoRetiree, vocal, vocalRetire, texteFr: vocalFr, texteWo: vocalWo });
+    return { ...r, photoUrl: bab.photoUrl, visageUrl: bab.visageUrl, vocalUrl: bab.vocal?.url ?? null, vocalTexteFr: bab.vocal?.texteFr ?? null, vocalTexteWo: bab.vocal?.texteWo ?? null, experience: depuis && ansDepuis(depuis), moyensPaiement: enMoyens(moyens), types: types.rows, fete: enFete ? { titreFr, titreWo, texteFr, texteWo } : null, avis: avis.rows };
   });
 
   app.get('/offres', async () => (await base.query<OffrePublique>(`${OFFRES} ORDER BY disponible_le NULLS FIRST, stock = 0, id`)).rows);

@@ -171,6 +171,8 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .champ .pas-q input[type=number] { flex: 1; min-width: 0; width: 0; border: 0; font-size: 60px; letter-spacing: -.03em; }
   .champ .troupe { display: block; width: 100%; margin-top: 6px; }
   .vite { display: flex; gap: 8px; flex-wrap: wrap; }
+  form .vite { margin-top: 14px; }
+  .reunir { margin-top: 14px; font-weight: 600; }
   .vite button { min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--brume); font-weight: 700; }
   .avance { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--ease), visibility .4s; }
   .avance.on { grid-template-rows: 1fr; visibility: visible; }

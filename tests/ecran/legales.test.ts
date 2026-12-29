@@ -7,7 +7,11 @@ test('les pages légales ne sont dans le site construit que si rien ne manque', 
   const code = readdirSync('site/dist', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(js|html)$/.test(f)).map((f) => readFileSync(`site/dist/${f}`, 'utf8')).join('\n');
   assert.ok(code.includes('/confidentialite'), 'le site est bien construit');
   const pretes = manques().length === 0;
-  for (const marque of ['Jean Ndiaye', 'path:`/conditions`', 'mentions-legales', 'Votre demande n’est pas encore une vente']) assert.equal(code.includes(marque), pretes, marque);
+  // Son nom complet est aussi dans le texte de son vocal, à sa demande : là, une seule fois, et nulle part ailleurs.
+  const vocal = 'appelle Babacar Jean Ndiaye';
+  assert.equal(code.split(vocal).length, 2, 'le texte du vocal, une seule fois');
+  const ailleurs = code.replace(vocal, '');
+  for (const marque of ['Jean Ndiaye', 'path:`/conditions`', 'mentions-legales', 'Votre demande n’est pas encore une vente']) assert.equal(ailleurs.includes(marque), pretes, marque);
   if (!pretes) assert.ok(!code.includes('À compléter'), 'jamais de brouillon en ligne');
 });
 

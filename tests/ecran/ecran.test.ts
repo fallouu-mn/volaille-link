@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
+import { DEFAUT } from '../../partage/babacar.ts';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
 import { messageClient } from '../../partage/metier.ts';
 import { cielDe, CIELS } from '../../site/src/public/ciel.ts';
@@ -14,15 +15,15 @@ const HIER = new Date(Date.now() - 864e5).toISOString();
 const offre = (id: number, typeId: number, nomFr: string, nomWo: string, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId, nomFr, nomWo, zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: HIER, ...plus });
 const OFFRES = [offre(1, 1, 'Poulet de chair', 'Ginaaru yàpp', { stock: 1250, stockReference: 1300 }), offre(2, 2, 'Poulet du pays', 'Ginaaru réew mi', { stock: 45, photoUrl: '/images/vivant.webp', photoIllustration: true }), offre(3, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 0 }),
   offre(4, 4, 'Coquelet', 'Ginaar gu ndaw', { disponibleLe: '2027-09-10', stock: 300, stockReference: 300 }), offre(5, 1, 'Poulet de chair', 'Ginaaru yàpp', { disponibleLe: '2027-09-12', stock: 0 }), offre(6, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 260 })];
-const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
-const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', vocalTexteFr: 'Bonjour, c’est Babacar. Choisissez vos poulets, puis écrivez-moi sur WhatsApp.', vocalTexteWo: 'Salaamaalekum, Babacar laa. Tànnal sa ginaar yi, bind ma ci WhatsApp.', experience: 6, photoUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 3, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Restaurant Chez Mame Diarra' }, { id: 2, texte: 'Ginaar yu neex lool, yóbbu nañu leen ci waxtu wi. '.repeat(5).trim(), genre: 'PARTICULIER', zone: 'Keur Massar', nom: null }, { id: 1, texte: 'Jërëjëf Babacar.', genre: 'TRAITEUR', zone: null, nom: null }] };
+const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', vocalTexteFr: 'Bonjour, c’est Babacar. Choisissez vos poulets, puis écrivez-moi sur WhatsApp.', vocalTexteWo: 'Salaamaalekum, Babacar laa. Tànnal sa ginaar yi, bind ma ci WhatsApp.', experience: 6, photoUrl: '/images/pret.webp', visageUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 3, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Restaurant Chez Mame Diarra' }, { id: 2, texte: 'Ginaar yu neex lool, yóbbu nañu leen ci waxtu wi. '.repeat(5).trim(), genre: 'PARTICULIER', zone: 'Keur Massar', nom: null }, { id: 1, texte: 'Jërëjëf Babacar.', genre: 'TRAITEUR', zone: null, nom: null }] };
 
 const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
 const ACHAT = { quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true };
 type Ecran = readonly [nom: string, ou: string, state?: object];
 const ECRANS: readonly Ecran[] = [
   ['accueil', '/'], ['poulets', '/poulets'], ['fiche', '/offre/1'], ['fiche avec photo', '/offre/2'], ['fiche épuisée', '/offre/3'], ['fiche arrivage', '/offre/4'], ['fiche arrivage complet', '/offre/5'], ['expert', '/babacar'], ['vie privée', '/confidentialite'], ['conditions générales', '/conditions'], ['mentions légales', '/mentions-legales'], ['page inconnue', '/xyz'],
-  ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['grande quantité', '/', demande({ quoi: 'gros', quantite: 200, occasion: 'MARIAGE' })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
+  ['commande', '/offre/1', demande(ACHAT)], ['réservation trop grande', '/offre/4', demande({ ...ACHAT, offreId: 4, quantite: 301 })], ['arrivage complet', '/offre/5', demande({ ...ACHAT, offreId: 5 })], ['demande libre', '/', demande({ quoi: 'libre', quantite: 200, occasion: 'MARIAGE' })], ['prévenez-moi', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 })],
   ['confirmation', '/offre/1', demande(ACHAT, { reference: 'VL-0001', message: 'Salaamaalekum Babacar.\n60 ginaar', lienWhatsApp: 'https://wa.me/221774836390' })], ['demande notée', '/offre/3', demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
 ];
 
@@ -65,6 +66,7 @@ for (const langue of ['fr', 'wo'] as const) test(`rien ne se superpose, ${langue
     for (const e of ECRANS) { await aller(o, nu[langue].adresse, e); r.push(...(await controler(o)).map((s) => `${e[0]}, ${l} px : ${s}`)); }
     // Avec les photos, le vocal, une fête et un avis.
     for (const e of [ECRANS[0]!, ECRANS[7]!]) { await aller(o, plein[langue].adresse, e); r.push(...(await controler(o)).map((s) => `${e[0]} avec photos, ${l} px : ${s}`)); }
+    await o.fermer();
     return [...r, ...o.erreurs];
   }))).flat();
   assert.deepEqual(trouves, []);
@@ -153,7 +155,7 @@ test('le message se remplit à chaque choix, mot pour mot, sans déplacer un cha
     await ecrire('nom', '  Awa Ndiaye '); await ecrire('telephone', '77 000 11 22'); await ecrire('genre', 'RESTAURANT'); await o.attendre(80);
     assert.equal(await bouton(), depart, 'le bouton a bougé pendant la frappe');
     await ecrire('lieu', 'Thiès, centre'); await ecrire('date', '2099-01-10'); await o.attendre(80);
-    const attendu = messageClient({ reference: '#', quantite: 60, type: wo ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, gros: false, nom: 'Awa Ndiaye', telephone: '+221770001122', genre: wo ? 'Restoraa' : 'Restaurant', lieu: 'Thiès, centre', region: 'AUTRE_REGION', date: '2099-01-10', avance: true }, langue);
+    const attendu = messageClient({ reference: '#', quantite: 60, type: wo ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, libre: false, nom: 'Awa Ndiaye', telephone: '+221770001122', genre: wo ? 'Restoraa' : 'Restaurant', lieu: 'Thiès, centre', region: 'AUTRE_REGION', date: '2099-01-10', avance: true }, langue);
     assert.equal((await message()).trimEnd(), attendu.replace('#', wo ? 'dina feeñ su nga yónnee' : 'numéro donné à l’envoi'));
     assert.equal(await o.lire(`Boolean(document.querySelector('.lettre').closest('[aria-live],[role=status],[role=alert]')||document.querySelector('.lettre [aria-live],.lettre [role=status],.lettre [role=alert]'))`), false, 'le lecteur d’écran relirait le message à chaque lettre');
     // Sur téléphone il vient après le bouton ; sur ordinateur, à côté du formulaire.
@@ -189,7 +191,7 @@ test('la fiche sur téléphone : la barre « Commander » vient après un choix,
   }));
 });
 
-test('« C’est pour quelle occasion ? » : un nombre de départ, la troupe qui suit, puis la liste jusqu’à 49 et la grande quantité à partir de 50', { skip: sauter }, async () => {
+test('« C’est pour quelle occasion ? » : un nombre de départ, la troupe qui suit, puis la liste jusqu’à 49 et « Votre demande » à partir de 50', { skip: sauter }, async () => {
   await Promise.all(TAILLES.map(async ([l, h]) => {
     const o = await preparer('fr', l, h), { adresse } = nu.fr, toucher = (q: string) => o.lire(`document.querySelector(${JSON.stringify(q)}).click()`);
     const occasion = (i: number) => toucher(`.occasions button:nth-child(${i})`), etat = async () => { await o.attendre(80); return o.lire<unknown[]>(`[document.querySelector('#occ-n').value,document.querySelectorAll('.troupe .venu').length,document.querySelector('.gros .btn').textContent,document.querySelector('.occasions [aria-pressed=true]')?.textContent??null]`); };
@@ -219,6 +221,79 @@ test('« C’est pour quelle occasion ? » : un nombre de départ, la troupe qui
     await aller(o, adresse, ECRANS[2]!); assert.equal(await o.lire(`document.querySelector('.pas-q input').value`), '1');
     assert.deepEqual(o.erreurs, []);
   }));
+});
+
+test('« Votre demande » : 1, 2, 49, 50 et 300 poulets, avec et sans stock', { skip: sauter }, async () => {
+  const sans = await servir({ '/api/public/accueil': { ...NU, disponibles: 0 }, '/api/public/offres': [] }, apercu.dossier);
+  try {
+    await Promise.all(TAILLES.flatMap(([l, h]) => [sans, nu.fr].map(async (s) => {
+      const o = await preparer('fr', l, h), dire = `${l} px, ${s === sans ? 'sans' : 'avec'} stock`, toucher = (q: string) => o.lire(`document.querySelector(${JSON.stringify(q)}).click()`);
+      await aller(o, s.adresse, ECRANS[0]!);
+      assert.equal(await o.lire(`document.querySelector('.dispo .btn').textContent`), 'Commander des poulets', dire);
+      await toucher('.dispo .btn');
+      if (s !== sans) {
+        // Avec des poulets : la liste, puis la fiche et « Faire une demande ».
+        await o.jusqua(`location.pathname==='/poulets'&&document.querySelector('a.ligne')`);
+        await aller(o, s.adresse, ECRANS[2]!);
+        assert.match((await o.lire<string>(`document.querySelector('.fiche .plus').textContent`)).replace(/\s/g, ' '), /Il vous en faut plus de 1 250 \? Faire une demande/);
+        await toucher('.fiche .plus .link');
+      }
+      await o.jusqua(`document.querySelector('dialog[open] #f-q')`);
+      const voir = () => o.lire<Record<string, unknown>>(`(()=>{const q=s=>document.querySelector('dialog[open] '+s);return{titre:q('.ft h2').textContent,n:q('#f-q').value,vide:q('.recap')?.textContent??null,reunir:Boolean(q('.reunir')),avance:Boolean(q('.moitie')),types:q('.types')?.children.length??0,choix:q('.choix').children.length,vite:[...q('.vite').children].map(b=>b.textContent).join()}})()`);
+      const depart = await voir();
+      assert.deepEqual([depart.titre, depart.n, depart.vide, depart.types, depart.choix, depart.vite], ['Votre demande', s === sans ? '2' : '1260', s === sans ? 'Pas de stock affiché en ce moment. Envoyez votre demande, Babacar vous dira ce qu’il peut trouver.' : null, 3, 2, '2,5,10,50,100'], dire);
+      for (const n of [1, 2, 49, 50, 300, 4000]) {
+        await o.lire(`(()=>{const c=document.querySelector('#f-q');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${n}');c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('focusout',{bubbles:true}))})()`); await o.attendre(60);
+        const v = await voir();
+        assert.deepEqual([v.n, v.reunir, v.avance], [String(n), n >= 50, n >= 50], `${dire}, ${n} poulets`);
+        assert.match(await o.lire<string>(`document.querySelector('.lettre .bulle').textContent`), new RegExp(`Produit : ${n} ${s === sans ? (n > 1 ? 'poulets' : 'poulet') : '× Poulet de chair'}, vivant${n > 1 ? 's' : ''}\n`));
+        if (n === 2 || n === 300) assert.deepEqual(await controler(o), [], `${dire}, ${n} poulets`);
+      }
+      // Les raccourcis, en un seul appui, assez grands pour le doigt.
+      for (const [i, n] of [2, 5, 10, 50, 100].entries()) { await toucher(`dialog[open] .vite button:nth-child(${i + 1})`); await o.attendre(40); assert.equal((await voir()).n, String(n)); }
+      assert.ok(await o.lire(`[...document.querySelectorAll('dialog[open] .vite button')].every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth})`), dire);
+      if (s === sans) {
+        // Sans stock, l'occasion et la liste mènent aussi à « Votre demande », même pour 2 poulets.
+        await o.lire('history.back()'); await o.jusqua(`!document.querySelector('dialog[open]')`);
+        await toucher('.occasions button:nth-child(1)'); await o.attendre(60);
+        assert.equal(await o.lire(`document.querySelector('.gros .btn').textContent`), 'Demander 2 poulets');
+        await toucher('.gros .btn'); await o.jusqua(`document.querySelector('dialog[open] .occasion')`); assert.equal((await voir()).n, '2');
+        await aller(o, s.adresse, ECRANS[1]!); await toucher('.vide .btn'); await o.jusqua(`document.querySelector('dialog[open] #f-q')`); assert.equal((await voir()).n, '2');
+      }
+      assert.deepEqual(o.erreurs, []);
+      await o.fermer();
+    })));
+  } finally { sans.fermer(); }
+});
+
+test('la photo et le vocal livrés avec le site : la plus légère sur téléphone, le son se lit, rien ne se superpose', { skip: sauter }, async () => {
+  const s = await servir({ '/api/public/accueil': { ...NU, photoUrl: DEFAUT.photoUrl, visageUrl: DEFAUT.visageUrl, vocalUrl: DEFAUT.vocalUrl, vocalTexteFr: DEFAUT.vocalTexteFr }, '/api/public/offres': OFFRES }, apercu.dossier);
+  try {
+    const trouves: string[] = [];
+    // Une langue après l'autre : douze fenêtres à la fois, c'est trop pour un petit PC.
+    for (const langue of ['fr', 'wo'] as const) trouves.push(...(await Promise.all([...TAILLES, ...AUTRES].map(async ([l, h]) => {
+      const o = await preparer(langue, l, h), r: string[] = [];
+      for (const e of [ECRANS[0]!, ECRANS[7]!]) {
+        await aller(o, s.adresse, e); r.push(...(await controler(o)).map((x) => `${langue}, ${e[0]}, ${l} px : ${x}`));
+        await o.lire(`document.querySelector('.portrait').scrollIntoView({behavior:'instant'})`);
+        await o.jusqua(`[...document.querySelectorAll('.portrait img,.mots img')].every(i=>i.complete&&i.naturalWidth)`);
+        const v = await o.lire<{ photo: string; visage: string; petit: [number, number]; cadres: number; dit: string }>(`({photo:document.querySelector('.portrait img').currentSrc,visage:document.querySelector('.mots img').currentSrc,petit:[document.querySelector('.mots img').clientWidth,document.querySelector('.mots img').clientHeight],cadres:document.querySelectorAll('.autour').length,dit:document.querySelector('.mots').textContent})`);
+        assert.match(v.photo, l <= 390 ? /babacar-480\.webp$/ : /babacar-(480|760)\.webp$/); assert.match(v.visage, /babacar-visage\.webp$/);
+        assert.deepEqual([v.petit, v.cadres], [[56, 56], 0]); assert.ok(v.dit.includes('Babacar Jean Ndiaye') && v.dit.endsWith('En français'));
+      }
+      await o.fermer();
+      return [...r, ...o.erreurs];
+    }))).flat());
+    assert.deepEqual(trouves, []);
+    // Le bouton lance vraiment le son : rien n'est téléchargé avant, et il dure moins d'une minute.
+    const o = await preparer('fr', 390, 844);
+    await aller(o, s.adresse, ECRANS[0]!);
+    assert.equal(await o.lire(`document.querySelector('.voix audio').readyState`), 0);
+    await o.lire(`document.querySelector('.voix button').click()`);
+    await o.jusqua(`document.querySelector('.voix audio').currentTime>0.1&&document.querySelector('.voix button.joue')`);
+    const duree = await o.lire<number>(`document.querySelector('.voix audio').duration`);
+    assert.ok(duree > 1 && duree <= 60, `le vocal dure ${duree} s`);
+  } finally { s.fermer(); }
 });
 
 test('la fiche : la troupe suit le nombre, jamais plus de douze poulets, aucun n’est coupé', { skip: sauter }, async () => {

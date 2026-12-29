@@ -21,9 +21,9 @@ export type GenreClient = 'PARTICULIER' | 'RESTAURANT' | 'HOTEL' | 'TRAITEUR';
 export type Occasion = 'FAMILLE' | 'ANNIVERSAIRE' | 'BAPTEME' | 'MARIAGE' | 'PRO';
 
 export interface NouvelleCommande {
-  /** null pour une demande « Grande quantité ». */
+  /** null pour une demande sans offre choisie, de 1 à 300 poulets et plus. */
   offreId: number | null;
-  /** Le type voulu pour une grande quantité. null : « Babacar me conseille ». Avec une offre, le type est celui de l'offre. */
+  /** Le type voulu pour une demande sans offre choisie. null : « Babacar me conseille ». Avec une offre, le type est celui de l'offre. */
   typeId: number | null;
   quantite: number;
   pretACuire: boolean;
@@ -57,12 +57,14 @@ export interface Accueil {
   /** Les types que Babacar vend, pour « Quel poulet ? ». */
   types: { id: number; nomFr: string; nomWo: string }[];
   fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
-  /** Le message vocal ne va jamais sans son texte, dans les deux langues. */
+  /** Le message vocal ne va jamais sans son texte. `vocalTexteWo` null : ses mots en wolof manquent, le site montre le français et le dit. */
   vocalUrl: string | null; vocalTexteFr: string | null; vocalTexteWo: string | null;
   /** Années d'expérience, comptées depuis l'année donnée par Babacar. null : il ne l'a pas donnée. */
   experience: number | null;
   /** Babacar : son visage, au travail, en livraison. Une photo absente ne laisse aucune trace sur le site. */
   photoUrl: string | null; photoTravailUrl: string | null; photoLivraisonUrl: string | null;
+  /** La même personne en tout petit, à côté de son message. */
+  visageUrl: string | null;
   /** Trois au plus. Les mots du client, son genre (« Restaurant ») et sa zone. `nom` seulement s'il a donné un accord à part. */
   avis: { id: number; texte: string; genre: GenreClient; zone: string | null; nom: string | null }[];
 }

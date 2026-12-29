@@ -5,7 +5,8 @@ import type { Occasion } from '../../../partage/modeles.ts';
 /** Le formulaire ouvert par-dessus la page. Il est dans l'historique du téléphone : le bouton retour le ferme, sans quitter la page. */
 export type Demande =
   | { quoi: 'offre'; offreId: number; quantite: number; pretACuire: boolean; encore?: boolean; occasion?: Occasion | null }
-  | { quoi: 'gros'; quantite: number; pretACuire?: boolean; /** Sans type : « Babacar me conseille ». */ typeId?: number | null; occasion?: Occasion | null }
+  /** Une demande sans offre choisie, de 1 à 300 poulets et plus. */
+  | { quoi: 'libre'; quantite: number; pretACuire?: boolean; /** Sans type : « Babacar me conseille ». */ typeId?: number | null; occasion?: Occasion | null }
   | { quoi: 'prevenir'; offreId: number };
 
 /** Ce que le client a choisi sur l'accueil, et qui l'accompagne jusqu'à la fiche. */

@@ -11,7 +11,7 @@ import { useFeuille, type Chemin } from './Feuille.tsx';
 import { Message } from './Message.tsx';
 import { calme } from './mouvement.ts';
 import { enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './mots.ts';
-import { Choix, Quantite } from './Quantite.tsx';
+import { Choix, Quantite, Raccourcis } from './Quantite.tsx';
 import { Rang } from './Scene.tsx';
 import { useTitre } from './titre.ts';
 
@@ -92,10 +92,10 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
               <div ref={nombres}>
               <label className="lab" htmlFor="q">{t('combien')}</label>
               <div className="champ" style={{ background: fondPoulet(o.typeId, o.stock) }}><Quantite id="q" valeur={quantite} changer={choisir} max={o.stock} /><Rang quantite={quantite} typeId={o.typeId} /></div>
-              <div className="vite">{[2, 5, 10, 25, 50].filter((n) => n <= o.stock).map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>
+              <Raccourcis nombres={[2, 5, 10, 25, 50].filter((n) => n <= o.stock)} choisir={choisir} />
               <div className={quantite >= seuil ? 'avance on' : 'avance'} aria-hidden={quantite < seuil}><div><p>{remplir(t('avance'), { seuil })}</p></div></div>
               </div>
-              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'gros', quantite: o.stock + 10, pretACuire: pret, typeId: o.typeId, occasion })}>{t('gros_b')}</button></p>
+              <p className="plus"><span>{remplir(t('plus_que'), { n: nombre(o.stock) })}</span> <button type="button" className="link" onClick={() => ouvrir({ quoi: 'libre', quantite: o.stock + 10, pretACuire: pret, typeId: o.typeId, occasion })}>{t('dem_b')}</button></p>
             </>
           )}
           <div className="agir">

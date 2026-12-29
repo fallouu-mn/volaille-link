@@ -18,6 +18,9 @@ export function Image({ offre: o, mention = true }: { offre: OffrePublique; ment
   return <><img className="ph" src={o.photoUrl} alt="" loading="lazy" onError={() => setRatee(o.photoUrl)} />{mention && o.photoIllustration && <small className="illu">{t('illu')}</small>}</>;
 }
 
+/** Il reste quelque chose à choisir dans la liste : des poulets, ou un arrivage à réserver. Sinon, les boutons ouvrent « Votre demande ». */
+export const resteDesPoulets = (offres: readonly OffrePublique[]): boolean => offres.some((o) => o.stock > 0);
+
 const presqueFini = (o: OffrePublique): boolean => o.stock > 0 && o.stock / o.stockReference < 0.3;
 /** Ce qu'il faut savoir avant de toucher l'offre : épuisé, complet, prêt un autre jour, ou derniers poulets. */
 export const mentionOffre = (o: OffrePublique, langue: Langue, t: ReturnType<typeof useLangue>['t']): string | null =>

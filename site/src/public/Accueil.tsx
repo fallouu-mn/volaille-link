@@ -7,7 +7,7 @@ import { nomGenre, OCCASIONS, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Babacar } from './Babacar.tsx';
-import { Attente, Image, Jauge, mentionOffre } from './Carte.tsx';
+import { Attente, Image, Jauge, mentionOffre, resteDesPoulets } from './Carte.tsx';
 import { useCiel } from './ciel.ts';
 import { CarteLivraison } from './CarteLivraison.tsx';
 import { Icone } from './Dessins.tsx';
@@ -17,7 +17,7 @@ import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
 import { ditGenre, enPoids, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
 import { useVu } from './mouvement.ts';
-import { Quantite } from './Quantite.tsx';
+import { GRAND, Quantite } from './Quantite.tsx';
 import { premiereVisite } from './Rideau.tsx';
 import { Scene, Troupe } from './Scene.tsx';
 import { useTitre } from './titre.ts';
@@ -42,7 +42,7 @@ function Ouverture() {
   const { t } = useLangue();
   const { contenu } = useContenu();
   const [premiere] = useState(premiereVisite);
-  const total = contenu?.accueil.disponibles ?? 0, arrivages = contenu?.offres.some((o) => o.disponibleLe && o.stock > 0);
+  const total = contenu?.accueil.disponibles ?? 0;
   const { ouvrir } = useFeuille();
   const ciel = useCiel();
   return (
@@ -53,8 +53,8 @@ function Ouverture() {
         <h1>{t('une_h')}</h1>
         <p className="pour">{t('une_p')}</p>
         <div className="dispo">
-          {/* Sans aucun poulet à montrer, « Grande quantité » passe devant. */}
-          {contenu && !total && !arrivages ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 200 })}>{t('gros_b')}</button> : <Link className="btn" to="/poulets">{t('voir')}</Link>}
+          {/* Toujours le même bouton. Avec des poulets, il ouvre la liste ; sans rien à choisir, « Votre demande ». */}
+          {contenu && !resteDesPoulets(contenu.offres) ? <button type="button" className="btn" onClick={() => ouvrir({ quoi: 'libre', quantite: 2 })}>{t('cmd_p')}</button> : <Link className="btn" to="/poulets">{t('cmd_p')}</Link>}
           {/* La ligne garde sa place en attendant le nombre : rien ne bouge quand il arrive. */}
           {(!contenu || total > 0) && <p>{total > 0 && <><Compteur n={total} /><span>{t(total > 1 ? 'dispo_jour' : 'dispo_un')}</span></>}</p>}
         </div>
@@ -74,7 +74,7 @@ function Encore() {
   const offre = contenu.offres.find((o) => o.id === d.offreId && o.stock > 0), partie = d.offreId !== null && !offre;
   const refaire = () => {
     if (offre) ouvrir({ quoi: 'offre', offreId: offre.id, quantite: Math.min(d.quantite, offre.stock), pretACuire: d.pretACuire, encore: true });
-    else if (d.offreId === null) ouvrir({ quoi: 'gros', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
+    else if (d.offreId === null) ouvrir({ quoi: 'libre', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
     else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0 }); void aller('/poulets'); }
   };
   const quoi = !d.nomFr ? nPoulets(d.quantite, langue) : `${tant(d.quantite, nomType(d, langue), langue)}${d.zone && `, ${d.zone}`}`;
@@ -180,7 +180,7 @@ function Fete() {
   const arrivages = (contenu?.offres ?? []).filter((o) => o.disponibleLe && o.stock > 0).sort((a, b) => a.disponibleLe!.localeCompare(b.disponibleLe!)).slice(0, 3);
   return (
     <div className="fete"><div className={arrivages.length ? 'wrap avec' : 'wrap'}>
-      <div><h2>{titre}</h2>{texte && <p>{texte}</p>}<button type="button" className="btn" onClick={() => ouvrir({ quoi: 'gros', quantite: 50 })}>{t('reserver')}</button></div>
+      <div><h2>{titre}</h2>{texte && <p>{texte}</p>}<button type="button" className="btn" onClick={() => ouvrir({ quoi: 'libre', quantite: 2 })}>{t('reserver')}</button></div>
       {arrivages.length > 0 && <div><h3>{t('arr_h')}</h3><ul>{arrivages.map((o) => <li key={o.id}><Link to={`/offre/${o.id}`}><span><b>{mentionOffre(o, langue, t)}</b><span>{tant(o.stock, nomType(o, langue), langue)}</span><small>{o.zone}</small></span><Icone nom="apres" /></Link></li>)}</ul></div>}
     </div></div>
   );
@@ -188,7 +188,7 @@ function Fete() {
 
 /**
  * Le client touche une occasion, un nombre de départ se propose, et la troupe suit ce nombre. L'occasion est facultative : on la retouche pour l'enlever.
- * Jusqu'à 49 poulets, il va choisir dans la liste. À partir de 50, la « Grande quantité » s'ouvre.
+ * Jusqu'à 49 poulets, il va choisir dans la liste. À partir de 50, ou sans rien à choisir dans la liste, « Votre demande » s'ouvre.
  */
 function Gros() {
   const { langue, t } = useLangue();
@@ -196,9 +196,10 @@ function Gros() {
   const aller = useNavigate();
   const [n, setN] = useState(10);
   const [occasion, setOccasion] = useState<Occasion | null>(null);
-  const grand = n >= 50;
+  const { contenu } = useContenu();
+  const demander = n >= GRAND || Boolean(contenu && !resteDesPoulets(contenu.offres)), quoi = nPoulets(n, langue);
   const suivre = () => {
-    if (grand) return ouvrir({ quoi: 'gros', quantite: n, occasion });
+    if (demander) return ouvrir({ quoi: 'libre', quantite: n, occasion });
     garder('filtres', { typeId: null, zone: '', quantite: n });
     void aller('/poulets', { state: { occasion } satisfies Chemin });
   };
@@ -209,7 +210,7 @@ function Gros() {
       <label className="cache" htmlFor="occ-n">{t('combien')}</label>
       <Quantite id="occ-n" valeur={n} changer={setN} grand />
       <p>{t('occ_p')}</p>
-      <button type="button" className="btn" onClick={suivre}>{grand ? remplir(t('gros_n'), { n: nombre(n) }) : remplir(t('occ_n'), { quoi: nPoulets(n, langue) })}</button>
+      <button type="button" className="btn" onClick={suivre}>{remplir(t(demander ? 'dem_n' : 'occ_n'), { quoi })}</button>
     </div><Troupe quantite={n} /></div>
   );
 }

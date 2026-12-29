@@ -10,7 +10,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête en cours, vocal avec son texte, années d'expérience (`null` sans l'année des débuts), trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
-| POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee`. Sans `offreId` (grande quantité), `typeId` est le type voulu, ou `null` pour « Babacar me conseille ». Avec une offre, le type est celui de l'offre. `occasion` : une de la liste `OCCASIONS`, ou `null` |
+| POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee`. Sans `offreId` (« Votre demande », de 1 à 300 poulets et plus), `typeId` est le type voulu, ou `null` pour « Babacar me conseille ». Avec une offre, le type est celui de l'offre. `occasion` : une de la liste `OCCASIONS`, ou `null` |
 | POST | `/api/public/offres/{id}/attentes` | `{ nom, telephone, langue, site }`, si l'offre est épuisée |
 
 Le total disponible compte seulement les offres sans date (`disponibleLe` vide). Un arrivage garde sa date jusqu'à la confirmation de Babacar, et disparaît du site public dès que la date est passée.
@@ -47,8 +47,8 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/photos` | `{ "disponibles": false }` tant que Cloudinary n'est pas réglé |
 | POST | `/api/espace/photos` | la photo elle-même (JPEG, PNG ou WebP, 8 Mo), pour un poulet ou pour Babacar. Renvoie `{ photoUrl }`. 503 sans Cloudinary |
 | POST | `/api/espace/vocal` | le son lui-même (`application/octet-stream`, 8 Mo) : Ogg, M4A, 3GP, AMR, MP3 ou AAC. Converti en MP3, renvoie `{ vocalUrl, duree }`. 400 au-dessus d'une minute, 503 sans Cloudinary. Rien n'est encore publié |
-| GET | `/api/espace/babacar` | `SurBabacar` : les trois photos, le vocal avec son texte en français et en wolof, l'année des débuts |
-| PATCH | `/api/espace/babacar` | seulement ce qui change ; `null` retire. `vocal` va toujours avec ses deux textes. Renvoie `{ action }`. 409 si le fichier n'est plus disponible |
+| GET | `/api/espace/babacar` | `SurBabacar`, ce qui est vraiment sur le site : les trois photos, le vocal avec son texte en français et en wolof, l'année des débuts |
+| PATCH | `/api/espace/babacar` | seulement ce qui change ; `null` retire, et enlève aussi la photo ou le vocal livrés avec le site (`partage/babacar.ts`). `vocal` va toujours avec ses deux textes. Renvoie `{ action }`. 409 si le fichier n'est plus disponible |
 | GET | `/api/espace/fete` | `{ fete }` : `FeteEspace` ou `null`. Une fête terminée est encore renvoyée ici, plus au site |
 | PUT | `/api/espace/fete` | `FeteEspace` en entier. Titre en français et deux dates obligatoires, trois mois au maximum, dernier jour pas encore passé. Renvoie `{ action }` |
 | DELETE | `/api/espace/fete` | arrête et efface la fête. Renvoie `{ action }` |

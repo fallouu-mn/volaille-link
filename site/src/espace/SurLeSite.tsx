@@ -23,20 +23,20 @@ export function SurLeSite() {
   return (
     <>
       <h2>Vous, sur le site</h2>
-      {!pret && <p className="note haut">Les photos et le message vocal seront bientôt disponibles.</p>}
+      {!pret && <p className="note haut">Pour ajouter vos photos ou un autre message, il manque le service qui les garde (Cloudinary). Demandez à Fallou de le brancher : ça se fait une seule fois. Les boutons « Ajouter » et « Changer » apparaîtront ici.</p>}
       <div className="bloc">
         {PHOTOS.map(([place, nom, aide]) => (
           <div className="regl vous" key={place}>
             {b[place] && <img src={b[place]} alt="" style={{ aspectRatio: CADRES[place] }} />}
             <span><b>{nom}</b><small>{b[place] ? 'Sur le site' : aide}</small></span>
-            {pret && <span className="act">{b[place] && <button type="button" aria-label={`Retirer la photo : ${nom}`} onClick={() => changer('Photo retirée du site', { [place]: null })}>Retirer</button>}
-              <button type="button" aria-label={`${b[place] ? 'Changer' : 'Ajouter'} la photo : ${nom}`} onClick={() => setOuvert(place)}>{b[place] ? 'Changer' : 'Ajouter'}</button></span>}
+            {(pret || b[place]) && <span className="act">{b[place] && <button type="button" aria-label={`Retirer la photo : ${nom}`} onClick={() => changer('Photo retirée du site', { [place]: null })}>Retirer</button>}
+              {pret && <button type="button" aria-label={`${b[place] ? 'Changer' : 'Ajouter'} la photo : ${nom}`} onClick={() => setOuvert(place)}>{b[place] ? 'Changer' : 'Ajouter'}</button>}</span>}
           </div>
         ))}
         <div className="regl">
-          <span><b>Message vocal</b><small>{b.vocal ? 'Sur le site, avec son texte' : 'En wolof, une minute au maximum'}</small></span>
-          {pret && <span className="act">{b.vocal && <button type="button" aria-label="Retirer le message vocal" onClick={() => changer('Message retiré du site', { vocal: null })}>Retirer</button>}
-            <button type="button" aria-label={b.vocal ? 'Changer le message vocal' : 'Ajouter le message vocal'} onClick={() => setOuvert('vocal')}>{b.vocal ? 'Changer' : 'Ajouter'}</button></span>}
+          <span><b>Message vocal</b><small>{b.vocal ? b.vocal.texteWo ? 'Sur le site, avec son texte' : 'Sur le site. Il manque ses mots en wolof.' : 'En wolof, une minute au maximum'}</small></span>
+          {(pret || b.vocal) && <span className="act">{b.vocal && <button type="button" aria-label="Retirer le message vocal" onClick={() => changer('Message retiré du site', { vocal: null })}>Retirer</button>}
+            {pret && <button type="button" aria-label={b.vocal ? 'Changer le message vocal' : 'Ajouter le message vocal'} onClick={() => setOuvert('vocal')}>{b.vocal ? 'Changer' : 'Ajouter'}</button>}</span>}
         </div>
         <label className="regl"><span><b>Année de vos débuts</b><small>{b.depuis ? `Le site dit : ${an - b.depuis} ${accord(an - b.depuis, 'an')} d’expérience` : 'Le site compte seul vos années d’expérience'}</small></span>
           <select value={b.depuis ?? ''} onChange={(e) => changer('Changé sur le site', { depuis: e.target.value ? Number(e.target.value) : null })}><option value="">Pas choisie</option>{Array.from({ length: 50 }, (_, i) => an - 1 - i).map((a) => <option key={a}>{a}</option>)}</select></label>

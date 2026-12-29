@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
+import { DEFAUT } from '../../partage/babacar.ts';
 import { jourDakar } from '../../partage/metier.ts';
 import type { Accueil, SurBabacar } from '../../partage/modeles.ts';
 import { faireLeMenage } from '../../serveur/fichiers.ts';
@@ -29,10 +30,54 @@ const la = (url: string): boolean => nuage.gardes.has(cle(url));
 const plusTard = async (heures = 0) => { await e.base.query(`UPDATE action_annulable SET faite_le = faite_le - interval '5 minutes'`); await e.base.query(`UPDATE fichier SET envoye_le = envoye_le - $1 * interval '1 hour'`, [heures]); };
 const menage = () => faireLeMenage(e.base, nuage.compte);
 
-test('au départ : rien sur le site, et rien n’est inventé', async () => {
-  assert.deepEqual(await lire(), { photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, vocal: null, depuis: null });
+/** Babacar sur le site : [photo, visage, vocal, texte français, texte wolof]. */
+const montre = async () => { const a = await accueil(); return [a.photoUrl, a.visageUrl, a.vocalUrl, a.vocalTexteFr, a.vocalTexteWo]; };
+const LIVRE = [DEFAUT.photoUrl, DEFAUT.visageUrl, DEFAUT.vocalUrl, DEFAUT.vocalTexteFr, null];
+
+test('au départ : la photo et le vocal livrés avec le site, et rien d’autre n’est inventé', async () => {
+  assert.deepEqual(await montre(), LIVRE);
+  const { photoUrl, vocal, ...reste } = await lire();
+  assert.deepEqual([photoUrl, vocal], [DEFAUT.photoUrl, { url: DEFAUT.vocalUrl, texteFr: DEFAUT.vocalTexteFr, texteWo: '' }], 'Babacar voit dans Réglages ce qui est sur le site');
+  assert.deepEqual(reste, { photoTravailUrl: null, photoLivraisonUrl: null, depuis: null });
   const a = await accueil();
-  assert.deepEqual([a.photoUrl, a.photoTravailUrl, a.photoLivraisonUrl, a.vocalUrl, a.vocalTexteFr, a.vocalTexteWo, a.experience], Array(7).fill(null));
+  assert.deepEqual([a.photoTravailUrl, a.photoLivraisonUrl, a.experience], [null, null, null]);
+});
+
+test('sa photo et son vocal remplacent ceux du site ; « Retirer » enlève aussi ceux du site ; « Annuler » les remet', async () => {
+  const sienne = await photo(), sien = await vocal(), textes = { texteFr: 'Bonjour.', texteWo: 'Salaam.' };
+  // Il ajoute les siens.
+  const a = await changer({ photoUrl: sienne }), b = await changer({ vocal: { url: sien, ...textes } });
+  assert.deepEqual(await montre(), [sienne, sienne, sien, 'Bonjour.', 'Salaam.'], 'plus rien de ce qui était livré avec le site');
+  await e.annuler(b.action); await e.annuler(a.action);
+  assert.deepEqual(await montre(), LIVRE, 'annulé : ceux du site reviennent');
+  // Il retire ceux du site, sans avoir rien ajouté.
+  const c = await changer({ photoUrl: null }), d = await changer({ vocal: null });
+  assert.deepEqual(await montre(), Array(5).fill(null));
+  assert.deepEqual([(await lire()).photoUrl, (await lire()).vocal], [null, null]);
+  await e.annuler(d.action); await e.annuler(c.action);
+  assert.deepEqual(await montre(), LIVRE);
+  // Il ajoute les siens, puis les retire : ceux du site ne reviennent pas tout seuls.
+  await changer({ photoUrl: sienne }); await changer({ vocal: { url: sien, ...textes } });
+  await changer({ photoUrl: null }); await changer({ vocal: null });
+  assert.deepEqual(await montre(), Array(5).fill(null), 'retiré veut dire retiré');
+  // Après avoir retiré, il peut toujours en ajouter.
+  await changer({ photoUrl: sienne });
+  assert.equal((await accueil()).photoUrl, sienne);
+  // Un vieux « Annuler » ne remet pas la photo du site par-dessus un choix plus récent.
+  await e.base.query('UPDATE reglage SET babacar_photo_url = NULL, babacar_photo_retiree = false, vocal_url = NULL, vocal_texte_fr = NULL, vocal_texte_wo = NULL, vocal_retire = false');
+  const vieux = await changer({ photoUrl: null }); await changer({ photoUrl: sienne });
+  await e.annuler(vieux.action, 409);
+  assert.equal((await accueil()).photoUrl, sienne);
+  await changer({ photoUrl: null });
+});
+
+test('le vocal du site : Babacar peut écrire ses mots en wolof sans changer le son', async () => {
+  const mots = { url: DEFAUT.vocalUrl, texteFr: DEFAUT.vocalTexteFr, texteWo: 'Ses mots.' };
+  await changer({ vocal: mots });
+  assert.deepEqual((await montre()).slice(2), [DEFAUT.vocalUrl, DEFAUT.vocalTexteFr, 'Ses mots.']);
+  await changer({ photoUrl: DEFAUT.vocalUrl }, 400);
+  await changer({ vocal: null });
+  assert.deepEqual((await montre()).slice(2), [null, null, null]);
 });
 
 test('la même photo, pour un poulet ou pour Babacar, arrive chez Cloudinary sans position ni donnée cachée', async () => {

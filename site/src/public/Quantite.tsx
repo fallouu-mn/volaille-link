@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useLangue } from '../langue.tsx';
 import { enEtat } from './mots.ts';
 
-/** De dix en dix à partir de 50 poulets. */
-const GRAND = 50;
+/** De dix en dix à partir de 50 poulets. C'est aussi là que Babacar peut réunir plusieurs éleveurs. */
+export const GRAND = 50;
 
 /** Moins, le nombre, plus. `grand` : les boutons vont de dix en dix à partir de 50. Pendant la frappe le champ peut être vide ; en sortant il reprend une vraie quantité. */
 export function Quantite({ id, valeur, changer, grand = false, max = 100_000 }: { id: string; valeur: number; changer: (n: number) => void; grand?: boolean; max?: number }) {
@@ -21,6 +21,9 @@ export function Quantite({ id, valeur, changer, grand = false, max = 100_000 }: 
     </div>
   );
 }
+
+/** Les nombres les plus demandés, en un seul appui. */
+export const Raccourcis = ({ nombres, choisir }: { nombres: readonly number[]; choisir: (n: number) => void }) => <div className="vite">{nombres.map((n) => <button type="button" key={n} onClick={() => choisir(n)}>{n}</button>)}</div>;
 
 export function Choix({ quantite, pret, changer }: { quantite: number; pret: boolean; changer: (pret: boolean) => void }) {
   const { langue, t } = useLangue();

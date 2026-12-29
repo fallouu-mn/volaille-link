@@ -25,7 +25,7 @@ export async function servir(reponses: Record<string, unknown>, dossier = 'site/
   return { adresse: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, /** Tout ce que la page a demandé, dans l'ordre. */ recus, fermer: () => { s.closeAllConnections(); s.close(); } };
 }
 
-export interface Onglet { cmd: (methode: string, params?: object) => Promise<any>; lire: <T>(code: string) => Promise<T>; jusqua: (code: string) => Promise<void>; erreurs: string[]; /** Les numéros que Chrome donne à nos fichiers de notifications, après « ServiceWorker.enable ». */ numeros: Set<string>; attendre: typeof attendre }
+export interface Onglet { cmd: (methode: string, params?: object) => Promise<any>; lire: <T>(code: string) => Promise<T>; jusqua: (code: string) => Promise<void>; /** À la fin d'un essai : chaque fenêtre ouverte garde de la mémoire. */ fermer: () => Promise<void>; erreurs: string[]; /** Les numéros que Chrome donne à nos fichiers de notifications, après « ServiceWorker.enable ». */ numeros: Set<string>; attendre: typeof attendre }
 /** Le site avec ses pages légales, même incomplètes : comme sur le PC de Fallou, dans un dossier à part. */
 export async function construireApercu(): Promise<{ dossier: string; enlever: () => void }> {
   const dossier = mkdtempSync(join(tmpdir(), 'vl-apercu-'));
@@ -56,7 +56,8 @@ export async function ouvrirNavigateur() {
     const jusqua = async (code: string) => { for (let i = 0; i < 100; i++) { if (await lire<boolean>(`Boolean(${code})`).catch(() => false)) return; await attendre(50); } throw new Error(`Attendu en vain : ${code}`); };
     await cmd('Page.enable'); await cmd('Runtime.enable');
     await cmd('Emulation.setDeviceMetricsOverride', { width: largeur, height: hauteur, deviceScaleFactor: 1, mobile: largeur < 760 });
-    return { cmd, lire, jusqua, erreurs, numeros, attendre };
+    const fermer = async () => { ws.send(JSON.stringify({ id: ++n, method: 'Page.close' })); await attendre(50); };
+    return { cmd, lire, jusqua, fermer, erreurs, numeros, attendre };
   };
   const fermer = async () => { const fini = new Promise((r) => p.once('exit', r)); p.kill(); await fini; for (let i = 0; i < 10; i++) { try { rmSync(dossier, { recursive: true, force: true }); return; } catch { await attendre(200); } } };
   /** Le fichier qui reçoit les notifications : il tourne à part de la page. Renvoie de quoi lui faire exécuter une ligne. */

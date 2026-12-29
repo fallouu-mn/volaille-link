@@ -35,7 +35,7 @@ La V1 fait une seule chose : montrer le stock et amener la commande sur WhatsApp
 | Site public en français et en wolof, avec les stocks et les prochains arrivages | Compte client |
 | Commande envoyée sur le WhatsApp de Babacar, et bouton « Commander à nouveau » | Paiement dans l’application |
 | Message vocal en wolof qui explique comment commander | Compte pour les éleveurs |
-| Demande « Grande quantité » pour les hôtels et restaurants | Notifications pour les clients |
+| « Votre demande », de 1 à 300 poulets et plus, pour tout le monde | Notifications pour les clients |
 | Espace privé de Babacar, avec notifications et rappel du matin | Suivi de la commande par lien privé |
 | Suivi des éleveurs, stocks, commandes, avances et marges | Quantité conseillée selon le nombre d’invités |
 | Réponse WhatsApp préparée avec le prix, le total et l’avance | Commande régulière, par exemple 50 poulets chaque vendredi |
@@ -49,7 +49,7 @@ Le site compte quatre pages, pensées d’abord pour le téléphone. Le client n
 
 | Page | Contenu |
 | --- | --- |
-| Accueil | Total disponible en grand (« 1 250 poulets disponibles aujourd’hui »), offres du moment, comment ça marche en 3 étapes, boutons « Commander » et « Grande quantité » |
+| Accueil | Total disponible en grand (« 1 250 poulets disponibles aujourd’hui »), offres du moment, comment ça marche en 3 étapes, bouton « Commander des poulets », avec ou sans stock |
 | Disponibilités | Toutes les offres et les prochains arrivages, avec filtres par type de poulet, zone et quantité |
 | Fiche d’une offre | Photos, type, poids moyen, stock, zone, date de mise à jour, choix de la quantité, vivant ou prêt à cuire |
 | À propos | Babacar, son expérience du marché, livraison et paiement, questions fréquentes, contact |
@@ -58,7 +58,7 @@ Le site compte quatre pages, pensées d’abord pour le téléphone. Le client n
 - Chaque offre indique « Mis à jour aujourd’hui » ou la date, pour que le client ait confiance dans le stock.
 - Une offre épuisée reste visible avec « Bientôt de retour » et un bouton pour écrire à Babacar.
 - Un prochain arrivage affiche une quantité et une date, par exemple « 400 poulets prêts le 10 janvier ». Le client peut réserver. Le nombre affiché est ce qu’il reste à réserver ; à zéro, le site affiche « Complet », sans bouton pour réserver.
-- « Grande quantité » demande combien, où et pour quand, sans choisir d’éleveur. Babacar peut réunir plusieurs éleveurs pour servir la commande.
+- « Votre demande » demande combien, où et pour quand, sans choisir d’éleveur. À partir de 50 poulets, Babacar peut réunir plusieurs éleveurs pour servir la commande.
 - Toutes les sortes de poulets peuvent être vendues : poulet de chair, poulet du pays, et les autres. Babacar ajoute lui-même un type quand il en a besoin.
 - La mention « Halal » est affichée sur le site, confirmée par Babacar.
 
@@ -232,7 +232,7 @@ Le design est premium, fluide et très animé, et chaque animation raconte Volai
 4. **Offres du moment :** les cartes arrivent l’une après l’autre et leur jauge se remplit.
 5. **Vivant ou prêt à cuire :** deux grandes images que le client fait glisser.
 6. **Livraison :** la carte du Sénégal s’anime, Dakar en « Gratuite », les autres régions en « Payante ».
-7. **Appel final :** le bouton WhatsApp et le bouton « Grande quantité ».
+7. **Appel final :** le bouton WhatsApp et le bouton « Commander des poulets ».
 
 **Mouvement dans tout le site :**
 

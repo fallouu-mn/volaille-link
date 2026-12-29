@@ -202,8 +202,8 @@ export interface Demande {
   genre: string;
   /** La date de l'arrivage réservé, sinon null. */
   arrivage: string | null;
-  /** « Grande quantité » : le type et la date peuvent manquer, le message le dit. */
-  gros: boolean;
+  /** Une demande sans offre choisie : le type et la date peuvent manquer, le message le dit. */
+  libre: boolean;
   /** « anniversaire », dans la langue du client. null : il n'en a pas choisi. */
   occasion: string | null;
   lieu: string; region: Region; date: string | null; avance: boolean;
@@ -218,13 +218,13 @@ export function messageClient(d: Demande, langue: Langue): string {
     m('Bonjour Babacar, je souhaite commander sur Volaille Link.', 'Salaamaalekum Babacar, bëgg naa komaande ci Volaille Link.'), '',
     `${m('Demande', 'Laaj')} : ${d.reference}`,
     `${m('Produit', 'Ginaar')} : ${quoi}, ${etatPoulets(d.quantite, d.pretACuire, langue)}`,
-    d.gros && !d.type && m('Type : conseillez-moi', 'Xeetu ginaar : digal ma'),
+    d.libre && !d.type && m('Type : conseillez-moi', 'Xeetu ginaar : digal ma'),
     d.occasion && `${m('Occasion', 'Ngir')} : ${d.occasion}`,
     d.zone && `${m('Zone de l’éleveur', 'Barab')} : ${d.zone}`,
     d.arrivage && `${m('Arrivage du', 'Ginaar yi di ñëw')} : ${jour(d.arrivage)}`,
     `${m('Nom', 'Tur')} : ${d.nom} (${d.genre.toLowerCase()})`, `Tel : ${d.telephone}`,
     `${m('Livraison', 'Yóbbu')} : ${d.lieu} (${d.region === 'DAKAR' ? m('gratuite', 'amul fay') : m('payante', 'dañuy fay')})`,
-    d.date ? `${m('Date', 'Kañ')} : ${jour(d.date)}` : d.gros && m('Date : à voir ensemble', 'Kañ : dinanu ko waxtaan'),
+    d.date ? `${m('Date', 'Kañ')} : ${jour(d.date)}` : d.libre && m('Date : à voir ensemble', 'Kañ : dinanu ko waxtaan'),
     d.avance && m('J’ai noté que la moitié du prix est à verser d’avance.', 'Xam naa ne dinaa jiital genn-wàllu njëg li.'), '',
     m('Quel est votre prix ?', 'Ñaata la ?'),
   ].filter((x): x is string => typeof x === 'string').join('\n');

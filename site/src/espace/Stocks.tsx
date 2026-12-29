@@ -110,6 +110,7 @@ function Ajout({ fermer }: { fermer: () => void }) {
   const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
   const [type, setType] = useState('');
   const [prix, setPrix] = useState({ eleveur: '', vente: '' });
+  const [prets, setPrets] = useState(true);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null); // déjà envoyée : un deuxième essai ne la renvoie pas
   if (!donnees) return null;
@@ -120,13 +121,13 @@ function Ajout({ fermer }: { fermer: () => void }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (n: string) => String(f.get(n) ?? '').trim(), stock = entier(v('stock'));
     const probleme = !stock ? 'Indiquez le nombre de poulets.' : !pa || !pv ? 'Indiquez les deux prix.' : pv <= pa ? PRIX : type === '+' && !v('nomType') ? 'Donnez un nom au type.'
-      : v('date') && v('date') < demain() ? 'Choisissez une date à partir de demain.' : '';
+      : !prets && !v('date') ? 'Choisissez le jour où ils seront prêts.' : !prets && v('date') < demain() ? 'Choisissez une date à partir de demain.' : '';
     if (probleme || !stock || !pa || !pv) { setErreur(probleme); return; }
     void envoyer(async () => {
       let url = photoUrl;
       if (photo && !url) { url = await envoyerPhoto(photo); setPhotoUrl(url); }
       const typeId = type === '+' ? (await appeler<{ id: number }>('/espace/types', 'POST', { nomFr: v('nomType') })).id : Number(type || types[0]!.id);
-      const offre: NouvelleOffre = { typeId, eleveurId: Number(v('eleveur')), stock, prixEleveur: pa, prixVente: pv, poids: v('poids') || null, disponibleLe: v('date') || null, photoUrl: url, photoIllustration: f.has('illustration') };
+      const offre: NouvelleOffre = { typeId, eleveurId: Number(v('eleveur')), stock, prixEleveur: pa, prixVente: pv, poids: v('poids') || null, disponibleLe: prets ? null : v('date'), photoUrl: url, photoIllustration: f.has('illustration') };
       await faire(offre.disponibleLe ? 'Arrivage ajouté sur le site' : `${stock} poulets ajoutés sur le site`, () => appeler<Fait>('/espace/offres', 'POST', offre));
     });
   };
@@ -150,7 +151,11 @@ function Ajout({ fermer }: { fermer: () => void }) {
           <label>Votre prix<input inputMode="numeric" maxLength={8} autoComplete="off" value={prix.vente} onChange={(e) => setPrix({ ...prix, vente: e.target.value })} /></label>
         </div>
         {pa !== null && pv !== null && <p className={pv > pa ? 'somme' : 'somme non'}>{pv > pa ? `Vous gagnez ${francs(pv - pa)} par poulet` : PRIX}</p>}
-        <label>Prêts plus tard ? Mettez la date<input name="date" type="date" min={demain()} /></label>
+        <fieldset className="choix"><legend>{'Ces poulets sont\u00a0:'}</legend>
+          <label><input type="radio" name="prets" checked={prets} onChange={() => setPrets(true)} /><span>Déjà disponibles</span></label>
+          <label><input type="radio" name="prets" checked={!prets} onChange={() => setPrets(false)} /><span>Pas encore prêts</span></label>
+        </fieldset>
+        {!prets && <div><label>{'Ils seront prêts le\u00a0:'}<input name="date" type="date" min={demain()} required /></label><p className="note">Les clients pourront les réserver.</p></div>}
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? (photo && !photoUrl ? 'Envoi de la photo…' : 'Un instant…') : 'Mettre sur le site'}</button>
       </form>
@@ -158,7 +163,7 @@ function Ajout({ fermer }: { fermer: () => void }) {
   );
 }
 
-const Illustration = ({ coche = false }: { coche?: boolean }) => <label className="co"><input className="int" type="checkbox" name="illustration" defaultChecked={coche} />Cette photo ne montre pas ces poulets-là</label>;
+const Illustration = ({ coche = false }: { coche?: boolean }) => <label className="co"><input className="int" type="checkbox" name="illustration" defaultChecked={coche} /><span>C’est une photo d’exemple, pas les vrais poulets<small>Le site écrira « Photo d’illustration ».</small></span></label>;
 
 function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: () => void; prevenir: () => void }) {
   const { faire } = useDonnees();

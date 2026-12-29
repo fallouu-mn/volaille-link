@@ -4,6 +4,7 @@ import { createElement as e, type ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { createServer, type ViteDevServer } from 'vite';
+import { surLeSite } from '../partage/babacar.ts';
 import { jourDakar, messageClient, type Demande } from '../partage/metier.ts';
 import { manques, QUESTIONS } from '../partage/legal.ts';
 import type { Accueil, OffrePublique } from '../partage/modeles.ts';
@@ -15,14 +16,14 @@ const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique =>
 const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
   poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }],
-  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', vocalTexteFr: 'Bonjour, c’est Babacar.', vocalTexteWo: 'Salaamaalekum, Babacar laa.', experience: 6, photoUrl: '/babacar.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
+  fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/vocal.mp3', vocalTexteFr: 'Bonjour, c’est Babacar.', vocalTexteWo: 'Salaamaalekum, Babacar laa.', experience: 6, photoUrl: '/babacar.jpg', visageUrl: '/visage.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
-const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
+const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
-const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, gros: false, nom: 'Awa', telephone: '+221770001122',
+const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, libre: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
 // Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
-const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { gros: true, type: null, date: null, occasion: nomOccasion('MARIAGE', 'wo') })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
+const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2027-01-10', type: null, quantite: 200 }), MESSAGE('wo', { libre: true, type: null, date: null, occasion: nomOccasion('MARIAGE', 'wo') })].flatMap((m) => m.split('\n')).flatMap((l) => { const [etiquette, ...suite] = l.split(' : '); return [l, `${etiquette} :`, ...suite.flatMap((s) => s.split(', '))]; }).filter((s) => s.trim());
 
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
 const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'ginaari yàpp', 'kori gi jege na', 'reserweel léegi.', 'ginaar yu neex.', 'salaamaalekum, babacar laa.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
@@ -81,10 +82,10 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['accueil', '/', COMPLET], ['accueil sans rien', '/', { accueil: VIDE, offres: [] }], ['accueil, arrivages seuls', '/', { accueil: VIDE, offres: [OFFRES[3]] }], ['chargement', '/', undefined],
   ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
   ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
-  ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET],
+  ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET], ['liste sans aucun poulet', '/poulets', { accueil: VIDE, offres: [] }], ['demande sans stock', '/', { accueil: VIDE, offres: [] }, demande({ quoi: 'libre', quantite: 2 })],
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
   ['réservation, trop demandé', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 421, pretACuire: false })], ['réservation, complet', '/offre/5', COMPLET, demande({ quoi: 'offre', offreId: 5, quantite: 1, pretACuire: false })],
-  ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['grande quantité', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })], ['grande quantité, mariage', '/', COMPLET, demande({ quoi: 'gros', quantite: 100, occasion: 'MARIAGE' })],
+  ['commander à nouveau', '/', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false, encore: true })], ['demande libre', '/', COMPLET, demande({ quoi: 'libre', quantite: 200 })], ['demande libre, mariage', '/', COMPLET, demande({ quoi: 'libre', quantite: 100, occasion: 'MARIAGE' })],
   ['prévenez-moi', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 })], ['offre partie pendant la commande', '/', COMPLET, demande({ quoi: 'offre', offreId: 99, quantite: 5, pretACuire: false })],
   ['commande enregistrée', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true }, { reference: 'VL-0001', message: MESSAGE('wo'), lienWhatsApp: 'https://wa.me/221774836390' })],
   ['demande notée', '/offre/3', COMPLET, demande({ quoi: 'prevenir', offreId: 3 }, 'prevenu')],
@@ -100,7 +101,7 @@ test('aucun texte français ne reste quand le wolof est choisi', () => {
 
 test('le contrôle du wolof voit bien le français', () => {
   const trouves = lisible(dessiner('fr', '/', COMPLET)).filter((s) => !enWolof(s));
-  for (const s of ['Voir les poulets', 'Poulet vivant', 'Réserver', 'Restaurant', 'Babacar vous donne le prix sur WhatsApp.']) assert.ok(trouves.includes(s), `« ${s} » n’a pas été vu`);
+  for (const s of ['Commander des poulets', 'Poulet vivant', 'Réserver', 'Restaurant', 'Babacar vous donne le prix sur WhatsApp.']) assert.ok(trouves.includes(s), `« ${s} » n’a pas été vu`);
   assert.equal(enWolof('Bonjour Babacar.'), false);
 });
 
@@ -139,6 +140,7 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     // L'année des débuts donnée par Babacar : le site compte. Sans elle : les 5 ans donnés par Fallou.
     const avecAns = (s: string): string => s.replace('{ans}', langue === 'wo' ? `${pleine ? 6 : 5}\u00a0at` : `${pleine ? 6 : 5}\u00a0ans`), phraseBab = avecAns(TEXTES.bab_p[rang]), reperes = TEXTES.bab_r[rang].map(avecAns);
     assert.ok(vus.includes(TEXTES.une_h[rang]), 'le grand titre');
+    assert.ok(vus.includes(TEXTES.bab_h[rang]), 'le nom de la section');
     const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
     assert.ok(section > 0 && section < offres, 'sa section vient avant les offres');
     assert.ok(vus.includes(TEXTES.ecrire[rang]) && /class="heure/.test(html), 'WhatsApp et heures de réponse');
@@ -149,12 +151,41 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     for (const phrase of reperes) assert.ok(expert.includes(phrase), phrase);
     assert.ok(!expert.includes(phraseBab), 'la phrase entière reste sur l’accueil');
     const bab = html.slice(html.indexOf('class="bab'), offres);
-    assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 3 : 0, 'aucune image à la place d’une photo absente');
+    assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 4 : 0, 'aucune image à la place d’une photo absente');
     assert.equal(/<audio|class="voix"/.test(bab), pleine, 'aucun bouton vocal vide');
     assert.equal(vus.some((v) => v.trim() === (rang ? PLEIN.vocalTexteWo : PLEIN.vocalTexteFr)), pleine, 'le texte du message, à côté du son');
     if (pleine) assert.ok(/<audio[^>]*preload="none"/.test(bab) && !/autoplay/i.test(bab), 'le son ne part jamais tout seul');
     assert.equal(/class="(portrait|autour)"/.test(bab), pleine, 'aucun cadre vide');
   }
+});
+
+test('la photo et le vocal livrés avec le site : des tailles légères, et le français annoncé tant que ses mots en wolof manquent', () => {
+  const { photoUrl, visageUrl, vocal } = surLeSite({ photo: null, photoRetiree: false, vocal: null, vocalRetire: false, texteFr: null, texteWo: null });
+  const accueil = { ...VIDE, photoUrl, visageUrl, vocalUrl: vocal!.url, vocalTexteFr: vocal!.texteFr, vocalTexteWo: vocal!.texteWo };
+  for (const langue of ['fr', 'wo'] as const) for (const ou of ['/', '/babacar']) {
+    const html = dessiner(langue, ou, { accueil, offres: OFFRES }).replace(/<!-- -->/g, '');
+    assert.match(html, /srcSet="\/images\/babacar-480\.webp 480w, \/images\/babacar-760\.webp 760w, \/images\/babacar-1080\.webp 1080w"/);
+    assert.match(html, /<img src="\/images\/babacar-visage\.webp"/);
+    assert.ok(lisible(html).includes('En français') && html.includes('Je m’appelle Babacar Jean Ndiaye. Ce site est fait pour vous, pour vendre et acheter des poulets facilement, rapidement et en toute confiance.'), `${langue}, ${ou}`);
+    assert.equal((html.match(/Jean Ndiaye/g) ?? []).length, 1, 'son nom complet seulement dans ses propres mots');
+    assert.ok(!html.includes('class="autour"'), 'pas de cadre vide pour les deux photos qui manquent');
+  }
+  // Ses mots en wolof arrivent : plus de français sur la page en wolof.
+  const wo = dessiner('wo', '/', { accueil: { ...accueil, vocalTexteWo: 'Salaamaalekum, Babacar laa.' }, offres: OFFRES });
+  assert.ok(!wo.includes('En français') && !wo.includes('Je m’appelle'));
+  // Une photo ajoutée par Babacar n'a pas nos tailles.
+  assert.ok(!dessiner('fr', '/', COMPLET).includes('srcSet'));
+});
+
+test('« Commander des poulets » : toujours le même bouton ; la liste s’il y a des poulets ou un arrivage, « Votre demande » sinon', () => {
+  const bouton = (langue: 'fr' | 'wo', offres: OffrePublique[], disponibles: number) => /<div class="dispo">(<a|<button)[^>]*>([^<]*)</.exec(dessiner(langue, '/', { accueil: { ...PLEIN, disponibles }, offres }))!.slice(1);
+  for (const [langue, mots] of [['fr', 'Commander des poulets'], ['wo', TEXTES.cmd_p[1]]] as const) {
+    assert.deepEqual(bouton(langue, OFFRES, 440), ['<a', mots]);
+    assert.deepEqual(bouton(langue, [OFFRES[3]!], 0), ['<a', mots], 'un arrivage se réserve');
+    for (const offres of [[], [OFFRES[2]!], [OFFRES[4]!]]) assert.deepEqual(bouton(langue, offres, 0), ['<button', mots]);
+  }
+  for (const [nom, ou, contenu, state] of ECRANS) assert.doesNotMatch(dessiner('fr', ou, contenu, state), /grande quantité/i, nom);
+  assert.ok(lisible(dessiner('fr', '/offre/1', COMPLET).replace(/<!-- -->/g, '').replaceAll('\u00a0', ' ')).includes('Il vous en faut plus de 420 ?') && dessiner('fr', '/offre/1', COMPLET).includes('>Faire une demande<'));
 });
 
 test('à toute heure : le site le dit la nuit aussi, quelle que soit la façon de le régler', (t) => {
@@ -243,7 +274,7 @@ test('un arrivage complet le dit dans les deux langues, sans bouton pour réserv
 });
 
 test('la date du jour sert de premier jour possible', () => {
-  assert.ok(dessiner('fr', '/', COMPLET, demande({ quoi: 'gros', quantite: 200 })).includes(`min="${jourDakar()}"`));
+  assert.ok(dessiner('fr', '/', COMPLET, demande({ quoi: 'libre', quantite: 200 })).includes(`min="${jourDakar()}"`));
 });
 
 test('l’accueil dit une seule fois comment avoir le prix, sous le titre des offres', () => {

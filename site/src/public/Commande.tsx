@@ -6,7 +6,7 @@ import { GENRES, nomGenre, nomOccasion, remplir, type CleTexte } from '../../../
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Icone, Relie } from './Dessins.tsx';
-import { Image } from './Carte.tsx';
+import { Image, resteDesPoulets } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille, type Demande } from './Feuille.tsx';
@@ -15,7 +15,7 @@ import { Heure } from './Heure.tsx';
 import { Lettre, TROU, TROU_LIEU, TROU_NUMERO } from './Lettre.tsx';
 import { garder, lire, type Client } from './memoire.ts';
 import { enDate, enEtat, nombre, nomType } from './mots.ts';
-import { Choix, Quantite } from './Quantite.tsx';
+import { Choix, GRAND, Quantite, Raccourcis } from './Quantite.tsx';
 import { appeler, code } from './reseau.ts';
 
 /** Ce qui reste affiché après l'envoi. Gardé dans l'historique : au retour de WhatsApp, le bouton est toujours là. */
@@ -26,16 +26,19 @@ type Erreur = Extract<CleTexte, `err${string}`>;
 // Seulement la région de Dakar, où Babacar livre gratuitement. Le client écrit ce qu'il veut.
 const LIEUX = ['Almadies, Dakar', 'Plateau, Dakar', 'Mermoz, Dakar', 'Sacré-Cœur, Dakar', 'Médina, Dakar', 'Yoff, Dakar', 'Pikine', 'Guédiawaye', 'Rufisque', 'Keur Massar'];
 
+/** Pour une demande sans offre choisie. Le champ accepte tous les nombres. */
+const RACCOURCIS = [2, 5, 10, 50, 100];
+
 export function Commande() {
   const { demande } = useFeuille();
   const { key } = useLocation();
   const fait = (useLocation().state as { fait?: Fait } | null)?.fait;
   // Un formulaire neuf à chaque ouverture ; l'enregistrement remplace l'entrée de l'historique sans repartir de zéro.
-  return demande && <Fenetre large={demande.quoi !== 'prevenir'} fini={Boolean(fait)} titre={fait ? (fait === 'prevenu' ? 'f_note' : 'f_ok') : demande.quoi === 'gros' ? 'f_gros' : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
+  return demande && <Fenetre large={demande.quoi !== 'prevenir'} fini={Boolean(fait)} titre={fait ? (fait === 'prevenu' ? 'f_note' : 'f_ok') : demande.quoi === 'prevenir' ? 'prev_h' : 'f_cmd'}>{fait ? <Merci fait={fait} /> : <Formulaire key={key} demande={demande} />}</Fenetre>;
 }
 
 /** `fini` : il ne reste qu'une phrase et un bouton, la fenêtre prend la hauteur de son contenu. */
-function Fenetre({ titre, large, fini, children }: { large: boolean; fini: boolean; titre: CleTexte & ('f_ok' | 'f_note' | 'f_gros' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
+function Fenetre({ titre, large, fini, children }: { large: boolean; fini: boolean; titre: CleTexte & ('f_ok' | 'f_note' | 'prev_h' | 'f_cmd'); children: ReactNode }) {
   const { t } = useLangue();
   const { fermer } = useFeuille();
   const boite = useRef<HTMLDialogElement>(null), corps = useRef<HTMLDivElement>(null);
@@ -80,11 +83,11 @@ function Formulaire({ demande }: { demande: Demande }) {
   const { contenu, charger } = useContenu();
   const { pathname } = useLocation();
   const aller = useNavigate();
-  const gros = demande.quoi === 'gros', prevenir = demande.quoi === 'prevenir';
+  const libre = demande.quoi === 'libre', prevenir = demande.quoi === 'prevenir';
   const [client, setClient] = useState<Client>(() => ({ nom: '', telephone: '', genre: 'PARTICULIER', lieu: '', date: '', ...lire('client') }));
   const [quantite, setQuantite] = useState(demande.quoi === 'prevenir' ? 1 : demande.quantite);
   const [pret, setPret] = useState(demande.quoi === 'prevenir' ? false : demande.pretACuire ?? false);
-  const [typeId, setTypeId] = useState((demande.quoi === 'gros' && demande.typeId) || null);
+  const [typeId, setTypeId] = useState((demande.quoi === 'libre' && demande.typeId) || null);
   const [occasion, setOccasion] = useState<Occasion | null>((demande.quoi !== 'prevenir' && demande.occasion) || null);
   const [erreur, setErreur] = useState<Erreur | null>(null);
   // Ce qu'il reste à réserver, quand le serveur a refusé un nombre trop grand. 0 : l'arrivage est complet.
@@ -95,19 +98,20 @@ function Formulaire({ demande }: { demande: Demande }) {
 
   const offre = 'offreId' in demande ? contenu?.offres.find((o) => o.id === demande.offreId) : undefined;
   if (!contenu) return <p role="status" className="recap">{t('charge')}</p>;
-  // Pour une grande quantité, le type est un choix du client. Un type retiré depuis redevient « Babacar me conseille ».
+  // Sans offre choisie, le type est un choix du client. Un type retiré depuis redevient « Babacar me conseille ».
   const type = offre ?? contenu.accueil.types.find((x) => x.id === typeId);
-  if (!gros && !offre) return <div className="merci"><p role="alert">{t('err_offre')}</p><Link className="btn" to="/poulets">{t('voir')}</Link><Ecrire className="link" /></div>;
+  if (!libre && !offre) return <div className="merci"><p role="alert">{t('err_offre')}</p><Link className="btn" to="/poulets">{t('voir')}</Link><Ecrire className="link" /></div>;
   const seuil = contenu.accueil.seuilAvance;
   // Un arrivage ne dépasse jamais ce qu'il reste à réserver, même si le formulaire était ouvert avant, ou rouvert après un rechargement.
   const limite = !prevenir && offre?.disponibleLe ? reste ?? offre.stock : null, complet = limite === 0, trop = limite !== null && !complet && quantite > limite;
   // Refusé : le nombre se change juste au-dessus du message, là où le client regarde.
   const refait = !complet && (trop || reste !== null);
-  const nombreVoulu = <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={(n) => { setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); }} grand={gros} {...(limite && { max: limite })} /></div>;
+  const compter = (n: number) => { setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); };
+  const nombreVoulu = <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={compter} grand={libre} {...(limite && { max: limite })} />{libre && <Raccourcis nombres={RACCOURCIS} choisir={compter} />}{libre && quantite >= GRAND && <p className="reunir">{t('dem_50')}</p>}</div>;
   const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
 
   // Mot pour mot ce que le serveur écrira : la même fonction, avec les mêmes valeurs. Seul le numéro de commande n'existe pas encore.
-  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, gros, pretACuire: pret, occasion: occasion && nomOccasion(occasion, langue), zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
+  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, libre, pretACuire: pret, occasion: occasion && nomOccasion(occasion, langue), zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
     nom: client.nom.trim() || TROU, genre: nomGenre(client.genre, langue), telephone: normaliserNumeroClient(client.telephone) ?? (client.telephone.trim() || TROU), lieu: client.lieu.trim() || TROU_LIEU, region: devinerRegion(client.lieu), date: client.date || null, avance: quantite >= seuil }, langue);
 
   const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
@@ -154,11 +158,11 @@ function Formulaire({ demande }: { demande: Demande }) {
   return (
     <div className={prevenir ? undefined : 'cote'}>
       <div className="rempli">
-        {gros ? <p className="recap">{t('gros_p')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
+        {libre ? !resteDesPoulets(contenu.offres) && <p className="recap">{t('dem_vide')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
         <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
-          {gros && <div><span className="lab">{t('quel')}</span><div className="types" role="group" aria-label={t('quel')}><button type="button" aria-pressed={!type} onClick={() => setTypeId(null)}>{t('conseil')}</button>{contenu.accueil.types.map((x) => <button type="button" key={x.id} aria-pressed={type === x} onClick={() => setTypeId(x.id)}>{nomType(x, langue)}</button>)}</div></div>}
-          {gros && <div><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={setPret} /></div>}
-          {(gros || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
+          {libre && <div><span className="lab">{t('quel')}</span><div className="types" role="group" aria-label={t('quel')}><button type="button" aria-pressed={!type} onClick={() => setTypeId(null)}>{t('conseil')}</button>{contenu.accueil.types.map((x) => <button type="button" key={x.id} aria-pressed={type === x} onClick={() => setTypeId(x.id)}>{nomType(x, langue)}</button>)}</div></div>}
+          {libre && <div><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={setPret} /></div>}
+          {(libre || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
           {/* Choisie sur l'accueil. Facultative : une croix l'enlève. */}
           {occasion && <p className="occasion">{remplir(t('occ_f'), { occasion: nomOccasion(occasion, langue) })}<button type="button" aria-label={t('a_occ')} onClick={() => setOccasion(null)}><Icone nom="fermer" epaisseur={3} /></button></p>}
           <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>

@@ -5,7 +5,7 @@ import { jourDakar } from '../../partage/metier.ts';
 import type { CommandeCreee, CommandeEspace, OffreEspace } from '../../partage/modeles.ts';
 import { ouvrirEspace } from './espace.ts';
 
-const { base, app, demander, nouveauType, offre, agir, changer, stock, surLeSite, envoi, numero, fermer } = await ouvrirEspace('public');
+const { base, app, demander, nouveauType, offre, agir, changer, payer, stock, surLeSite, envoi, numero, fermer } = await ouvrirEspace('public');
 after(fermer);
 const dans = (jours: number): string => jourDakar(new Date(Date.now() + jours * 86_400_000));
 const passer = async (e: ReturnType<typeof envoi>, attendu = 201): Promise<CommandeCreee> => { const r = await surLeSite('/commandes', e); assert.equal(r.statusCode, attendu, r.body); return r.json(); };
@@ -41,7 +41,7 @@ test('le même envoi reçu deux fois, même en même temps, ne crée qu’une co
   assert.notEqual((await passer({ ...e, cle: randomUUID() })).reference, l[0]!.reference, 'un nouvel envoi est une nouvelle commande');
 });
 
-test('grande quantité : avec un type choisi, puis « Babacar me conseille »', async () => {
+test('demande sans offre choisie : avec un type choisi, puis « Babacar me conseille »', async () => {
   const t = await nouveauType(), nom = (await demander('GET', '/types')).find((x: { id: number }) => x.id === t).nomFr;
   const choisi = await passer(envoi(null, 200, { typeId: t, pretACuire: false })), c = await trouver(choisi.reference);
   assert.deepEqual([c.typeId, c.nomType, c.quantite], [t, nom, 200]);
@@ -72,11 +72,41 @@ test('une commande de 1 poulet et une de 5, avec ou sans occasion, jusqu’au me
   assert.equal((await surLeSite('/commandes', { ...envoi(o, 5), occasion: 'KORITE' })).statusCode, 400);
 });
 
-test('grande quantité : sans offre, plus que tout le stock, et en wolof', async () => {
+test('demande sans offre choisie : sans offre, plus que tout le stock, et en wolof', async () => {
   const r = await passer(envoi(null, 5000, { langue: 'wo', lieu: 'Thiès', pretACuire: false }));
   const c = await trouver(r.reference);
   assert.deepEqual([c.typeId, c.parts, c.region], [null, [], 'AUTRE_REGION']);
   assert.match(r.message, /5000 ginaar, buy dund\nXeetu ginaar : digal ma\n[\s\S]*dañuy fay[\s\S]*Kañ : dinanu ko waxtaan/);
+});
+
+test('1, 2, 49, 50 et 300 poulets, avec ou sans stock : le même chemin chez Babacar, l’avance seulement à partir de 50', async () => {
+  const demandes = [1, 2, 49, 50, 300], vues: unknown[] = [];
+  // Sans offre choisie : comme quand le site n'a aucun poulet à montrer.
+  for (const n of demandes) {
+    const r = await passer(envoi(null, n)), c = await trouver(r.reference);
+    assert.match(r.message, new RegExp(`Produit : ${n} ${n > 1 ? 'poulets, prêts' : 'poulet, prêt'} à cuire\nType : conseillez-moi\n`));
+    assert.equal(/moitié du prix/.test(r.message), n >= 50, `${n} : l’avance dans le message`);
+    // Il choisit le type, le prix et où prendre les poulets, puis accepte et livre.
+    const t = await nouveauType(), o = await offre(t, n);
+    const pret = await changer(c, { typeId: t, prixVente: 3500, parts: [{ offreId: o, quantite: n }] });
+    let acceptee = (await agir(pret, 'accepter')).commande;
+    // La seule différence, voulue : à partir de 50, l'avance d'abord, les poulets ensuite.
+    assert.deepEqual([acceptee.statut, await stock(o)], n >= 50 ? ['AVANCE_ATTENDUE', n] : ['CONFIRMEE', 0], `${n} : l’avance`);
+    if (n >= 50) acceptee = (await payer(acceptee, (n * 3500) / 2)).commande;
+    assert.equal(await stock(o), 0);
+    const { commande: fin } = await agir(acceptee, 'livrer');
+    vues.push([c.origine, c.statut, c.typeId, c.parts, pret.statut, acceptee.statut, fin.statut]);
+  }
+  for (const v of vues) assert.deepEqual(v, vues[0]);
+  // Avec une offre choisie dans la liste.
+  const o = await offre(await nouveauType(), 1000), etats: unknown[] = [];
+  for (const n of demandes) {
+    const r = await passer(envoi(o, n)), c = await trouver(r.reference);
+    assert.equal(/moitié du prix/.test(r.message), n >= 50);
+    assert.equal((await agir(c, 'accepter')).commande.statut, n >= 50 ? 'AVANCE_ATTENDUE' : 'CONFIRMEE');
+    etats.push([c.origine, c.statut, c.parts.length]);
+  }
+  for (const v of etats) assert.deepEqual(v, etats[0]);
 });
 
 test('un numéro déjà connu : le message garde ce que le client vient d’écrire, et rien de l’ancienne fiche', async () => {

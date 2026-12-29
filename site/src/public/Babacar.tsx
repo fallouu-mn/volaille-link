@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { taillesPhoto } from '../../../partage/babacar.ts';
 import { lienWhatsApp } from '../../../partage/metier.ts';
 import { EXPERIENCE, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
@@ -67,6 +68,11 @@ export function Reperes() {
   return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{remplir(r, ans)}</li>)}</ul>;
 }
 
+/** Sa grande photo, dans la taille qui suffit à l'écran. */
+export function Portrait({ url, loading }: { url: string; loading?: 'lazy' }) {
+  return <div className="portrait"><img src={url} srcSet={taillesPhoto(url)} sizes="(max-width: 860px) 92vw, 600px" alt="Babacar" loading={loading} /></div>;
+}
+
 /** Une question toute prête, qui s'ouvre dans WhatsApp. */
 export function Question({ texte, numero }: { texte: string; numero: string }) {
   const { t } = useLangue();
@@ -82,7 +88,7 @@ export function Babacar() {
   // Sur téléphone, sa photo vient juste après son nom, puis son vocal. Sur ordinateur, elle est à droite : il regarde vers sa phrase.
   const dessous = tel && !!a?.photoUrl;
   const lui = <>
-    {a?.photoUrl && <div className="portrait"><img src={a.photoUrl} alt="Babacar" loading="lazy" /></div>}
+    {a?.photoUrl && <Portrait url={a.photoUrl} loading="lazy" />}
     <div className="dit">
       <p className="qui">{remplir(t('bab_p'), ans)}</p>
       {a && <Voix accueil={a} />}
@@ -94,10 +100,11 @@ export function Babacar() {
   const zones = [...new Set(contenu?.offres.filter((o) => o.stock > 0).map((o) => o.zone))];
   return (
     <div className="bab band"><div className="wrap">
+      <h2>{t('bab_h')}</h2>
       <div className="chemin" ref={chemin}>
         <svg className="fil" aria-hidden="true"><path /><path className="a" pathLength={1} /><path className="a s" pathLength={1} /></svg>
         <div className="etape un"><div className="rond"><Poulet typeId={1} /></div><div><strong>{t('e1_h')}</strong><p>{zones.length ? remplir(t('e1_p'), { zones: zones.join(', ') }) : t('e1_vide')}</p></div></div>
-        <h2 className="nom">{t('e2_h')}</h2>
+        <h3 className="nom">{t('e2_h')}</h3>
         {dessous && <div className="lui">{lui}</div>}
         <div className="etape deux"><div className="rond"><Assiette /></div><div><strong>{t('e3_h')}</strong><p>{t('e3_p')}</p></div></div>
       </div>
