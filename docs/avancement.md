@@ -323,7 +323,7 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Migration `021_fetes.sql` :** elle ajoute une table, elle n'efface rien. Passée sur une base remplie arrêtée à la 020 : aucune ligne changée, et la fête déjà préparée est reprise.
 - **Captures** (hors de Git) : `captures/finitions/`, avec des données d'essai.
 - **À relire en wolof avec Babacar :** tous les textes de `partage/fetes.ts`, et dans `partage/textes.ts` ceux qui commencent par `av_`, `f_` et `pd_`, plus `pied_p`.
-- **Preuves :** types sans erreur, 110 tests rapides sur 110, 188 tests avec la base sur 188, site construit, 66 contrôles d'écran sur 66. Quatre essais d'écran et la moitié des tests de base avaient échoué quand trop de choses tournaient ensemble (mémoire du PC) ; relancés seuls, ils passent. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
+- **Preuves :** types sans erreur, 110 tests rapides sur 110, 188 tests avec la base sur 188, site construit, 66 contrôles d'écran sur 66. Cinq essais d'écran et la moitié des tests de base avaient échoué quand trop de choses tournaient ensemble (mémoire du PC) ; relancés seuls, ils passent. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
 - **Lighthouse mobile, sur le PC, avec fête, avis et photo :** accueil 94 et 96, liste 97, fiche 98. Accessibilité, bonnes pratiques et référencement : 100.
 
 ## À faire ensuite, dans l'ordre
