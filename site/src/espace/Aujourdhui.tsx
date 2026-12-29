@@ -14,7 +14,7 @@ import { accord, arrives, compte, ditGain, ditJour, francs, ilYA, maj, nb, nomDu
 import { RappelsFetes } from './Fete.tsx';
 import { Chiffre } from './Gestes.tsx';
 import { useLivrer } from './Livrer.tsx';
-import { Vignette } from './Stocks.tsx';
+import { Vignette } from './Vignette.tsx';
 import './tableau.css';
 
 const Bloc = ({ titre, commandes }: { titre: string; commandes: CommandeEspace[] }) => commandes.length > 0 && (
@@ -22,7 +22,7 @@ const Bloc = ({ titre, commandes }: { titre: string; commandes: CommandeEspace[]
 );
 
 /** « 2 poulets fermiers, prêts à cuire » */
-const ditQuoi = (c: CommandeEspace): string => `${c.nomType ? tant(c.quantite, c.nomType) : compte(c.quantite, 'poulet')}, ${etatPoulets(c.quantite, c.pretACuire)}${!c.nomType && c.origine === 'SITE' ? ', type à conseiller' : ''}`;
+const ditQuoi = (c: CommandeEspace): string => `${c.nomType ? tant(c.quantite, c.nomType) : compte(c.quantite, 'poulet')}, ${c.poids ? `${c.poids}, ` : ''}${etatPoulets(c.quantite, c.pretACuire)}${!c.nomType && c.origine === 'SITE' ? ', type à conseiller' : ''}`;
 const occasion = (c: CommandeEspace): string | undefined => TEXTES.occ[0][OCCASIONS.findIndex(([o]) => o === c.occasion)];
 const VUES = 5;
 
@@ -60,7 +60,7 @@ function VosPoulets({ offres, reserves }: { offres: readonly OffreEspace[]; rese
 function Arrivages({ offres }: { offres: readonly OffreEspace[] }) {
   const l = offres.filter((o) => o.disponibleLe && !o.compteLe && o.disponibleLe > jourDakar()).sort((a, b) => a.disponibleLe!.localeCompare(b.disponibleLe!));
   return <section className="bloc"><h2>Prochains arrivages</h2><div className="arr">{l.slice(0, VUES).map((o) => { const j = new Date(`${o.disponibleLe}T12:00:00Z`); return (
-    <div key={o.id}><span className="dat"><b>{j.getUTCDate()}</b>{j.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' })}</span><span><b>{tant(o.stock, o.nomType)}</b><small>{o.nomEleveur}, {o.zone}</small></span><small className="fin">{o.gardes ? `${nb(o.gardes)} ${accord(o.gardes, 'réservé')}` : 'Aucun réservé'}</small></div>); })}</div>
+    <div key={o.id}><span className="dat"><b>{j.getUTCDate()}</b>{j.toLocaleDateString('fr-FR', { month: 'short', timeZone: 'UTC' })}</span><span><b>{tant(o.stock, o.nomType)}</b><small>{o.poids && `${o.poids}, `}{o.nomEleveur}, {o.zone}</small></span><small className="fin">{o.gardes ? `${nb(o.gardes)} ${accord(o.gardes, 'réservé')}` : 'Aucun réservé'}</small></div>); })}</div>
     {!l.length && <p className="vide">Aucun arrivage prévu.</p>}{l.length > VUES && <Link className="bt d" to="/espace/stocks">Voir les {l.length} arrivages</Link>}</section>;
 }
 
@@ -117,7 +117,7 @@ export function Aujourdhui() {
       ))}</div></>}
       {retour && <APrevenir offre={donnees.offres.find((o) => o.id === retour.id) ?? retour} fermer={() => setRetour(null)} />}
       {aVerifier.length > 0 && <><h2 id="a-verifier">{'Ces stocks sont-\u2060ils toujours bons\u00a0?'}</h2><p className="note haut">Touchez « Toujours bon », ou changez le chiffre.</p><div className="bloc">{aVerifier.map((o) => (
-        <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />Ils devaient arriver : à confirmer</>}</small></span>
+        <div className="rg" key={o.id}><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.poids && <>{o.poids}<br /></>}{o.nomEleveur}, {o.zone}{o.disponibleLe && <><br />Ils devaient arriver : à confirmer</>}</small></span>
           <span className="act">{!o.disponibleLe && <button type="button" className="ok" onClick={() => bon(o)}>Toujours bon</button>}{o.disponibleLe ? <Link to="/espace/stocks">Changer</Link> : <Chiffre valeur={o.stock} min={0} nom={`Stock, ${o.nomType}, ${o.nomEleveur}`} enregistrer={(n) => fixer(o.id, n)} />}</span></div>
       ))}</div></>}
       <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente.filter((c) => !comptes.some((o) => o.id === c.reserveeSurId))} />

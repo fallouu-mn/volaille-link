@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import type pg from 'pg';
 import { normaliserNumero } from '../partage/metier.ts';
 import type { Eleveur, SaisieEleveur } from '../partage/modeles.ts';
 import { noter } from './actions.ts';
@@ -10,7 +11,7 @@ const LISTE = `SELECT e.id, e.nom, e.telephone, e.adresse, e.zone, e.notes, e.ac
   coalesce((SELECT sum(o.stock) FROM offre o WHERE o.eleveur_id = e.id AND o.disponible_le IS NULL AND o.retire_le IS NULL), 0)::int AS poulets FROM eleveur e`;
 
 const texte = (max: number) => ({ type: ['string', 'null'], maxLength: max });
-const corps = { type: 'object', additionalProperties: false, required: ['nom', 'zone'], properties: {
+export const CORPS_ELEVEUR = { type: 'object', additionalProperties: false, required: ['nom', 'zone'], properties: {
   nom: { type: 'string', maxLength: 120, pattern: '\\S' }, zone: { type: 'string', maxLength: 80, pattern: '\\S' },
   telephone: texte(30), adresse: texte(255), notes: texte(2000), actif: { type: 'boolean' } } };
 
@@ -20,18 +21,20 @@ const valeurs = (s: SaisieEleveur): unknown[] => {
   return [s.nom.trim(), telephone, s.adresse?.trim() || null, s.zone.trim(), s.notes?.trim() || null, s.actif ?? true];
 };
 
+export const creerEleveur = async (c: pg.PoolClient, s: SaisieEleveur): Promise<number> =>
+  (await c.query<{ id: number }>('INSERT INTO eleveur (nom, telephone, adresse, zone, notes, actif) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', valeurs(s))).rows[0]!.id;
+
 export const routesEleveurs: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
   app.get('/eleveurs', async () => (await base.query<Eleveur>(`${LISTE} WHERE e.retire_le IS NULL ORDER BY e.actif DESC, lower(e.nom), e.id`)).rows);
 
-  app.post<{ Body: SaisieEleveur }>('/eleveurs', { schema: { body: corps } }, async (req, rep) => {
-    const v = valeurs(req.body);
+  app.post<{ Body: SaisieEleveur }>('/eleveurs', { schema: { body: CORPS_ELEVEUR } }, async (req, rep) => {
     return rep.code(201).send(await transaction(base, async (c) => {
-      const id = (await c.query<{ id: number }>('INSERT INTO eleveur (nom, telephone, adresse, zone, notes, actif) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', v)).rows[0]!.id;
+      const id = await creerEleveur(c, req.body);
       return { id, action: await noter(c, 'AJOUT_ELEVEUR', id) };
     }));
   });
 
-  app.put<ParId & { Body: SaisieEleveur }>('/eleveurs/:id', { schema: { params: parId, body: corps } }, async (req) => {
+  app.put<ParId & { Body: SaisieEleveur }>('/eleveurs/:id', { schema: { params: parId, body: CORPS_ELEVEUR } }, async (req) => {
     const v = valeurs(req.body), id = Number(req.params.id);
     return transaction(base, async (c) => {
       const avant = (await c.query('SELECT to_jsonb(e) AS l FROM eleveur e WHERE id = $1 AND retire_le IS NULL FOR UPDATE', [id])).rows[0]?.l;

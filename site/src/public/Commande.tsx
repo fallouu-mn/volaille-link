@@ -118,7 +118,7 @@ function Formulaire({ demande }: { demande: Demande }) {
   const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
 
   // Mot pour mot ce que le serveur écrira : la même fonction, avec les mêmes valeurs. Seul le numéro de commande n'existe pas encore.
-  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, libre, pretACuire: pret, occasion: occasion && nomOccasion(occasion, langue), zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
+  const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, libre, pretACuire: pret, occasion: occasion && nomOccasion(occasion, langue), zone: offre?.zone ?? null, poids: offre?.poids ?? null, arrivage: offre?.disponibleLe ?? null,
     nom: client.nom.trim() || TROU, genre: nomGenre(client.genre, langue), telephone: normaliserNumeroClient(client.telephone) ?? (client.telephone.trim() || TROU), lieu: client.lieu.trim() || TROU_LIEU, region: devinerRegion(client.lieu), date: client.date || null, avance: quantite >= seuil }, langue);
 
   const reprendre = (e: Encours) => { noter(); setQuantite(e.quantite); setTypeId(e.typeId); setPret(e.pret); setOccasion(e.occasion); };

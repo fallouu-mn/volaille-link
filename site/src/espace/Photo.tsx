@@ -22,9 +22,9 @@ export async function reduire(fichier: File, cote = 1600): Promise<Blob> {
 /** Envoie la photo choisie et renvoie son adresse. */
 export const envoyerPhoto = async (photo: Blob): Promise<string> => (await appeler<{ photoUrl: string }>('/espace/photos', 'POST', photo)).photoUrl;
 
-export function ChampPhoto({ actuelle = null, choisir, refuser }: { actuelle?: string | null; choisir: (photo: Blob) => void; refuser: (phrase: string) => void }) {
+export function ChampPhoto({ actuelle = null, depart = null, choisir, refuser }: { actuelle?: string | null; /** Déjà choisie avant que le champ ne se referme. */ depart?: Blob | null; choisir: (photo: Blob) => void; refuser: (phrase: string) => void }) {
   const { donnees } = useDonnees();
-  const [apercu, setApercu] = useState<string | null>(null);
+  const [apercu, setApercu] = useState<string | null>(() => depart && URL.createObjectURL(depart));
   useEffect(() => () => { if (apercu) URL.revokeObjectURL(apercu); }, [apercu]);
   if (!donnees?.photos) return <p className="photo sans">Les photos seront bientôt disponibles</p>;
   const image = apercu ?? actuelle;

@@ -6,7 +6,7 @@ const cible = (adresse: string): string => { const u = new URL(adresse); return 
  * Vide puis recrée une partie de la base de TEST, une par fichier de tests : ils tournent en même temps sans se gêner.
  * Refuse de toucher à la base de développement.
  */
-export async function baseDeTest(partie: 'socle' | 'connexion' | 'stocks' | 'commandes' | 'suivi' | 'exemples' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis' | 'babacar' | 'fete' | 'notifications' | 'supprimer' | 'types' | 'essai'): Promise<Base> {
+export async function baseDeTest(partie: 'socle' | 'lots' | 'connexion' | 'stocks' | 'commandes' | 'suivi' | 'exemples' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis' | 'babacar' | 'fete' | 'notifications' | 'supprimer' | 'types' | 'essai'): Promise<Base> {
   const test = process.env.TEST_DATABASE_URL;
   const dev = process.env.DATABASE_URL;
   if (!test) throw new Error('Il manque TEST_DATABASE_URL dans .env');

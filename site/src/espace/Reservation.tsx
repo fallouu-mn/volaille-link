@@ -61,15 +61,15 @@ function Reduire({ commande: c, arrivage: o, occupe, agir, fermer }: Props & { f
 function Completer({ commande: c, arrivage: o, offres, occupe, agir, fermer }: Props & { offres: OffrePossible[]; fermer: () => void }) {
   const proposer = (): Record<number, number> => {
     const ici = Math.min(o.stock, c.quantite);
-    const autres = offres.filter((x) => x.offreId !== o.id && x.typeId === c.typeId).map((x) => ({ offreId: x.offreId, typeId: x.typeId, disponible: x.stock, prixEleveur: x.prixEleveur }));
-    return Object.fromEntries([...(ici ? [[o.id, ici]] : []), ...repartir(c.quantite - ici, o.typeId, autres).map((p) => [p.offreId, p.quantite])]) as Record<number, number>;
+    const autres = offres.filter((x) => x.offreId !== o.id && x.typeId === c.typeId).map((x) => ({ offreId: x.offreId, typeId: x.typeId, disponible: x.stock, prixEleveur: x.prixEleveur, poids: x.poids }));
+    return Object.fromEntries([...(ici ? [[o.id, ici]] : []), ...repartir(c.quantite - ici, o.typeId, autres, c.poids).map((p) => [p.offreId, p.quantite])]) as Record<number, number>;
   };
   const [parts, setParts] = useState(proposer);
   const choisies = offres.filter((x) => (parts[x.offreId] ?? 0) > 0).map((x) => ({ offreId: x.offreId, typeId: x.typeId, quantite: parts[x.offreId]!, prixEleveur: x.prixEleveur }));
   const k = calculer({ ...c, prixVente: c.prixVente ?? 0, parts: choisies }), trop = offres.find((x) => (parts[x.offreId] ?? 0) > x.stock);
   return (
     <Sur>
-      <Parts offres={offres} parts={parts} quantite={c.quantite} typeId={c.typeId} nomType={c.nomType} exemple={c.exemple} changer={setParts} repartir={() => setParts(proposer())} occupe={occupe} trop={trop}
+      <Parts offres={offres} parts={parts} quantite={c.quantite} typeId={c.typeId} nomType={c.nomType} poids={c.poids} exemple={c.exemple} changer={setParts} repartir={() => setParts(proposer())} occupe={occupe} trop={trop}
         autreType={choisies.reduce((t, p) => t + (p.typeId === c.typeId ? 0 : p.quantite), 0)} />
       {k.repartitionComplete && !trop && <div className="calc"><div><span>Votre bénéfice</span><b className={k.marge <= 0 ? 'marge perte' : 'marge'}>{francs(k.marge)}</b></div></div>}
       <button type="button" className="btn or" disabled={!k.repartitionComplete || Boolean(trop) || occupe} onClick={() => void agir('completer', 'Commande confirmée, stock mis à jour', { parts: choisies.map(({ offreId, quantite }) => ({ offreId, quantite })) }).then((ok) => { if (ok) fermer(); })}>Confirmer {poulets(c.quantite)}</button>

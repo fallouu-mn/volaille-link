@@ -7,9 +7,9 @@ import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : le premier jour n’est pas contrôlé';
 const LA = new Date().toISOString();
 const eleveur = (id: number, nom: string, exemple = false) => ({ id, nom, telephone: null, adresse: null, zone: 'Keur Massar', notes: null, actif: true, poulets: 0, exemple });
-const OFFRE = { id: 2, typeId: 1, nomType: 'Poulet de chair', eleveurId: 7, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 25, stockReference: 25, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, visible: true,
+const OFFRE = { id: 2, typeId: 1, nomType: 'Poulet de chair', eleveurId: 7, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 25, stockReference: 25, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, note: null, visible: true,
   disponibleLe: null, stockVerifieLe: LA, exemple: false, demandes: 0, gardes: 0, reservations: 0, compteLe: null, prevus: null, arrives: null, attentes: 0, enVente: true };
-const depart = (): Record<string, unknown> => ({ '/api/moi': { ok: true }, '/api/espace/offres': [], '/api/espace/eleveurs': [], '/api/espace/types': [{ id: 1, nomFr: 'Poulet de chair', nomWo: null, descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false, masque: false }], '/api/espace/photos': { disponibles: false },
+const depart = (): Record<string, unknown> => ({ '/api/moi': { ok: true }, '/api/espace/lots': { action: 4, offres: [OFFRE] }, '/api/espace/offres': [], '/api/espace/eleveurs': [], '/api/espace/types': [{ id: 1, nomFr: 'Poulet de chair', nomWo: null, descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false, masque: false }], '/api/espace/photos': { disponibles: false },
   '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 },
   '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, fetes: [], feteActive: null, resteAEncaisser: 0, dettes: [], reserves: [] } });
 
@@ -22,7 +22,7 @@ async function avec(l: number, h: number, reponses: Record<string, unknown>, sui
   const s = await servir(reponses), o = await nav.onglet(l, h);
   try {
     // Lire et écrire passent par la même adresse : l'ajout reçoit sa vraie réponse.
-    await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const f=window.fetch;window.fetch=async(u,i)=>{const r=await f(u,i),c=String(u);if(i?.method!=='POST')return r;if(c.endsWith('/espace/eleveurs'))return new Response('{"id":7,"action":3}',{status:201});if(c.endsWith('/espace/offres'))return new Response(${JSON.stringify(JSON.stringify({ action: 4, offre: OFFRE }))},{status:201});return r}})()` });
+    await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `(()=>{const f=window.fetch;window.fetch=async(u,i)=>{const r=await f(u,i),c=String(u);if(i?.method!=='POST')return r;if(c.endsWith('/espace/eleveurs'))return new Response('{"id":7,"action":3}',{status:201});return r}})()` });
     await suite(o, s, async (ou) => { await o.cmd('Page.navigate', { url: `${s.adresse}${ou}` }); await o.jusqua(`document.readyState==='complete'&&document.querySelector('.zone h1')`); });
     assert.deepEqual(o.erreurs, []);
   } finally { await o.fermer(); s.fermer(); }
@@ -43,16 +43,17 @@ for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`le pr
     assert.deepEqual(await o.lire(`[...document.querySelectorAll('.pas3 b')].map(b=>b.textContent)`), ['Votre éleveur', 'Ses poulets', 'Voir le site']);
     assert.doesNotMatch(await o.lire<string>(`document.querySelector('main').innerText`), /stocks sont vérifiés/);
     await propre(o, l);
-    await toucher(o, 'Ajouter votre éleveur'); await o.jusqua(titre('D’abord, votre éleveur')); await propre(o, l);
+    await toucher(o, 'Ajouter votre éleveur'); await o.jusqua(titre('Ajouter des poulets')); await propre(o, l);
+    assert.match(await o.lire<string>(`document.querySelector('.tir .nouveau').innerText`), /^D’abord, votre éleveur/);
+    assert.equal(await o.lire(`document.querySelector('.tir [name=eleveur]').value`), '+', 'l’éleveur d’exemple n’est pas proposé d’office');
     await ecrire(o, 'nom', 'Modou'); await ecrire(o, 'zone', 'Keur Massar');
-    r['/api/espace/eleveurs'] = [eleveur(1, 'Exemple', true), eleveur(7, 'Modou')];
-    await toucher(o, 'Continuer avec ses poulets'); await o.jusqua(titre('Ajouter des poulets'));
-    assert.equal(await o.lire(`document.querySelector('.tir [name=eleveur]').value`), '7', 'le nouvel éleveur est déjà choisi');
-    await ecrire(o, 'stock', '25'); await ecrire(o, 'prixEleveur', '3000'); await ecrire(o, 'prixVente', '3500');
-    r['/api/espace/offres'] = [OFFRE];
+    await ecrire(o, 'poidsDe', '1,5'); await ecrire(o, 'poidsA', '1,8'); await ecrire(o, 'stock', '25'); await ecrire(o, 'prixEleveur', '3000'); await ecrire(o, 'prixVente', '3500');
+    r['/api/espace/eleveurs'] = [eleveur(1, 'Exemple', true), eleveur(7, 'Modou')]; r['/api/espace/offres'] = [OFFRE];
+    await toucher(o, 'Voir le résumé'); await o.jusqua(titre('Tout est bon ?')); await propre(o, l);
+    assert.match(await o.lire<string>(`document.querySelector('.tir').innerText`), /Chez Modou, Keur Massar Nouvel éleveur/);
     await toucher(o, 'Mettre sur le site'); await o.jusqua(titre('C’est sur le site'));
     const envois = s.recus.filter((x) => x.methode === 'POST').map((x) => [x.chemin, JSON.parse(x.corps)]);
-    assert.deepEqual([envois.length, envois[0]![0], envois[0]![1].nom, envois[1]![0], envois[1]![1].eleveurId], [2, '/api/espace/eleveurs', 'Modou', '/api/espace/offres', 7]);
+    assert.deepEqual([envois.length, envois[0]![0], envois[0]![1].eleveurId, envois[0]![1].eleveur.nom, envois[0]![1].eleveur.zone, envois[0]![1].lots.length, envois[0]![1].lots[0].stock], [1, '/api/espace/lots', null, 'Modou', 'Keur Massar', 1, 25], 'l’éleveur et ses poulets partent ensemble');
     await toucher(o, 'Fermer'); await o.jusqua(`!document.querySelector('.tir')`); await jour(o); await o.jusqua(`document.querySelector('.calme')`);
     assert.equal(await o.lire(`document.querySelector('.pas3')`), null, 'avec du stock, les trois pas disparaissent');
     assert.match(await o.lire<string>(`document.querySelector('.calme').innerText`), /Tous les stocks sont vérifiés/);
@@ -82,6 +83,7 @@ test('l’espace s’ouvre sur « Aujourd’hui » chaque nouveau jour, et sur l
     const ici = () => o.lire<string>('location.pathname'), garder = (jour: string, ou: string) => o.lire(`localStorage.setItem('vl-espace-ecran','${jour} ${ou}')`), cache = (oui: boolean) => o.lire(`(()=>{Object.defineProperty(document,'visibilityState',{value:'${oui ? 'hidden' : 'visible'}',configurable:true});document.dispatchEvent(new Event('visibilitychange'))})()`);
     await aller('/espace/stocks'); await o.jusqua(`localStorage.getItem('vl-espace-ecran')==='${jourDakar()} /espace/stocks'`);
     await aller('/espace'); await o.jusqua(`location.pathname==='/espace/stocks'`);
+    await o.attendre(300); // la page finit d'écrire l'écran du jour avant qu'on écrive « hier » à sa place
     for (const depuis of ['/espace', '/espace/stocks']) { await garder('2020-01-01', '/espace/stocks'); await aller(depuis); await o.jusqua(`location.pathname==='/espace'&&localStorage.getItem('vl-espace-ecran')==='${jourDakar()} /espace'`); }
     // Une notification mène toujours à sa commande.
     await garder('2020-01-01', '/espace/stocks'); await aller('/espace/commandes?commande=1'); await o.attendre(400); assert.equal(await ici(), '/espace/commandes');

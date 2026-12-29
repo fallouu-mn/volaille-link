@@ -330,6 +330,12 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À relire en wolof avec Babacar :** `bab_sans` dans `partage/textes.ts`.
 - **Preuves :** types sans erreur, 110 tests rapides sur 110, 189 tests avec la base sur 189, site construit, 73 contrôles d'écran sur 73. Le vrai serveur démarre sur la base d'essai, et l'espace sans session répond 401. Lighthouse mobile sur le PC : accueil 93 et 96, liste 99, fiche 97. Base PostgreSQL 14 sur le PC, pas Neon.
 
+## Poulets par lots, a) le formulaire (29 décembre 2026, branche `lots`, pas en ligne)
+- **Fait :** « Ajouter des poulets » avec un ou plusieurs lots, poids de… à…, « Dupliquer », « + Ajouter un autre lot », note privée, âge et coq ou poule sous « Plus de détails », résumé, éleveur créé sur place. Le poids demandé suit la commande.
+- **Migration `022_lots.sql` :** elle ajoute des colonnes, elle n'efface rien. Passée sur une base remplie arrêtée à la 021 (251 commandes, 9 offres, 1 réservation) : les 20 tables ont la même empreinte avant et après, et les anciens poids se lisent toujours.
+- **Preuves :** types sans erreur, 114 tests rapides sur 114, 195 tests avec la base sur 195, site construit.
+- **À relire en wolof avec Babacar :** « Diisaay » dans le message WhatsApp.
+
 ## À faire ensuite, dans l'ordre
 1. Poulets par lots, accord de Fallou le 29 décembre 2026 : a) le formulaire, b) le site. **Puis s'arrêter :** Babacar l'essaie avec son vrai stock.
 2. c) Pertes : à chaque poulet mort, Babacar choisit qui paie, lui ou l'éleveur.

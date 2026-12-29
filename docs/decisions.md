@@ -154,6 +154,11 @@
 | Premier jour | Sans vrai éleveur, « Ajouter des poulets » le crée d'abord, puis continue. Sans stock ni arrivage, « Aujourd'hui » montre les trois pas | Demandé par Fallou |
 | Écran d'ouverture | Le dernier écran dans la même journée, « Aujourd'hui » chaque nouveau jour (heure de Dakar). Une notification garde son chemin. Un panneau ouvert n'est jamais fermé | Demandé par Fallou |
 | Perte | « Vous avez perdu 197 600 F », en rouge et sans signe. À côté, un gain se dit : « 146 700 F gagnés » | « Perdu −197 600 F » dit la même chose deux fois |
+| Poids d'un lot | Écrit « 1,5 à 1,8 kg » par `partage/poids.ts`, à partir de deux nombres. Les anciens poids écrits à la main restent lisibles et ne changent que si Babacar les corrige | Aucune donnée perdue |
+| Plusieurs lots | Un éleveur choisi une fois, 1 à 30 lots, un résumé, puis tout part ensemble ou rien. « Annuler » retire tout l'ajout | Demandé par Fallou |
+| Âge d'un lot | Babacar donne des semaines, on garde le jour de naissance : l'âge avance tout seul. Pour un arrivage, c'est l'âge le jour de l'arrivée | Un âge fixe serait vite faux |
+| Note d'un lot | Pour Babacar seul. Elle n'est pas dans la vue `offre_publique`, et le test de fuite la cherche | Règle absolue n° 1 |
+| Poids demandé | Copié dans la commande et dans le message WhatsApp. « Répartir pour moi » prend le même type, puis le même poids, puis le moins cher. Un autre poids : Babacar est prévenu et décide | Demandé par Fallou |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

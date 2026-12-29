@@ -7,7 +7,7 @@ import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : les brouillons ne sont pas contrôlés';
 const LA = new Date().toISOString();
 const type = (id: number, nomFr: string, plus: object = {}) => ({ id, nomFr, nomWo: null, descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false, masque: false, ...plus });
-const offre = (id: number, plus: object = {}) => ({ id, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, visible: true,
+const offre = (id: number, plus: object = {}) => ({ id, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, note: null, visible: true,
   disponibleLe: null, stockVerifieLe: LA, exemple: false, demandes: 0, gardes: 0, reservations: 0, compteLe: null, prevus: null, arrives: null, attentes: 0, enVente: true, ...plus });
 const AVIS = { id: 4, texte: 'Tres bon poulets.', textePremier: null, modifieLe: null, genre: 'PARTICULIER', zone: 'Pikine', nom: 'Awa', nomClient: null, reference: null, accord: true, accordLe: LA, accordNom: false, accordNomLe: null, publie: true, recuLe: LA };
 const depart = (): Record<string, unknown> => ({ '/api/moi': { ok: true }, '/api/deconnexion': { ok: true }, '/api/espace/offres': [offre(1)], '/api/espace/types': [type(1, 'Poulet de chair'), type(2, 'Poulet du pays'), type(9, 'Poulet Brahma', { rare: true, masque: true })], '/api/espace/photos': { disponibles: true },
@@ -44,8 +44,8 @@ for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`« Aj
     await aller('/espace/stocks'); await toucher('Ajouter des poulets'); await o.jusqua(`document.querySelector('[name=stock]')`);
     await ecrire('type', '+'); await o.jusqua(`document.querySelector('[name=typeNom]')`);
     await ecrire('typeNom', 'Poulet Sussex'); await ecrire('typeMots', 'Blanc et tendre.'); await o.lire(`document.querySelector('[name=typeRare]').click()`);
-    await ecrire('stock', '25'); await ecrire('prixEleveur', '3000'); await ecrire('prixVente', '3600');
-    await o.lire(`document.querySelector('[name=prets][value=non]').click()`); await o.jusqua(`document.querySelector('[name=date]')`); await ecrire('date', '2030-01-10');
+    await ecrire('poidsDe', '1,5'); await ecrire('poidsA', '1,8'); await ecrire('stock', '25'); await ecrire('prixEleveur', '3000'); await ecrire('prixVente', '3600'); await ecrire('note', 'Chez sa sœur');
+    await o.lire(`document.querySelector('[name^=prets][value=non]').click()`); await o.jusqua(`document.querySelector('[name=date]')`); await ecrire('date', '2030-01-10');
     await propre(l);
     // Fermé, puis rouvert.
     await o.lire(`document.querySelector('.tir .ft button').click()`); await o.jusqua(`!document.querySelector('.tir')`);
@@ -54,24 +54,27 @@ for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`« Aj
     // Une autre page, puis un rechargement complet.
     await aller('/espace/avis'); await aller('/espace/stocks'); await toucher('Ajouter des poulets'); await toucher('Continuer');
     await o.jusqua(`document.querySelector('[name=date]')?.value==='2030-01-10'&&document.querySelector('[name=typeNom]')?.value==='Poulet Sussex'`);
-    assert.deepEqual(await Promise.all(['type', 'typeMots', 'stock', 'prixEleveur', 'prixVente'].map(valeur)), ['+', 'Blanc et tendre.', '25', '3000', '3600']);
-    assert.deepEqual(await o.lire(`[document.querySelector('[name=typeRare]').checked,document.querySelector('[name=prets][value=non]').checked,document.querySelector('.somme').textContent.replace(/\\s/g,' ')]`), [true, true, 'Vous gagnez 600 F par poulet']);
+    assert.deepEqual(await Promise.all(['type', 'typeMots', 'poidsDe', 'poidsA', 'stock', 'prixEleveur', 'prixVente', 'note'].map(valeur)), ['+', 'Blanc et tendre.', '1,5', '1,8', '25', '3000', '3600', 'Chez sa sœur']);
+    assert.deepEqual(await o.lire(`[document.querySelector('[name=typeRare]').checked,document.querySelector('[name^=prets][value=non]').checked,document.querySelector('.somme').textContent.replace(/\\s/g,' ')]`), [true, true, 'Vous gagnez 600 F par poulet']);
     // Le serveur ne répond pas : l'erreur se lit, rien n'est perdu, même après un rechargement.
     await o.lire(`(()=>{const f=window.fetch;window.fetch=(u,i)=>i?.method==='POST'?Promise.reject(new TypeError('hors connexion')):f(u,i)})()`);
+    await toucher('Voir le résumé'); await o.jusqua(`document.querySelector('.tir h2').textContent==='Tout est bon ?'`); await propre(l);
+    assert.match(await o.lire<string>(`document.querySelector('.resume').innerText.replace(/\\s/g,' ')`), /25 × Poulet Sussex 1,5 à 1,8 kg, prêts le 10 janvier.* Éleveur 3 000 F, vente 3 600 F : vous gagnez 600 F par poulet Note : Chez sa sœur/);
     await toucher('Mettre sur le site'); await o.jusqua(`document.querySelector('.tir .err').textContent`);
-    assert.equal(await valeur('stock'), '25');
+    await toucher('Corriger'); await o.jusqua(`document.querySelector('[name=stock]')`); assert.equal(await valeur('stock'), '25');
     await aller('/espace/stocks'); await toucher('Ajouter des poulets'); await toucher('Continuer'); await o.jusqua(`document.querySelector('[name=date]')?.value`);
     // Cette fois ça passe.
     const neuve = offre(2, { typeId: 12, nomType: 'Poulet Sussex', stock: 25, disponibleLe: '2030-01-10' });
     reponses['/api/espace/types'] = [...depart()['/api/espace/types'] as object[], type(12, 'Poulet Sussex')];
     site.recus.length = 0;
-    // Le même chemin sert à lire et à écrire : après l'envoi, la liste doit contenir le nouveau lot.
-    await o.lire(`(()=>{const f=window.fetch;window.fetch=async(u,i)=>{const c=String(u);if(i?.method==='POST'&&c.endsWith('/espace/types')){await f(u,i);return new Response('{"id":12,"action":3}',{status:201})}if(i?.method==='POST'&&c.endsWith('/espace/offres')){await f(u,i);return new Response(${JSON.stringify(JSON.stringify({ action: 7, offre: neuve }))},{status:201})}return f(u,i)}})()`);
+    reponses['/api/espace/lots'] = { action: 7, offres: [neuve] };
     reponses['/api/espace/offres'] = [offre(1), neuve];
-    await toucher('Mettre sur le site'); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='C’est sur le site'`);
-    const [creer, ajouter] = envois();
-    assert.deepEqual([creer![0], creer![1]], ['POST /types', { nomFr: 'Poulet Sussex', nomWo: null, descriptionFr: 'Blanc et tendre.', descriptionWo: null, rare: true, photoUrl: null }]);
-    assert.deepEqual([ajouter![0], ajouter![1]!.typeId, ajouter![1]!.stock, ajouter![1]!.disponibleLe], ['POST /offres', 12, 25, '2030-01-10']);
+    await toucher('Voir le résumé'); await toucher('Mettre sur le site'); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='C’est sur le site'`);
+    const [ajouter, ...autres] = envois(), { cle, ...corps } = ajouter![1]!;
+    assert.deepEqual([ajouter![0], autres], ['POST /lots', []], 'le nouveau poulet et son lot partent ensemble');
+    assert.match(String(cle), /^[0-9a-f-]{36}$/);
+    assert.deepEqual(corps, { eleveurId: 1, type: { nomFr: 'Poulet Sussex', nomWo: null, descriptionFr: 'Blanc et tendre.', descriptionWo: null, rare: true, photoUrl: null },
+      lots: [{ typeId: null, poidsMin: 1500, poidsMax: 1800, stock: 25, prixEleveur: 3000, prixVente: 3600, disponibleLe: '2030-01-10', ageSemaines: null, sexe: null, note: 'Chez sa sœur', photoUrl: null, photoIllustration: false }] });
     assert.equal(await o.lire(`document.querySelector('.tir a.btn').getAttribute('href')+' '+document.querySelector('.tir a.btn').textContent`), '/offre/2 Voir comme un client');
     await propre(l);
     // Enregistré : le brouillon est parti.
@@ -111,9 +114,9 @@ test('pas visible : le panneau dit pourquoi et le corrige ; la liste des stocks 
     await aller('/espace/stocks'); await o.jusqua(`document.querySelector('.stock .alerte')`);
     assert.match(await o.lire<string>(`document.querySelector('.stock .alerte').textContent`), /ce poulet est caché dans « Mes poulets »/);
     await toucher('Ajouter des poulets'); await o.jusqua(`document.querySelector('[name=stock]')`);
-    await ecrire('type', '9'); await ecrire('stock', '5'); await ecrire('prixEleveur', '3000'); await ecrire('prixVente', '3500');
-    await o.lire(`(()=>{const f=window.fetch;window.fetch=async(u,i)=>i?.method==='POST'&&String(u).endsWith('/espace/offres')?new Response(${JSON.stringify(JSON.stringify({ action: 7, offre: offre(3, { typeId: 9 }) }))},{status:201}):f(u,i)})()`);
-    await toucher('Mettre sur le site'); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='Pas encore sur le site'`); await propre(390);
+    await ecrire('type', '9'); await ecrire('poidsDe', '2'); await ecrire('stock', '5'); await ecrire('prixEleveur', '3000'); await ecrire('prixVente', '3500');
+    reponses['/api/espace/lots'] = { action: 7, offres: [offre(3, { typeId: 9 })] };
+    await toucher('Voir le résumé'); await toucher('Mettre sur le site'); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='Pas encore sur le site'`); await propre(390);
     reponses['/api/espace/types'] = [type(9, 'Poulet Brahma')];
     await toucher('Montrer ce poulet'); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='C’est sur le site'`);
     assert.deepEqual(envois().at(-1), ['PATCH /types/9', { masque: false }]);
@@ -169,7 +172,7 @@ test('corriger un avis : un nouveau texte demande l’accord du client, et la pr
 });
 
 test('le client : sa demande commencée revient, et sa page se met à jour toute seule', { skip: sauter }, async () => {
-  const pub = (id: number, stock: number): OffrePublique => ({ id, typeId: 7, nomFr: 'Poulet Sussex', nomWo: 'Sussex bi', zone: 'Keur Massar', poids: null, stock, stockReference: 60, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: LA });
+  const pub = (id: number, stock: number): OffrePublique => ({ id, typeId: 7, nomFr: 'Poulet Sussex', nomWo: 'Sussex bi', zone: 'Keur Massar', poids: null, stock, stockReference: 60, photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, disponibleLe: null, stockVerifieLe: LA });
   const accueil: Accueil = { disponibles: 60, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], types: [{ id: 7, nomFr: 'Poulet Sussex', nomWo: 'Sussex bi', descriptionFr: 'Blanc et tendre.', descriptionWo: null, photoUrl: '/images/vivant.webp', rare: true }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
   const r: Record<string, unknown> = { '/api/public/accueil': accueil, '/api/public/offres': [pub(1, 60)], '/api/public/version': { version: 'a' }, '/api/public/commandes': { reference: 'VL-0009', message: 'Bonjour', lienWhatsApp: 'https://wa.me/221774836390' } };
   const s = await servir(r), o = await nav.onglet(390, 844), { toucher, ecrire } = outils(o);

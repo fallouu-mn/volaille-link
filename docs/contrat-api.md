@@ -40,8 +40,9 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET, POST | `/api/espace/types` | `TypePoulet`, `SaisieType` : nom, nom wolof, descriptions, photo, `rare`, `masque`. Un nom déjà connu redonne le même type ; supprimé, il revient |
 | PATCH | `/api/espace/types/{id}` | seulement les champs envoyés. 409 si un autre type a ce nom. `masque` cache aussi ses lots du site. « Annuler » remet |
 | POST | `/api/espace/types/ranger` | `{ ids }` : l'ordre, pour Babacar et pour le client |
-| GET, POST | `/api/espace/offres` | liste complète, ajout |
-| PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, photo, et nouvelle date d'un arrivage. Après « aucun arrivé », la nouvelle date remet le nombre annoncé et garde les réservations |
+| GET, POST | `/api/espace/offres` | liste complète, ajout d'un seul lot (gardé pour les pages restées ouvertes) |
+| POST | `/api/espace/lots` | `AjoutLots` : un éleveur connu ou nouveau, un nouveau type s'il le faut, 1 à 30 lots avec `poidsMin` et `poidsMax` en grammes. Tout est enregistré, ou rien. La même `cle` reçue deux fois n'ajoute rien de plus. Un seul « Annuler » retire tout |
+| PATCH | `/api/espace/offres/{id}` | prix, poids (`poidsMin` et `poidsMax` ensemble), âge, coq ou poule, note privée, visibilité, photo, et nouvelle date d'un arrivage. Après « aucun arrivé », la nouvelle date remet le nombre annoncé et garde les réservations |
 | POST | `/api/espace/offres/{id}/stock` | `{ "stock": 120 }` ou `{ "variation": -1 }` |
 | POST | `/api/espace/offres/{id}/verifier` | « Toujours bon ». Refusé pour un arrivage |
 | POST | `/api/espace/offres/{id}/arriver` | `{ "stock": 380 }`, « Ils sont arrivés », 0 compris. Renvoie `Arrivee` : combien de commandes sont confirmées, et combien attendent une décision |

@@ -71,7 +71,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
   app.get<ParId>('/commandes/:id', { schema: { params: parId } }, async (req): Promise<DetailCommande> => {
     const commande = await lireCommande(base, Number(req.params.id));
     if (!commande) throw new Refus(404, 'Cette commande n’existe plus.');
-    const offres = (await base.query<OffrePossible>(`SELECT o.id AS "offreId", o.type_id AS "typeId", t.nom_fr AS "nomType", e.nom AS "nomEleveur", e.zone, o.stock, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente"
+    const offres = (await base.query<OffrePossible>(`SELECT o.id AS "offreId", o.type_id AS "typeId", t.nom_fr AS "nomType", o.poids, e.nom AS "nomEleveur", e.zone, o.stock, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente"
       FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id WHERE (${POSSIBLES}) OR o.id = ANY($2::bigint[])
       ORDER BY (o.type_id = $3::bigint) DESC NULLS LAST, o.prix_eleveur, o.id`, [commande.exemple, commande.parts.map((p) => p.offreId), commande.typeId])).rows;
     const arrivage = (await base.query<OffreEspace>(`${OFFRES_ESPACE} JOIN commande c ON c.offre_demandee_id = o.id AND c.type_id = o.type_id
@@ -103,13 +103,13 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     let parts = d.parts;
     if (!parts && (autreType || voulu.quantite !== commande.quantite)) {
       const offreId = (await c.query<{ o: number | null }>('SELECT offre_demandee_id AS o FROM commande WHERE id = $1', [commande.id])).rows[0]!.o;
-      const p = await proposer(c, { ...voulu, offreId, exemple: commande.exemple }, true);
+      const p = await proposer(c, { ...voulu, offreId, poids: autreType ? null : commande.poids, exemple: commande.exemple }, true);
       parts = p.parts;
       // Le prix d'un type ne vaut pas pour un autre.
       if (d.prixVente === undefined && (autreType || prixVente === null)) prixVente = p.prix;
     }
-    await c.query(`UPDATE commande SET quantite = $2, type_id = $3, pret_a_cuire = $4, lieu = $5, region = $6, date_souhaitee = $7, prix_vente = $8, livraison_client = $9, livraison_offerte = $10, frais_transport = $11 WHERE id = $1`,
-      [commande.id, voulu.quantite, voulu.typeId, d.pretACuire ?? commande.pretACuire, lieu, region, d.dateSouhaitee === undefined ? commande.dateSouhaitee : d.dateSouhaitee, prixVente, livraison, offerte, d.fraisTransport ?? commande.fraisTransport]);
+    await c.query(`UPDATE commande SET quantite = $2, type_id = $3, pret_a_cuire = $4, lieu = $5, region = $6, date_souhaitee = $7, prix_vente = $8, livraison_client = $9, livraison_offerte = $10, frais_transport = $11, poids = CASE WHEN $12 THEN NULL ELSE poids END WHERE id = $1`,
+      [commande.id, voulu.quantite, voulu.typeId, d.pretACuire ?? commande.pretACuire, lieu, region, d.dateSouhaitee === undefined ? commande.dateSouhaitee : d.dateSouhaitee, prixVente, livraison, offerte, d.fraisTransport ?? commande.fraisTransport, autreType]);
     if (parts) await ecrireParts(c, commande, parts);
   }));
 

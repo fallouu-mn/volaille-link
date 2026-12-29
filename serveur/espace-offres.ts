@@ -1,10 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type pg from 'pg';
-import { jourDakar } from '../partage/metier.ts';
-import type { Arrivee, ChangementOffre, NouvelleOffre, OffreEspace, ReservationsArrivage } from '../partage/modeles.ts';
+import { jourDakar, plusJours } from '../partage/metier.ts';
+import type { AjoutLots, Arrivee, ChangementOffre, LotsAjoutes, NouveauLot, NouvelleOffre, OffreEspace, ReservationsArrivage } from '../partage/modeles.ts';
+import { ditPoids, GRAMMES } from '../partage/poids.ts';
 import { noter } from './actions.ts';
 import { unParUn, type Base } from './base.ts';
 import { lireCommandes, photographier } from './commandes.ts';
+import { CORPS_ELEVEUR, creerEleveur } from './espace-eleveurs.ts';
+import { CORPS_TYPE, trouverOuCreerType } from './espace-types.ts';
 import { publier } from './fichiers.ts';
 import { photoDuDossier, type Cloudinary } from './photos.ts';
 import { parId, Refus, type ParId } from './refus.ts';
@@ -13,7 +16,8 @@ import { varier } from './stock.ts';
 
 export const OFFRES_ESPACE = `SELECT o.id, o.type_id AS "typeId", t.nom_fr AS "nomType", o.eleveur_id AS "eleveurId", e.nom AS "nomEleveur", e.zone, e.actif AS "eleveurActif", o.poids, o.stock,
   o.stock_reference AS "stockReference", o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.photo_url AS "photoUrl", o.photo_illustration AS "photoIllustration",
-  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple,
+  o.visible, o.disponible_le AS "disponibleLe", o.stock_verifie_le AS "stockVerifieLe", o.exemple, o.sexe, o.note,
+  CASE WHEN o.ne_vers IS NOT NULL THEN greatest(1, (greatest((now() AT TIME ZONE 'Africa/Dakar')::date, o.disponible_le) - o.ne_vers) / 7) END AS "ageSemaines",
   o.compte_le AS "compteLe", o.prevus, o.arrives, g.gardes, g.reservations,
   -- « Prévenez-moi » : ceux qui attendent encore, et si le site vend de nouveau ces poulets.
   (SELECT count(*)::int FROM attente_retour a WHERE a.offre_id = o.id AND a.prevenu_le IS NULL) AS attentes, coalesce((SELECT p.stock > 0 FROM offre_publique p WHERE p.id = o.id), false) AS "enVente",
@@ -28,6 +32,8 @@ const prix = { type: 'integer', minimum: 1, maximum: 10_000_000 };
 const stock = (minimum: number) => ({ type: 'integer', minimum, maximum: 1_000_000 });
 const jour = { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 const details = { poids: { type: ['string', 'null'], maxLength: 40 }, photoUrl: { type: ['string', 'null'], maxLength: 500 }, photoIllustration: { type: 'boolean' }, disponibleLe: jour };
+const grammes = { type: 'integer', minimum: GRAMMES.min, maximum: GRAMMES.max };
+const precisions = { ageSemaines: { type: ['integer', 'null'], minimum: 1, maximum: 200 }, sexe: { enum: ['COQ', 'POULE', null] }, note: { type: ['string', 'null'], maxLength: 500 } };
 const corps = (required: string[], properties: object) => ({ type: 'object', additionalProperties: false, required, properties });
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
@@ -39,6 +45,14 @@ const verifierJour = (j: string): void => {
   dateReelle(j);
   if (j <= jourDakar()) throw new Refus(400, 'Choisissez une date à partir de demain.');
 };
+
+const POIDS = 'Le poids commence par le plus petit : de 1,5 à 1,8 kg.';
+/** L'âge est donné pour aujourd'hui, ou pour le jour où ils seront prêts. On garde le jour où ils seraient nés : l'âge avance tout seul. */
+const neVers = (semaines: number | null, disponibleLe: string | null): string | null => (semaines === null ? null : plusJours(disponibleLe ?? jourDakar(), -7 * semaines));
+
+const UN_LOT = corps(['typeId', 'poidsMin', 'poidsMax', 'stock', 'prixEleveur', 'prixVente', 'disponibleLe', 'ageSemaines', 'sexe', 'note', 'photoUrl', 'photoIllustration'],
+  { typeId: { ...id, type: ['integer', 'null'] }, poidsMin: grammes, poidsMax: grammes, stock: stock(1), prixEleveur: prix, prixVente: prix, ...precisions, photoUrl: details.photoUrl, photoIllustration: details.photoIllustration, disponibleLe: jour });
+const LOTS = corps(['cle', 'eleveurId', 'lots'], { cle: { type: 'string', pattern: '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' }, eleveurId: { ...id, type: ['integer', 'null'] }, eleveur: CORPS_ELEVEUR, type: CORPS_TYPE, lots: { type: 'array', minItems: 1, maxItems: 30, items: UN_LOT } });
 
 type Ligne = Record<string, unknown>;
 
@@ -61,6 +75,18 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     return { action, offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]! };
   });
 
+  /** Un lot de plus chez cet éleveur, avec son mouvement de stock. */
+  const ajouter = async (c: pg.PoolClient, eleveurId: number, typeId: number, l: Partial<NouveauLot> & Pick<NouveauLot, 'stock' | 'prixEleveur' | 'prixVente'> & { poids?: string | null }, cle: string | null = null): Promise<number> => {
+    if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1 AND retire_le IS NULL', [typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
+    if (l.photoUrl) await publier(c, l.photoUrl);
+    const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, ne_vers, sexe, note, cle_ajout, exemple)
+      SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
+    [typeId, eleveurId, l.poidsMin ? ditPoids(l.poidsMin, l.poidsMax!) : l.poids ?? null, l.stock, l.prixEleveur, l.prixVente, l.photoUrl ?? null, Boolean(l.photoUrl && l.photoIllustration), l.disponibleLe ?? null,
+      neVers(l.ageSemaines ?? null, l.disponibleLe ?? null), l.sexe ?? null, l.note?.trim() || null, cle])).rows[0]!.id;
+    await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [offreId, l.stock]);
+    return offreId;
+  };
+
   app.get('/offres', async () => (await base.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.retire_le IS NULL ORDER BY o.disponible_le NULLS FIRST, o.id DESC`)).rows);
 
   app.post<{ Body: NouvelleOffre }>('/offres', { schema: { body: corps(['typeId', 'eleveurId', 'stock', 'prixEleveur', 'prixVente'],
@@ -70,20 +96,42 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     if (o.disponibleLe) verifierJour(o.disponibleLe);
     verifierPhoto(o.photoUrl);
     return rep.code(201).send(await unParUn(base, async (c) => {
-      if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1 AND retire_le IS NULL', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
       if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1 AND retire_le IS NULL', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
-      if (o.photoUrl) await publier(c, o.photoUrl);
-      const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, exemple)
-        SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
-      [o.typeId, o.eleveurId, o.poids?.trim() || null, o.stock, o.prixEleveur, o.prixVente, o.photoUrl ?? null, Boolean(o.photoUrl && o.photoIllustration), o.disponibleLe ?? null])).rows[0]!.id;
-      await c.query(`INSERT INTO mouvement_stock (offre_id, variation, motif) VALUES ($1, $2, 'CREATION')`, [offreId, o.stock]);
+      const offreId = await ajouter(c, o.eleveurId, o.typeId, { ...o, poids: o.poids?.trim() || null });
       return { action: await noter(c, 'AJOUT_OFFRE', offreId), offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]! };
     }));
   });
 
-  app.patch<ParId & { Body: ChangementOffre }>('/offres/:id', { schema: { params: parId, body: { ...corps([], { prixEleveur: prix, prixVente: prix, visible: { type: 'boolean' }, ...details, disponibleLe: { ...jour, type: 'string' } }), minProperties: 1 } } }, async (req) => {
+  // Un éleveur et un ou plusieurs lots, en une fois. Un seul lot refusé, et rien n'est enregistré.
+  app.post<{ Body: AjoutLots }>('/lots', { schema: { body: LOTS } }, async (req, rep) => {
+    const { cle, eleveurId, eleveur, type, lots } = req.body;
+    if ((eleveurId === null) !== Boolean(eleveur)) throw new Refus(400, 'Choisissez un éleveur.');
+    if (lots.some((l) => l.typeId === null) !== Boolean(type)) throw new Refus(400, 'Choisissez un type de poulet.');
+    verifierPhoto(type?.photoUrl);
+    lots.forEach((l, i) => {
+      const non = (phrase: string): never => { throw new Refus(400, lots.length > 1 ? `Lot ${i + 1} : ${phrase[0]!.toLowerCase()}${phrase.slice(1)}` : phrase); };
+      if (l.poidsMax < l.poidsMin) non(POIDS);
+      if (l.prixVente <= l.prixEleveur) non(PRIX);
+      if (l.disponibleLe) verifierJour(l.disponibleLe);
+      verifierPhoto(l.photoUrl);
+    });
+    return rep.code(201).send(await unParUn(base, async (c): Promise<LotsAjoutes> => {
+      const lire = async (ids: number[]) => (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = ANY($1::bigint[]) ORDER BY o.id`, [ids])).rows;
+      const deja = (await c.query<{ id: number }>('SELECT id FROM offre WHERE cle_ajout = $1 AND retire_le IS NULL', [cle])).rows.map((o) => o.id);
+      // La réponse s'était perdue en route : les lots sont là, on la redonne.
+      if (deja.length) return { action: null, offres: await lire(deja) };
+      const nouveau = type && await trouverOuCreerType(c, type), chez = eleveur ? await creerEleveur(c, eleveur) : eleveurId!, ids: number[] = [];
+      if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1 AND retire_le IS NULL', [chez])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
+      for (const l of lots) ids.push(await ajouter(c, chez, l.typeId ?? nouveau!.id, l, cle));
+      return { action: await noter(c, 'AJOUT_LOTS', ids[0]!, {}, { offres: ids, eleveur: eleveur ? chez : null, type: nouveau?.neuf ? nouveau.id : null }), offres: await lire(ids) };
+    }));
+  });
+
+  app.patch<ParId & { Body: ChangementOffre }>('/offres/:id', { schema: { params: parId, body: { ...corps([], { prixEleveur: prix, prixVente: prix, visible: { type: 'boolean' }, ...details, ...precisions, poidsMin: grammes, poidsMax: grammes, disponibleLe: { ...jour, type: 'string' } }), minProperties: 1 } } }, async (req) => {
     const o = req.body;
     if (o.disponibleLe) verifierJour(o.disponibleLe);
+    if ((o.poidsMin === undefined) !== (o.poidsMax === undefined) || o.poidsMin! > o.poidsMax!) throw new Refus(400, POIDS);
+    const poids = o.poidsMin === undefined ? o.poids?.trim() || (o.poids === undefined ? undefined : null) : ditPoids(o.poidsMin, o.poidsMax!);
     verifierPhoto(o.photoUrl);
     return changer(Number(req.params.id), async (c, avant) => {
       if (o.disponibleLe && !avant.disponible_le) throw new Refus(409, 'Ces poulets sont déjà disponibles. Pour un arrivage, ajoutez une nouvelle offre.');
@@ -96,9 +144,10 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
       }
       const photo = o.photoUrl === undefined ? avant.photo_url : o.photoUrl;
       if (o.photoUrl && o.photoUrl !== avant.photo_url) await publier(c, o.photoUrl);
-      await c.query('UPDATE offre SET prix_eleveur = $2, prix_vente = $3, poids = $4, visible = $5, disponible_le = $6, photo_url = $7, photo_illustration = $8, version = version + 1 WHERE id = $1',
-        [avant.id, o.prixEleveur ?? avant.prix_eleveur, o.prixVente ?? avant.prix_vente, o.poids === undefined ? avant.poids : o.poids?.trim() || null, o.visible ?? avant.visible,
-          o.disponibleLe ?? avant.disponible_le, photo, Boolean(photo) && (o.photoIllustration ?? avant.photo_illustration)]);
+      await c.query('UPDATE offre SET prix_eleveur = $2, prix_vente = $3, poids = $4, visible = $5, disponible_le = $6, photo_url = $7, photo_illustration = $8, ne_vers = $9, sexe = $10, note = $11, version = version + 1 WHERE id = $1',
+        [avant.id, o.prixEleveur ?? avant.prix_eleveur, o.prixVente ?? avant.prix_vente, poids === undefined ? avant.poids : poids, o.visible ?? avant.visible,
+          o.disponibleLe ?? avant.disponible_le, photo, Boolean(photo) && (o.photoIllustration ?? avant.photo_illustration),
+          o.ageSemaines === undefined ? avant.ne_vers : neVers(o.ageSemaines, o.disponibleLe ?? avant.disponible_le as string | null), o.sexe === undefined ? avant.sexe : o.sexe, o.note === undefined ? avant.note : o.note?.trim() || null]);
     });
   });
 

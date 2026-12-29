@@ -9,16 +9,16 @@ type Valeurs = Record<string, string>;
 /** `photo` : une photo était choisie. Elle ne se garde pas, on demande de la remettre. */
 interface Garde { v: Valeurs; photo: boolean }
 
-function lire(cle: string): Garde | null {
+export function lireBrouillon(cle: string): Garde | null {
   try {
     const g = JSON.parse(localStorage.getItem(PREFIXE + cle) ?? 'null') as Garde | null;
     return g && typeof g.v === 'object' && g.v && Object.keys(g.v).length ? g : null;
   } catch { return null; }
 }
-function garder(cle: string, g: Garde): void {
+export function garderBrouillon(cle: string, g: Garde): void {
   try { if (Object.keys(g.v).length) localStorage.setItem(PREFIXE + cle, JSON.stringify(g)); else localStorage.removeItem(PREFIXE + cle); } catch { /* navigation privée : le formulaire marche quand même */ }
 }
-export const oublierBrouillon = (cle: string): void => garder(cle, { v: {}, photo: false });
+export const oublierBrouillon = (cle: string): void => garderBrouillon(cle, { v: {}, photo: false });
 /** À la déconnexion : plus rien de Babacar dans ce téléphone. */
 export function oublierBrouillons(): void {
   try { for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIXE)) localStorage.removeItem(k); } catch { /* rien n'était gardé */ }
@@ -45,10 +45,18 @@ function ecrire(e: Champ, valeur: string): void {
 }
 const suite = () => new Promise<void>((ok) => { setTimeout(ok, 0); });
 
+export const Commence = ({ continuer, recommencer }: { continuer: () => void; recommencer: () => void }) => (
+  <div className="sur commence">
+    <p><b>Vous aviez commencé.</b><br />Ce que vous avez écrit est gardé dans ce téléphone.</p>
+    <button type="button" className="btn or" onClick={continuer}>Continuer</button>
+    <button type="button" className="link" onClick={recommencer}>Recommencer</button>
+  </div>
+);
+
 /** Un formulaire qui se souvient. `cle` dit lequel : « eleveur-12 » pour modifier, « eleveur » pour un nouveau. */
 export function Formulaire({ cle, onInput, children, ...reste }: ComponentProps<'form'> & { cle: string }) {
   const forme = useRef<HTMLFormElement>(null), depart = useRef<Valeurs>({}), photo = useRef(false), enReprise = useRef(false);
-  const [garde] = useState(() => lire(cle));
+  const [garde] = useState(() => lireBrouillon(cle));
   const [etat, setEtat] = useState<'question' | 'neuf' | 'repris'>(garde ? 'question' : 'neuf');
 
   useLayoutEffect(() => {
@@ -73,15 +81,9 @@ export function Formulaire({ cle, onInput, children, ...reste }: ComponentProps<
     if (enReprise.current || !forme.current) return;
     // Seulement ce qui a changé : une fiche modifiée ailleurs entre-temps garde ses autres valeurs.
     const v = Object.fromEntries(Object.entries(valeurs(forme.current)).filter(([nom, x]) => x !== (depart.current[nom] ?? '')));
-    garder(cle, { v, photo: photo.current });
+    garderBrouillon(cle, { v, photo: photo.current });
   };
 
-  if (etat === 'question') return (
-    <div className="sur commence">
-      <p><b>Vous aviez commencé.</b><br />Ce que vous avez écrit est gardé dans ce téléphone.</p>
-      <button type="button" className="btn or" onClick={() => setEtat('repris')}>Continuer</button>
-      <button type="button" className="link" onClick={() => { oublierBrouillon(cle); setEtat('neuf'); }}>Recommencer</button>
-    </div>
-  );
+  if (etat === 'question') return <Commence continuer={() => setEtat('repris')} recommencer={() => { oublierBrouillon(cle); setEtat('neuf'); }} />;
   return <form noValidate {...reste} ref={forme} onInput={noter}>{etat === 'repris' && garde?.photo && <p className="avertit">La photo n’a pas pu être gardée. Remettez-la.</p>}{children}</form>;
 }

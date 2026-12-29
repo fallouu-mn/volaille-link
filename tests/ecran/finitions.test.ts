@@ -6,7 +6,7 @@ import { CHROME, ouvrirNavigateur, servir } from './navigateur.ts';
 
 // La fête, les avis et le pied de page dans un vrai navigateur, avec des réponses d'essai.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : la page n’est pas contrôlée';
-const offre = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: null, stock: 60, stockReference: 60, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
+const offre = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: null, stock: 60, stockReference: 60, photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
 const avis = (id: number, texte: string): Accueil['avis'][number] => ({ id, texte, genre: 'PARTICULIER', zone: 'Pikine', nom: `Client ${id}` });
 const ACCUEIL: Accueil = { disponibles: 60, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], types: [], vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null,
   fete: { code: 'KORITE', nomFr: null, nomWo: null, texteFr: null, texteWo: null, jour: plusJours(jourDakar(), 12), confirmee: false }, avis: [avis(1, 'Un.'), avis(2, 'Deux.'), avis(3, 'Trois.')] };

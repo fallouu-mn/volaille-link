@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS' | 'TYPE' | 'FETE';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS' | 'TYPE' | 'FETE' | 'AJOUT_LOTS';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -17,7 +17,7 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 
 // Ce qu'une annulation remet. Les noms viennent d'ici, jamais de la demande.
 const CHAMPS = {
-  offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
+  offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives', 'ne_vers', 'sexe', 'note'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
   avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le', 'texte', 'texte_premier', 'modifie_le', 'genre', 'zone', 'nom'],
   type_poulet: ['nom_fr', 'nom_wo', 'description_fr', 'description_wo', 'photo_url', 'rare', 'masque'],
@@ -82,6 +82,15 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     else if (a.genre === 'AJOUT_COMMANDE') await retirerAjout(c, a.cible_id, Number(a.apres.version), a.avant.nouveauClient as number | null);
     else {
       try {
+        if (a.genre === 'AJOUT_LOTS') {
+          // Tout l'ajout part ensemble : les lots, puis le poulet et l'éleveur créés avec eux.
+          const { offres, type, eleveur } = a.apres as { offres: number[]; type: number | null; eleveur: number | null };
+          await c.query('DELETE FROM mouvement_stock WHERE offre_id = ANY($1::bigint[])', [offres]);
+          await c.query('DELETE FROM offre WHERE id = ANY($1::bigint[])', [offres]);
+          if (type) await c.query('DELETE FROM type_poulet WHERE id = $1', [type]);
+          if (eleveur) await c.query('DELETE FROM eleveur WHERE id = $1', [eleveur]);
+          return { annulee: true };
+        }
         if (a.genre === 'AJOUT_OFFRE') await c.query('DELETE FROM mouvement_stock WHERE offre_id = $1', [a.cible_id]);
         await c.query(`DELETE FROM ${{ AJOUT_OFFRE: 'offre', AJOUT_ELEVEUR: 'eleveur', AJOUT_TYPE: 'type_poulet', AJOUT_AVIS: 'avis' }[a.genre]} WHERE id = $1`, [a.cible_id]);
       } catch (e) {

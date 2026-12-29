@@ -15,7 +15,11 @@ export interface OffrePublique {
   /** AAAA-MM-JJ pour un arrivage, sinon null. */
   disponibleLe: string | null;
   stockVerifieLe: string;
+  /** Quand Babacar l'a dit. Pour un arrivage : l'âge le jour où ils seront prêts. */
+  ageSemaines: number | null;
+  sexe: Sexe | null;
 }
+export type Sexe = 'COQ' | 'POULE';
 
 export type GenreClient = 'PARTICULIER' | 'RESTAURANT' | 'HOTEL' | 'TRAITEUR';
 export type Occasion = 'FAMILLE' | 'ANNIVERSAIRE' | 'BAPTEME' | 'MARIAGE' | 'PRO';
@@ -90,6 +94,9 @@ export interface OffreEspace {
   /** Reste rempli tant que Babacar n'a pas confirmé l'arrivée. */
   disponibleLe: string | null;
   stockVerifieLe: string;
+  ageSemaines: number | null; sexe: Sexe | null;
+  /** Pour Babacar seul : jamais sur le site. */
+  note: string | null;
   /** Ajoutée par « npm run demo » : jamais sur le site public, jamais dans une vraie commande. */
   exemple: boolean;
   /** Poulets demandés sur cet arrivage, pas encore acceptés ni trouvés ailleurs. 0 pour une offre disponible. */
@@ -129,7 +136,16 @@ export interface NouvelleOffre {
   typeId: number; eleveurId: number; stock: number; prixEleveur: number; prixVente: number;
   poids?: string | null; photoUrl?: string | null; photoIllustration?: boolean; disponibleLe?: string | null;
 }
-export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration'>> & { disponibleLe?: string };
+export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration' | 'ageSemaines' | 'sexe' | 'note'>> & { disponibleLe?: string; /** En grammes, toujours les deux ensemble. */ poidsMin?: number; poidsMax?: number };
+
+/** Des poulets du même éleveur, du même type et du même poids. `typeId` null : le nouveau poulet créé avec cet ajout. Poids en grammes. */
+export interface NouveauLot {
+  typeId: number | null; poidsMin: number; poidsMax: number; stock: number; prixEleveur: number; prixVente: number; disponibleLe: string | null;
+  ageSemaines: number | null; sexe: Sexe | null; note: string | null; photoUrl: string | null; photoIllustration: boolean;
+}
+/** « Ajouter des poulets » : tout est enregistré ensemble, ou rien. `eleveurId` null : `eleveur` est créé avec. `cle` : le même envoi reçu deux fois n'ajoute rien de plus. */
+export interface AjoutLots { cle: string; eleveurId: number | null; eleveur?: SaisieEleveur; type?: SaisieType; lots: NouveauLot[] }
+export interface LotsAjoutes extends Fait { offres: OffreEspace[] }
 
 /** Ce que Babacar change dans Réglages. */
 export type Reglages = Pick<Accueil, 'whatsapp' | 'heureDebut' | 'heureFin' | 'seuilAvance' | 'moyensPaiement'> & { /** « 07:30 », heure de Dakar. */ rappelA: string };
@@ -176,7 +192,7 @@ export interface SaisieCommande {
 }
 export type AjoutCommande = Omit<SaisieCommande, 'offreId' | 'langue' | 'occasion'> & { origine: Exclude<Origine, 'SITE'> };
 
-export interface PartEspace extends Part { eleveurId: number; nomEleveur: string; zone: string; typeId: number; nomType: string }
+export interface PartEspace extends Part { eleveurId: number; nomEleveur: string; zone: string; typeId: number; nomType: string; poids: string | null }
 export interface Somme { id: number; montant: number; nature: 'AVANCE' | 'SOLDE'; moyen: Moyen; recuLe: string; barreeLe: string | null; raison: string | null }
 /** « C'est réglé » : l'argent rendu au client, ou gardé d'accord avec lui. */
 export interface Reglement { id: number; montant: number; note: string | null; faitLe: string }
@@ -186,7 +202,7 @@ export interface CommandeEspace extends Compte, Paiement {
   nom: string; nomClient: string;
   /** null : le client a demandé l'effacement de ses informations. */
   telephone: string | null; genre: GenreClient; origine: Origine; exemple: boolean;
-  typeId: number | null; nomType: string | null; quantite: number; pretACuire: boolean; occasion: Occasion | null; lieu: string; region: Region; dateSouhaitee: string | null;
+  typeId: number | null; nomType: string | null; /** Celui du lot choisi par le client. */ poids: string | null; quantite: number; pretACuire: boolean; occasion: Occasion | null; lieu: string; region: Region; dateSouhaitee: string | null;
   /** La date de l'arrivage réservé par le client, tant qu'il n'est pas confirmé. */
   arrivageLe: string | null;
   statut: Statut; prixVente: number | null; livraisonClient: number; livraisonOfferte: boolean; fraisTransport: number; seuilAvance: number;
@@ -198,7 +214,7 @@ export interface CommandeEspace extends Compte, Paiement {
   parts: PartEspace[]; sommes: Somme[]; reglements: Reglement[];
 }
 /** Une offre où Babacar peut prendre des poulets pour cette commande. */
-export interface OffrePossible { offreId: number; typeId: number; nomType: string; nomEleveur: string; zone: string; stock: number; prixEleveur: number; prixVente: number }
+export interface OffrePossible { offreId: number; typeId: number; nomType: string; poids: string | null; nomEleveur: string; zone: string; stock: number; prixEleveur: number; prixVente: number }
 /** `arrivage` : celui que le client a choisi, tant qu'il n'est pas réglé. Lui seul peut garder ses poulets. */
 export interface DetailCommande { commande: CommandeEspace; offres: OffrePossible[]; arrivage: OffreEspace | null }
 export type ChangementCommande = Partial<Pick<CommandeEspace, 'quantite' | 'typeId' | 'pretACuire' | 'lieu' | 'region' | 'dateSouhaitee' | 'livraisonClient' | 'livraisonOfferte' | 'fraisTransport'>>

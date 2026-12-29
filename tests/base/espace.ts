@@ -8,7 +8,7 @@ import type { Cloudinary } from '../../serveur/photos.ts';
 import { baseDeTest } from './preparer.ts';
 
 /** Un espace vide avec trois éleveurs et une session ouverte, et de quoi passer des commandes en une ligne. */
-export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis' | 'babacar' | 'fete' | 'notifications' | 'supprimer' | 'types', cloudinary: Cloudinary | null = null, prevenir?: (base: Base) => Notifications) {
+export async function ouvrirEspace(partie: 'commandes' | 'suivi' | 'public' | 'limites' | 'effacement' | 'reservations' | 'arrivees' | 'reglages' | 'prevenir' | 'avis' | 'babacar' | 'fete' | 'notifications' | 'supprimer' | 'types' | 'lots', cloudinary: Cloudinary | null = null, prevenir?: (base: Base) => Notifications) {
   const base = await baseDeTest(partie);
   const app = await creerApp(base, { cloudinary, ...(prevenir && { notifications: prevenir(base) }) });
   await base.query(`INSERT INTO administrateur (telephone, mot_de_passe) VALUES ('+221770001122', 'x')`);

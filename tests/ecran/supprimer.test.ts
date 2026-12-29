@@ -5,7 +5,7 @@ import { CHROME, ouvrirNavigateur, servir } from './navigateur.ts';
 // « Supprimer » dans l'espace, avec des réponses d'essai : ni base, ni internet.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : la suppression n’est pas contrôlée';
 const LA = new Date().toISOString();
-const offre = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: '/logo.svg', photoIllustration: false, visible: true,
+const offre = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: '/logo.svg', photoIllustration: false, ageSemaines: null, sexe: null, note: null, visible: true,
   disponibleLe: null, stockVerifieLe: LA, exemple: false, demandes: 0, gardes: 0, reservations: 0, compteLe: null, prevus: null, arrives: null, attentes: 0, enVente: true };
 const eleveur = (id: number, nom: string) => ({ id, nom, telephone: null, adresse: null, zone: 'Keur Massar', notes: null, actif: true, poulets: 60, exemple: false });
 const COMMANDE = { id: 3, reference: 'VL-0003', clientId: 1, nom: 'Awa', nomClient: 'Awa', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet de chair', quantite: 4, pretACuire: false, occasion: null, lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null,

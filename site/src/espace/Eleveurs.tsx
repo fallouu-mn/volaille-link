@@ -39,8 +39,8 @@ export function Eleveurs() {
   );
 }
 
-/** Sa fiche. `suite` : ce qui vient après un ajout, dans le même panneau. `debut` : il manque un éleveur pour ajouter des poulets. */
-export function FicheEleveur({ eleveur, fermer, suite, debut = false }: { eleveur: Eleveur | null; fermer: () => void; suite?: (id: number, nom: string) => void; debut?: boolean }) {
+/** Sa fiche. `suite` : ce qui vient après un ajout. */
+export function FicheEleveur({ eleveur, fermer, suite }: { eleveur: Eleveur | null; fermer: () => void; suite?: (id: number, nom: string) => void }) {
   const { faire } = useDonnees();
   const cle = eleveur ? `eleveur-${eleveur.id}` : 'eleveur';
   const [erreur, setErreur] = useState('');
@@ -58,8 +58,7 @@ export function FicheEleveur({ eleveur, fermer, suite, debut = false }: { eleveu
     } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
   };
   return (
-    <Tiroir titre={eleveur ? 'Modifier l’éleveur' : debut ? 'D’abord, votre éleveur' : 'Ajouter un éleveur'} fermer={fermer}>
-      {debut && <p className="note">Ses poulets seront rangés sous son nom, pour vous seul. Ensuite, on continue avec ses poulets.</p>}
+    <Tiroir titre={eleveur ? 'Modifier l’éleveur' : 'Ajouter un éleveur'} fermer={fermer}>
       <Formulaire cle={cle} onSubmit={(e) => void envoyer(e)} onInput={() => setErreur('')}>
         <label>Nom<input name="nom" defaultValue={eleveur?.nom} maxLength={120} autoComplete="off" /></label>
         <label>Téléphone<input name="telephone" type="tel" defaultValue={eleveur?.telephone ? numero(eleveur.telephone) : ''} maxLength={30} autoComplete="off" /></label>
@@ -68,7 +67,7 @@ export function FicheEleveur({ eleveur, fermer, suite, debut = false }: { eleveu
         <label>Notes, pour vous seul<textarea name="notes" defaultValue={eleveur?.notes ?? ''} maxLength={2000} /></label>
         {eleveur && <label className="co"><input className="int" type="checkbox" name="actif" defaultChecked={eleveur.actif} />Montrer ses poulets sur le site</label>}
         <p className="err" role="alert">{erreur}</p>
-        <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : eleveur ? 'Enregistrer' : debut ? 'Continuer avec ses poulets' : 'Ajouter'}</button>
+        <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : eleveur ? 'Enregistrer' : 'Ajouter'}</button>
       </Formulaire>
       {eleveur && <Supprimer quoi="eleveurs" id={eleveur.id} ceci="cet éleveur" question={`Supprimer ${eleveur.nom} ?`} fait={`${eleveur.nom} est supprimé`} fin={fermer} />}
     </Tiroir>

@@ -56,8 +56,8 @@ export const demain = (): string => jourDakar(new Date(Date.now() + 86_400_000))
 export const numero = (t: string): string => t.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '$1\u00a0$2\u00a0$3\u00a0$4');
 export const quoi = (c: Pick<CommandeEspace, 'quantite' | 'nomType'>): string => (c.nomType ? `${c.quantite} × ${c.nomType}` : poulets(c.quantite));
 /** « 200 poulets, vivants, type à conseiller » : le client du site a choisi « Babacar me conseille ». */
-export const quoiTout = (c: Pick<CommandeEspace, 'quantite' | 'nomType' | 'pretACuire' | 'origine'>): string =>
-  `${quoi(c)}, ${etatPoulets(c.quantite, c.pretACuire)}${!c.nomType && c.origine === 'SITE' ? ', type à conseiller' : ''}`;
+export const quoiTout = (c: Pick<CommandeEspace, 'quantite' | 'nomType' | 'poids' | 'pretACuire' | 'origine'>): string =>
+  `${quoi(c)}, ${c.poids ? `${c.poids}, ` : ''}${etatPoulets(c.quantite, c.pretACuire)}${!c.nomType && c.origine === 'SITE' ? ', type à conseiller' : ''}`;
 
 /** La recherche envoie vers un écran avec la fiche à ouvrir. */
 export function useAOuvrir<T extends { id: number }>(liste: readonly T[] | undefined | null, ouvrir: (x: T) => void): void {

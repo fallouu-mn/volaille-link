@@ -316,7 +316,7 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
   .rg .act > * { justify-content: center; }
 }
 .commence .btn { width: 100%; }
-.nouveau { background: #f3f7f3; border-radius: 24px; padding: 4px 18px 18px; margin-top: 14px; }
+.nouveau { background: #f3f7f3; border-radius: 24px; padding: 16px 18px 18px; margin-top: 14px; }
 .plus-d summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .rg .act button:disabled { opacity: .4; cursor: default; }
 .part .m { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -342,6 +342,23 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 .pas3 .m { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 .pas3 small { display: block; color: var(--gris); font-size: 14.5px; line-height: 1.4; }
 @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
+/* Les lots : celui qu'on remplit est ouvert, les autres tiennent en une ligne. */
+.lot { border-top: 3px solid var(--brume); margin-top: 22px; padding-top: 6px; }
+.lot > label, .lot > fieldset, .lot > .deux, .lot > div, .lots .nouveau > * { margin-top: 16px; }
+.lots .nouveau > :first-child { margin-top: 0; }
+.lots .plus-d > * + * { margin-top: 16px; }
+.lots .somme { margin: 12px 0 0; }
+.lot h3 { margin: 12px 0 0; }
+.lot.ferme p { margin: 12px 0 0; overflow-wrap: anywhere; }
+.lot.ferme small { display: block; color: var(--gris); }
+.lots > .btn.clair { width: 100%; margin: 22px 0 0; }
+.lots > .btn.clair + .note { margin: 8px 0 18px; text-align: center; }
+.poids { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.poids legend { font-weight: 700; padding: 0; }
+.tir .poids label { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 400; }
+.tir .poids input { flex: 1; min-width: 0; margin: 0; }
+.resume { display: grid; gap: 10px; margin-top: 12px; }
+.resume > div { background: #f3f7f3; border-radius: 20px; padding: 14px 18px; display: grid; gap: 3px; overflow-wrap: anywhere; }
 /* Les plus petits téléphones : les boutons passent sous le texte, et les noms du menu ne se touchent pas. */
 @media (max-width: 360px) {
   .cadre .types .fl { width: 46px; min-height: 46px; }

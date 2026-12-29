@@ -10,11 +10,11 @@ import { CHROME, ouvrirNavigateur, servir, type Onglet } from './navigateur.ts';
 // L'espace de Babacar dans un vrai navigateur, avec des réponses d'essai : ni base, ni internet.
 const sauter = CHROME ? false : 'Chrome est introuvable sur ce PC : l’espace n’est pas contrôlé';
 const LA = new Date().toISOString();
-const offre: OffreEspace = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, visible: true,
+const offre: OffreEspace = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', eleveurActif: true, poids: null, stock: 60, stockReference: 60, prixEleveur: 3000, prixVente: 3500, photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, note: null, visible: true,
   disponibleLe: null, stockVerifieLe: LA, exemple: false, demandes: 0, gardes: 0, reservations: 0, compteLe: null, prevus: null, arrives: null, attentes: 2, enVente: true };
 const attend = (id: number, nom: string, telephone: string): ClientAPrevenir => ({ id, nom, telephone, langue: 'fr', demandeLe: LA, prevenuLe: null, message: `Bonjour ${nom}` });
 const livree: AvisADemander = { commandeId: 5, reference: 'VL-0005', nom: 'Awa', genre: 'PARTICULIER', telephone: '+221770001122', quantite: 1, region: 'DAKAR', livreeLe: LA, demandeLe: null, message: 'Bonjour Awa' };
-const COMMANDE: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Awa', nomClient: 'Awa', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet de chair', quantite: 10, pretACuire: false, occasion: 'ANNIVERSAIRE',
+const COMMANDE: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Awa', nomClient: 'Awa', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet de chair', poids: null, quantite: 10, pretACuire: false, occasion: 'ANNIVERSAIRE',
     lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null, statut: 'NOUVELLE', prixVente: 3500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50, creeLe: LA, confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 1,
     parts: [], sommes: [], reglements: [], total: 35000, coutEleveurs: 0, marge: 35000, avance: 0, quantiteRepartie: 0, repartitionComplete: false, recu: 0, reste: 35000, avanceManquante: 0, aRegler: 0 };
 const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 },
@@ -101,7 +101,7 @@ test('la vibration : une fois quand une commande est confirmée ou une somme not
   };
   const livree1 = de('LIVREE', { livreeLe: LA, prixVente: 3500 }), payee = de('TERMINEE', { livreeLe: LA, reste: 0, recu: 35000 }), confirmee = de('CONFIRMEE', { confirmeeLe: LA });
   // Avance reçue, il manquait des poulets : Babacar confirme lui-même.
-  const part = { offreId: 1, quantite: 10, prixEleveur: 3000, eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', typeId: 1, nomType: 'Poulet de chair' }, attendue = de('AVANCE_ATTENDUE', { parts: [part], repartitionComplete: true, quantiteRepartie: 10, recu: 17500, reste: 17500 });
+  const part = { offreId: 1, quantite: 10, prixEleveur: 3000, eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', typeId: 1, nomType: 'Poulet de chair', poids: null }, attendue = de('AVANCE_ATTENDUE', { parts: [part], repartitionComplete: true, quantiteRepartie: 10, recu: 17500, reste: 17500 });
   const SOMME = ['J’ai reçu le reste', 'Wave', 'Noter'];
   const [somme, confirmer, livrer, sans, calme] = await Promise.all([
     essayer(livree1, 'encaisser', payee, SOMME), essayer(attendue, 'confirmer', confirmee, ['Confirmer la commande', 'Oui, confirmer'], { offres: [{ ...part, stock: 60, prixVente: 3500 }] }), essayer({ ...confirmee, fraisTransport: 2000 }, 'livrer', de('LIVREE', { livreeLe: LA }), ['C’est livré']),
@@ -376,16 +376,16 @@ test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement
   const photo = await sharp({ create: { width: 60, height: 60, channels: 3, background: '#0b4a32' } }).jpeg().toBuffer(), jour = jourDakar(new Date(Date.now() + 5 * 86_400_000));
   try {
     for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) {
-      const o = await nav.onglet(l, h), choisir = (n: number) => o.lire(`document.querySelectorAll('.tir [name=prets]')[${n}].click()`);
+      const o = await nav.onglet(l, h), choisir = (n: number) => o.lire(`document.querySelectorAll('.tir [name^=prets]')[${n}].click()`);
       const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
       const partis = () => s.recus.filter((r) => r.methode === 'POST'), envoyer = async () => { await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.attendre(150); };
       await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
       // L'essai d'avant a laissé son brouillon dans ce navigateur.
-      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-poulets')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-lots')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name^=prets]')`);
       const texte = () => o.lire<string>(`document.querySelector('.tir').innerText.replace(/\\u00a0/g,' ')`);
       assert.match(await texte(), /Ces poulets sont :\s+Déjà disponibles\s+Pas encore prêts/); assert.doesNotMatch(await texte(), /plus tard|réserver/);
-      assert.deepEqual(await o.lire(`[document.querySelectorAll('.tir [name=prets]')[0].checked,!!document.querySelector('.tir [name=date]')]`), [true, false], 'disponibles au départ, sans date');
-      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(1) input', '3000'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(2) input', '3500');
+      assert.deepEqual(await o.lire(`[document.querySelectorAll('.tir [name^=prets]')[0].checked,!!document.querySelector('.tir [name=date]')]`), [true, false], 'disponibles au départ, sans date');
+      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir [name=poidsDe]', '1,5'); await ecrire('.tir [name=prixEleveur]', '3000'); await ecrire('.tir [name=prixVente]', '3500');
       const avant = partis().length;
       // Pas encore prêts : la date est obligatoire.
       await choisir(1); await o.attendre(60);
@@ -395,6 +395,7 @@ test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement
       // Il change d'avis : la date écrite ne part pas.
       if (l === 390) await choisir(0);
       // La photo d'exemple, et ce que le site écrira.
+      assert.equal(await o.lire(`document.querySelector('.tir .photo').checkVisibility()`), false, 'le facultatif attend sous « Plus de détails »'); await o.lire(`document.querySelector('.tir .lot > details summary').click()`);
       await donner(o, '.tir input[type=file]', photo, 'a.jpg', 'image/jpeg'); await o.jusqua(`document.querySelector('.tir [name=illustration]')`);
       assert.match(await texte(), /C’est une photo d’exemple, pas les vrais poulets\s+Le site écrira « Photo d’illustration »\./);
       assert.ok(await o.lire(`document.querySelector('.tir').scrollWidth<=document.querySelector('.tir').clientWidth&&[...document.querySelectorAll('.tir .choix label')].every(e=>e.getBoundingClientRect().height>=44)`), `${l} px`);
@@ -405,15 +406,16 @@ test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement
       const o = await nav.onglet(390, 844);
       await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
       // L'essai d'avant a laissé son brouillon dans ce navigateur.
-      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-poulets')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-lots')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name^=prets]')`);
       const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
-      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(1) input', '3000'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(2) input', '3500');
-      await o.lire(`document.querySelectorAll('.tir [name=prets]')[1].click()`); await o.attendre(60); await ecrire('.tir [name=date]', jour);
-      await o.lire(`document.querySelectorAll('.tir [name=prets]')[${n}].click()`); await o.attendre(60);
+      await ecrire('.tir [name=stock]', '20'); await ecrire('.tir [name=poidsDe]', '1,5'); await ecrire('.tir [name=prixEleveur]', '3000'); await ecrire('.tir [name=prixVente]', '3500');
+      await o.lire(`document.querySelectorAll('.tir [name^=prets]')[1].click()`); await o.attendre(60); await ecrire('.tir [name=date]', jour);
+      await o.lire(`document.querySelectorAll('.tir [name^=prets]')[${n}].click()`); await o.attendre(60);
       const avant = s.recus.length;
-      await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.attendre(300);
-      const envoi = s.recus.slice(avant).find((r) => r.methode === 'POST' && r.chemin === '/api/espace/offres');
-      assert.equal(JSON.parse(envoi!.corps).disponibleLe, attendu);
+      await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.jusqua(bouton('Mettre sur le site')); assert.equal(s.recus.slice(avant).some((r) => r.methode === 'POST'), false, 'rien ne part avant le résumé');
+      await o.lire(`${bouton('Mettre sur le site')}.click()`); await o.attendre(300);
+      const envoi = s.recus.slice(avant).find((r) => r.methode === 'POST' && r.chemin === '/api/espace/lots');
+      assert.equal(JSON.parse(envoi!.corps).lots[0].disponibleLe, attendu);
     }
   } finally { s.fermer(); }
 });

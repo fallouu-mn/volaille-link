@@ -11,7 +11,7 @@ before(async () => {
   base = await baseDeTest('socle');
   app = await creerApp(base);
   await base.query(`INSERT INTO eleveur (nom, telephone, adresse, zone, notes) VALUES ('ELEVEUR-SECRET', '+221771112233', 'ADRESSE-SECRETE', 'Keur Massar', 'NOTE-SECRETE')`);
-  await base.query(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente) VALUES (1, 1, '1,5 kg', 50, 50, 987651, 987652)`);
+  await base.query(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, ne_vers, sexe, note) VALUES (1, 1, '1,5 kg', 50, 50, 987651, 987652, current_date - 50, 'COQ', 'NOTE-SECRETE-DU-LOT')`);
 });
 after(async () => { await app?.close(); await base?.end(); });
 
@@ -28,7 +28,7 @@ test('aucune réponse publique ne contient un prix ou un éleveur', async () => 
 
 /** Les seuls champs que le site peut recevoir. Un champ de plus fait échouer le test, même avec un nom inoffensif. */
 const PERMIS = {
-  offre: ['disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
+  offre: ['ageSemaines', 'disponibleLe', 'id', 'nomFr', 'nomWo', 'photoIllustration', 'photoUrl', 'poids', 'sexe', 'stock', 'stockReference', 'stockVerifieLe', 'typeId', 'zone'],
   accueil: ['avis', 'disponibles', 'experience', 'fete', 'heureDebut', 'heureFin', 'moyensPaiement', 'photoLivraisonUrl', 'photoTravailUrl', 'photoUrl', 'seuilAvance', 'types', 'visageUrl', 'vocalTexteFr', 'vocalTexteWo', 'vocalUrl', 'whatsapp'], type: ['descriptionFr', 'descriptionWo', 'id', 'nomFr', 'nomWo', 'photoUrl', 'rare'],
   fete: ['code', 'confirmee', 'jour', 'nomFr', 'nomWo', 'texteFr', 'texteWo'], avis: ['genre', 'id', 'nom', 'texte', 'zone'], commande: ['lienWhatsApp', 'message', 'reference'], attente: ['enregistree'],
 };

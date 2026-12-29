@@ -13,7 +13,7 @@ import { NUMERO_REFUSE, parId, Refus, type ParId } from './refus.ts';
 
 // Lecture par la vue « offre_publique » uniquement : elle ne contient ni prix ni éleveur.
 const OFFRES = `SELECT id, type_id AS "typeId", nom_fr AS "nomFr", nom_wo AS "nomWo", zone, poids, stock, stock_reference AS "stockReference",
-  photo_url AS "photoUrl", photo_illustration AS "photoIllustration", disponible_le AS "disponibleLe", stock_verifie_le AS "stockVerifieLe"
+  photo_url AS "photoUrl", photo_illustration AS "photoIllustration", disponible_le AS "disponibleLe", stock_verifie_le AS "stockVerifieLe", age_semaines AS "ageSemaines", sexe
   FROM offre_publique`;
 const AUJOURDHUI = `(now() AT TIME ZONE 'Africa/Dakar')::date`;
 
@@ -37,9 +37,9 @@ const numeroValable = (saisi: string): string => {
 
 /** Le message déjà écrit pour Babacar, relu dans la base : le même envoi donne toujours la même réponse. */
 async function reponse(c: pg.PoolClient, ou: 'id' | 'cle_envoi', valeur: number | string): Promise<CommandeCreee | undefined> {
-  const l = (await c.query<{ reference: string; quantite: number; libre: boolean; nomFr: string | null; nomWo: string | null; pretACuire: boolean; occasion: Occasion | null; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
+  const l = (await c.query<{ reference: string; quantite: number; libre: boolean; poids: string | null; nomFr: string | null; nomWo: string | null; pretACuire: boolean; occasion: Occasion | null; zone: string | null; arrivage: string | null; nom: string; telephone: string; genre: GenreClient;
     lieu: string; region: Region; date: string | null; langue: 'fr' | 'wo'; avance: boolean; whatsapp: string }>(
-    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS libre, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", c.occasion, e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
+    `SELECT c.reference, c.quantite, c.offre_demandee_id IS NULL AS libre, c.poids, t.nom_fr AS "nomFr", coalesce(t.nom_wo, t.nom_fr) AS "nomWo", c.pret_a_cuire AS "pretACuire", c.occasion, e.zone, o.disponible_le AS arrivage, c.nom_donne AS nom, cl.telephone, coalesce(c.genre_donne, cl.genre) AS genre,
       c.lieu, c.region, c.date_souhaitee AS date, c.langue, c.quantite >= c.seuil_avance AS avance, r.whatsapp
     FROM commande c JOIN client cl ON cl.id = c.client_id CROSS JOIN reglage r LEFT JOIN type_poulet t ON t.id = c.type_id LEFT JOIN offre o ON o.id = c.offre_demandee_id LEFT JOIN eleveur e ON e.id = o.eleveur_id
     WHERE c.${ou} = $1`, [valeur])).rows[0];

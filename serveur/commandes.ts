@@ -1,6 +1,7 @@
 import type pg from 'pg';
 import { calculer, devinerRegion, jourDakar, NOMS_STATUT, normaliserNumeroClient, peutPasserA, repartir, stockRetire, suivrePaiement, type Region, type Statut } from '../partage/metier.ts';
 import type { CommandeEspace, Origine, PartEspace, SaisieCommande, Somme } from '../partage/modeles.ts';
+import { memePoids } from '../partage/poids.ts';
 import { NUMERO_REFUSE, Refus } from './refus.ts';
 import { varier } from './stock.ts';
 
@@ -11,12 +12,12 @@ type CommandeLue = Omit<CommandeEspace, 'total' | 'coutEleveurs' | 'marge' | 'av
 
 // Avant la confirmation, le prix de l'éleveur suit l'offre. Après, c'est celui copié dans la part.
 const LISTE = `SELECT c.id, c.reference, c.client_id AS "clientId", coalesce(c.nom_donne, cl.nom) AS nom, cl.nom AS "nomClient", cl.telephone, cl.genre, c.origine, c.exemple,
-  c.type_id AS "typeId", t.nom_fr AS "nomType", c.quantite, c.pret_a_cuire AS "pretACuire", c.occasion, c.lieu, c.region, c.date_souhaitee AS "dateSouhaitee", c.statut,
+  c.type_id AS "typeId", t.nom_fr AS "nomType", c.poids, c.quantite, c.pret_a_cuire AS "pretACuire", c.occasion, c.lieu, c.region, c.date_souhaitee AS "dateSouhaitee", c.statut,
   c.prix_vente AS "prixVente", c.livraison_client AS "livraisonClient", c.livraison_offerte AS "livraisonOfferte", c.frais_transport AS "fraisTransport", c.seuil_avance AS "seuilAvance",
   (SELECT o.disponible_le FROM offre o WHERE o.id = c.offre_demandee_id AND o.type_id = c.type_id AND o.retire_le IS NULL) AS "arrivageLe",
   c.cree_le AS "creeLe", c.confirmee_le AS "confirmeeLe", c.livree_le AS "livreeLe", c.annulee_le AS "annuleeLe", c.reservee_sur_id AS "reserveeSurId", c.version,
   coalesce((SELECT json_agg(json_build_object('offreId', p.offre_id, 'quantite', p.quantite, 'prixEleveur', CASE WHEN c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','RESERVEE') THEN o.prix_eleveur ELSE p.prix_eleveur END,
-    'eleveurId', e.id, 'nomEleveur', e.nom, 'zone', e.zone, 'typeId', o.type_id, 'nomType', ot.nom_fr) ORDER BY p.quantite DESC, p.offre_id)
+    'eleveurId', e.id, 'nomEleveur', e.nom, 'zone', e.zone, 'typeId', o.type_id, 'nomType', ot.nom_fr, 'poids', o.poids) ORDER BY p.quantite DESC, p.offre_id)
     FROM commande_part p JOIN offre o ON o.id = p.offre_id JOIN eleveur e ON e.id = o.eleveur_id JOIN type_poulet ot ON ot.id = o.type_id WHERE p.commande_id = c.id), '[]') AS parts,
   coalesce((SELECT json_agg(json_build_object('id', s.id, 'montant', s.montant, 'nature', s.nature, 'moyen', s.moyen, 'recuLe', s.recu_le, 'barreeLe', s.annule_le, 'raison', s.raison) ORDER BY s.id)
     FROM encaissement s WHERE s.commande_id = c.id), '[]') AS sommes,
@@ -45,18 +46,18 @@ export async function passer(c: pg.PoolClient, commande: Pick<CommandeEspace, 'i
 /** D'où viennent les poulets. Un arrivage pas encore confirmé n'est jamais proposé ; les exemples restent entre eux. */
 export const POSSIBLES = `o.retire_le IS NULL AND o.disponible_le IS NULL AND o.stock > 0 AND o.exemple = $1`;
 
-/** La répartition proposée. `memeType` : ne prend pas d'autre type sans que Babacar le demande. */
-export async function proposer(c: Lecteur, x: { quantite: number; typeId: number | null; offreId: number | null; exemple: boolean }, memeType: boolean): Promise<{ parts: { offreId: number; quantite: number }[]; prix: number | null }> {
+/** La répartition proposée. `memeType` : ne prend ni un autre type, ni un autre poids que celui du client, sans que Babacar le demande. */
+export async function proposer(c: Lecteur, x: { quantite: number; typeId: number | null; offreId: number | null; poids: string | null; exemple: boolean }, memeType: boolean): Promise<{ parts: { offreId: number; quantite: number }[]; prix: number | null }> {
   if (x.typeId === null) return { parts: [], prix: null };
   // Réservé sur un arrivage : rien n'est pris dans le stock d'aujourd'hui, seul le prix est proposé.
   const arrivage = x.offreId === null ? undefined : (await c.query<{ prix: number }>('SELECT prix_vente AS prix FROM offre WHERE id = $1 AND type_id = $2 AND disponible_le IS NOT NULL AND retire_le IS NULL', [x.offreId, x.typeId])).rows[0];
   if (arrivage) return { parts: [], prix: arrivage.prix };
-  const offres = (await c.query<{ offreId: number; typeId: number; disponible: number; prixEleveur: number; prixVente: number }>(
-    `SELECT o.id AS "offreId", o.type_id AS "typeId", o.stock AS disponible, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente" FROM offre o WHERE ${POSSIBLES}`, [x.exemple])).rows
-    .filter((o) => !memeType || o.typeId === x.typeId);
+  const offres = (await c.query<{ offreId: number; typeId: number; disponible: number; prixEleveur: number; prixVente: number; poids: string | null }>(
+    `SELECT o.id AS "offreId", o.type_id AS "typeId", o.stock AS disponible, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente", o.poids FROM offre o WHERE ${POSSIBLES}`, [x.exemple])).rows
+    .filter((o) => !memeType || (o.typeId === x.typeId && (x.poids === null || memePoids(o.poids, x.poids))));
   // L'offre choisie par le client d'abord, si elle suffit.
   const choisie = offres.find((o) => o.offreId === x.offreId && o.typeId === x.typeId && o.disponible >= x.quantite);
-  const parts = repartir(x.quantite, x.typeId, choisie ? [choisie] : offres);
+  const parts = repartir(x.quantite, x.typeId, choisie ? [choisie] : offres, x.poids);
   const prix = Math.max(0, ...parts.map((p) => offres.find((o) => o.offreId === p.offreId)!.prixVente));
   return { parts, prix: prix || null };
 }
@@ -99,10 +100,12 @@ export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine
       genre = CASE WHEN client.exemple AND NOT excluded.exemple THEN excluded.genre ELSE client.genre END,
       exemple = client.exemple AND excluded.exemple
     RETURNING id, xmax = 0 AS nouveau`, [nom, telephone, s.genre, exemple])).rows[0]!;
-  const { parts, prix } = await proposer(c, { ...s, exemple }, true);
-  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, genre_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, cle_envoi, seuil_avance, occasion)
-    SELECT $1, $2, $16, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), $15, r.seuil_avance, $17 FROM reglage r RETURNING id`,
-  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple, cleEnvoi, s.genre, s.occasion ?? null])).rows[0]!.id;
+  // Le poids du lot choisi est copié : il ne bouge plus dans cette commande.
+  const poids = s.offreId === null ? null : (await c.query<{ poids: string | null }>('SELECT poids FROM offre WHERE id = $1 AND type_id = $2', [s.offreId, s.typeId])).rows[0]?.poids ?? null;
+  const { parts, prix } = await proposer(c, { ...s, poids, exemple }, true);
+  const id = (await c.query<{ id: number }>(`INSERT INTO commande (client_id, nom_donne, genre_donne, type_id, offre_demandee_id, quantite, pret_a_cuire, lieu, region, date_souhaitee, langue, prix_vente, origine, exemple, reference, cle_envoi, seuil_avance, occasion, poids)
+    SELECT $1, $2, $16, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, coalesce($14, nouvelle_reference()), $15, r.seuil_avance, $17, $18 FROM reglage r RETURNING id`,
+  [client.id, nom, s.typeId, s.offreId, s.quantite, s.pretACuire, lieu, region, s.dateSouhaitee, s.langue, prix, origine, exemple, referenceExemple, cleEnvoi, s.genre, s.occasion ?? null, poids])).rows[0]!.id;
   await ecrireParts(c, { id, exemple }, parts);
   return { id, nouveauClient: client.nouveau ? client.id : null };
 }
@@ -149,7 +152,7 @@ export async function photographier(c: pg.PoolClient, ids: readonly number[]): P
     FROM commande c WHERE c.id = ANY($1::bigint[]) ORDER BY c.id`, [ids])).rows;
 }
 
-const CHAMPS = ['type_id', 'quantite', 'pret_a_cuire', 'lieu', 'region', 'date_souhaitee', 'statut', 'prix_vente', 'livraison_client', 'livraison_offerte', 'frais_transport',
+const CHAMPS = ['type_id', 'poids', 'quantite', 'pret_a_cuire', 'lieu', 'region', 'date_souhaitee', 'statut', 'prix_vente', 'livraison_client', 'livraison_offerte', 'frais_transport',
   'confirmee_le', 'livree_le', 'annulee_le', 'reservee_sur_id'] as const;
 
 /** « Annuler » : remet la commande comme avant, avec le stock. Une somme notée est barrée, pas effacée. */

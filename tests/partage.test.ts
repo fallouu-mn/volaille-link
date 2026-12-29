@@ -6,7 +6,7 @@ import { lireAdresseSite } from '../serveur/page.ts';
 import { adresseCarte, direAffiche, lienDirect, motsAffiche, siteEcrit, texteAffiche } from '../site/src/espace/affiche.ts';
 import { codeQr } from '../site/src/espace/qr.ts';
 
-const OFFRE: OffreEspace = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 7, nomEleveur: 'ELEVEUR-SECRET', zone: 'Keur Massar', eleveurActif: true, poids: '1,5 à 1,8 kg', stock: 1250, stockReference: 1300, prixEleveur: 3111, prixVente: 3777, photoUrl: null, photoIllustration: true, visible: true,
+const OFFRE: OffreEspace = { id: 1, typeId: 1, nomType: 'Poulet de chair', eleveurId: 7, nomEleveur: 'ELEVEUR-SECRET', zone: 'Keur Massar', eleveurActif: true, poids: '1,5 à 1,8 kg', ageSemaines: 7, sexe: 'COQ', note: 'NOTE-SECRETE', stock: 1250, stockReference: 1300, prixEleveur: 3111, prixVente: 3777, photoUrl: null, photoIllustration: true, visible: true,
   disponibleLe: null, stockVerifieLe: '2026-12-28T10:00:00Z', exemple: false, demandes: 0, gardes: 0, reservations: 0, compteLe: null, prevus: null, arrives: null, attentes: 0, enVente: true };
 const LE = new Date('2026-12-28T10:00:00Z');
 

@@ -1,4 +1,5 @@
 /** Règles de Volaille Link, partagées par le site et le serveur. Montants en francs CFA, toujours entiers. */
+import { memePoids } from './poids.ts';
 
 export const STATUTS = ['NOUVELLE', 'AVANCE_ATTENDUE', 'RESERVEE', 'CONFIRMEE', 'LIVREE', 'TERMINEE', 'ANNULEE'] as const;
 export type Statut = (typeof STATUTS)[number];
@@ -58,14 +59,15 @@ export function calculer(c: Commande): Compte {
   };
 }
 
-export interface StockEleveur { offreId: number; typeId: number; disponible: number; prixEleveur: number }
+export interface StockEleveur { offreId: number; typeId: number; disponible: number; prixEleveur: number; poids?: string | null }
 
-/** Le type demandé d'abord, puis le moins cher. Peut rester incomplet si le stock ne suffit pas. */
-export function repartir(quantite: number, typeVoulu: number, stocks: readonly StockEleveur[]): Part[] {
+/** Le type demandé d'abord, puis le poids demandé, puis le moins cher. Peut rester incomplet si le stock ne suffit pas. */
+export function repartir(quantite: number, typeVoulu: number, stocks: readonly StockEleveur[], poidsVoulu: string | null = null): Part[] {
+  const bonPoids = (s: StockEleveur): number => Number(poidsVoulu !== null && memePoids(s.poids ?? null, poidsVoulu));
   const parts: Part[] = [];
   let reste = quantite;
   const tri = stocks.filter((s) => s.disponible > 0).sort((a, b) =>
-    Number(b.typeId === typeVoulu) - Number(a.typeId === typeVoulu) || a.prixEleveur - b.prixEleveur || a.offreId - b.offreId);
+    Number(b.typeId === typeVoulu) - Number(a.typeId === typeVoulu) || bonPoids(b) - bonPoids(a) || a.prixEleveur - b.prixEleveur || a.offreId - b.offreId);
   for (const s of tri) {
     if (reste === 0) break;
     const pris = Math.min(reste, s.disponible);
@@ -271,6 +273,8 @@ export interface Demande {
   reference: string; quantite: number; type: string | null; pretACuire: boolean; zone: string | null; nom: string; telephone: string;
   /** « Restaurant », dans la langue du client. */
   genre: string;
+  /** Le poids du lot choisi, sinon null. */
+  poids: string | null;
   /** La date de l'arrivage réservé, sinon null. */
   arrivage: string | null;
   /** Une demande sans offre choisie : le type et la date peuvent manquer, le message le dit. */
@@ -289,6 +293,7 @@ export function messageClient(d: Demande, langue: Langue): string {
     m('Bonjour Babacar, je souhaite commander sur Volaille Link.', 'Salaamaalekum Babacar, bëgg naa komaande ci Volaille Link.'), '',
     `${m('Demande', 'Laaj')} : ${d.reference}`,
     `${m('Produit', 'Ginaar')} : ${quoi}, ${etatPoulets(d.quantite, d.pretACuire, langue)}`,
+    d.poids && `${m('Poids', 'Diisaay')} : ${m(d.poids, d.poids.replace(/\s+à\s+/, ' – '))}`,
     d.libre && !d.type && m('Type : conseillez-moi', 'Xeetu ginaar : digal ma'),
     d.occasion && `${m('Occasion', 'Ngir')} : ${d.occasion}`,
     d.zone && `${m('Zone de l’éleveur', 'Barab')} : ${d.zone}`,
