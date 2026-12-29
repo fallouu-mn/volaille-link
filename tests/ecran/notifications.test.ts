@@ -32,6 +32,8 @@ test('Réglages : activer, essayer, couper ; puis une vraie notification s’aff
   try {
     const o = await ouvrir(s.adresse, '/espace/reglages'), envois = () => s.recus.filter((r) => r.methode !== 'GET').map((r) => [r.methode, r.chemin, r.corps && JSON.parse(r.corps)]);
     await o.cmd('Browser.grantPermissions', { origin: s.adresse, permissions: ['notifications'] });
+    // La page est ouverte avant d'être rechargée : sinon Chrome refuse (« Not attached to an active page »).
+    await o.jusqua(`location.pathname==='/espace/reglages'&&document.readyState==='complete'`);
     await o.cmd('Page.reload'); await o.attendre(300);
     await o.jusqua(bouton('Activer'));
     assert.deepEqual(envois(), [], 'rien ne part, et rien n’est demandé, avant l’appui');
