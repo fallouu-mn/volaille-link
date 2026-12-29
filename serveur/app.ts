@@ -7,7 +7,7 @@ import limite from '@fastify/rate-limit';
 import fichiers from '@fastify/static';
 import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { routesActions } from './actions.ts';
-import { cleAdresse, confiance } from './adresse.ts';
+import { cleAdresse, confiance, direProxys } from './adresse.ts';
 import type { Base } from './base.ts';
 import { routesConnexion, sessionOuverte } from './connexion.ts';
 import { routesCommandes } from './espace-commandes.ts';
@@ -32,7 +32,7 @@ import { routesVocal } from './vocal.ts';
 
 const SITE = new URL('../site/dist/', import.meta.url);
 
-export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null; site?: URL; adresseSite?: string | null; notifications?: Notifications; essai?: Essai | null } = {}): Promise<FastifyInstance> {
+export async function creerApp(base: Base, options: { journal?: boolean; derriereProxy?: number; cloudinary?: Cloudinary | null; site?: URL; adresseSite?: string | null; notifications?: Notifications; essai?: Essai | null; /** Reçoit la mesure de PROXYS, sans aucune adresse. */ dire?: (phrase: string) => void } = {}): Promise<FastifyInstance> {
   // Nombre d'intermédiaires devant nous. 0 : on est sur le PC, pas en ligne.
   const proxys = options.derriereProxy ?? 0;
   const enLigne = proxys > 0;
@@ -66,6 +66,15 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     const { origin, host } = req.headers;
     return origin !== undefined && (origin === `${enLigne ? 'https' : 'http'}://${host}` || (!enLigne && origin === 'http://localhost:5173'));
   };
+
+  // PROXYS mesuré sur les vraies visites. Chaque phrase une seule fois, cinq au plus par démarrage : le journal ne raconte pas les visites.
+  const dites = new Set<string>(), { dire } = options;
+  if (enLigne && dire) app.addHook('onRequest', async (req) => {
+    const liste = req.headers['x-forwarded-for']?.toString();
+    if (!liste || dites.size >= 5) return;
+    const phrase = direProxys(proxys, req.socket.remoteAddress ?? '', liste, req.headers['cf-connecting-ip']?.toString());
+    if (!dites.has(phrase)) { dites.add(phrase); dire(phrase); }
+  });
 
   // La version d'essai en ligne : tout est derrière un mot de passe, avant même de regarder la page demandée.
   if (essai) await fermerEssai(app, base, essai, proxys);

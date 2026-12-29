@@ -28,7 +28,7 @@ try {
   console.log(vapid ? 'Notifications : prêtes' : vapid === undefined ? 'Notifications : les clés VAPID sont mal écrites, notifications désactivées' : 'Notifications : pas encore réglées, lancez « npm run cles-notifications »');
   const adresseSite = lireAdresseSite(process.env.ADRESSE_SITE);
   console.log(adresseSite ? `Adresse du site : ${adresseSite}` : adresseSite === undefined ? 'Adresse du site : ADRESSE_SITE est mal écrite, elle est ignorée. Exemple : https://exemple.sn' : 'Adresse du site : pas encore choisie, la carte ouvre WhatsApp');
-  const app = await creerApp(base, { journal: true, derriereProxy, cloudinary, adresseSite: adresseSite ?? null, notifications, essai });
+  const app = await creerApp(base, { journal: true, derriereProxy, cloudinary, adresseSite: adresseSite ?? null, notifications, essai, dire: (phrase) => console.log(phrase) });
   const port = Number(process.env.PORT ?? 8081);
   await app.listen({ port, host: enLigne ? '0.0.0.0' : '127.0.0.1' });
   console.log(`Serveur prêt sur http://localhost:${port}`);
