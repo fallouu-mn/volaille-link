@@ -10,14 +10,19 @@ export function FilMarge() {
   useLayoutEffect(() => {
     const s = svg.current!, page = s.parentElement!, trait = s.querySelector('path')!, fixe = calme();
     let demande = 0, long = 1;
-    const avancer = () => { demande = 0; trait.style.strokeDashoffset = String(1 - (fixe ? 1 : Math.max(0, Math.min(1, (pointe() - page.getBoundingClientRect().top) / long)))); };
+    /** Le fil des avis part de ce trait. Dès qu'il est à l'écran, le trait est descendu jusqu'à lui : on ne voit jamais un trou entre les deux. */
+    const jusquou = () => {
+      const p = pointe(), y = page.querySelector('.lien-m')?.getBoundingClientRect().top ?? -1;
+      return y <= p || y >= innerHeight * 1.3 ? p : y <= innerHeight ? y : p + ((innerHeight * 1.3 - y) / (innerHeight * 0.3)) * (innerHeight - p);
+    };
+    const avancer = () => { demande = 0; trait.style.strokeDashoffset = String(1 - (fixe ? 1 : Math.max(0, Math.min(1, (jusquou() - page.getBoundingClientRect().top) / long)))); };
     const defiler = () => { demande ||= requestAnimationFrame(avancer); };
     const tracer = () => {
       const p = page.getBoundingClientRect(), b = page.querySelector('.gros .btn')?.getBoundingClientRect(), x = s.clientWidth / 2, r = Math.min(x, 24);
       if (!b || !p.width) return;
       const y = b.top - p.top + b.height / 2;
-      long = y + b.left;
       trait.setAttribute('d', `M${x} 0V${y - r}Q${x} ${y} ${x + r} ${y}H${b.left}`);
+      long = trait.getTotalLength();
       avancer();
     };
     const veille = new ResizeObserver(tracer);

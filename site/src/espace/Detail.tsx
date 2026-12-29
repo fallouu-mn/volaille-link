@@ -9,6 +9,7 @@ import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
 import { Nombre, Sur, useDeuxAppuis, Volontaire } from './Gestes.tsx';
 import { nomOccasion } from '../../../partage/textes.ts';
 import { accord, ditJour, enDate, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoiTout, sansCoupure } from './mots.ts';
+import { ditLivree, Transport, transportInconnu } from './Livrer.tsx';
 import { Parts } from './Parts.tsx';
 import { ARegler, Reservation, type Agir } from './Reservation.tsx';
 import { Supprimer } from './Supprimer.tsx';
@@ -81,7 +82,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
   const { commande: c, saisie, changer, vider, recevoir } = useSaisie(id, lecture.valeur, lecture.relire);
   const [corriger, setCorriger] = useState(false);
   const [occupe, setOccupe] = useState(false);
-  const [ailleurs, setAilleurs] = useState(false);
+  const [ailleurs, setAilleurs] = useState(false), [livre, setLivre] = useState(false);
   if (!c || !lecture.valeur) return <Tiroir titre="Commande" fermer={fermer}><div className="attente"><Attente lecture={lecture} /></div></Tiroir>;
   const { offres, arrivage } = lecture.valeur;
 
@@ -188,7 +189,8 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
         <p className="avertit">L’avance est reçue, mais la commande n’est pas confirmée : un éleveur n’a plus assez de poulets. Refaites la répartition ci-dessus, ou annulez.</p>
         <Volontaire texte="Confirmer la commande" libre={complet && !trop && !occupe} question={`Confirmer ${poulets(c.quantite)} ?`} note="Ils seront retirés du stock." oui={`Oui, confirmer ${poulets(c.quantite)}`} faire={() => void agir('confirmer', 'Commande confirmée, stock mis à jour')} />
       </>}
-      {c.statut === 'CONFIRMEE' && <button type="button" className="btn or" disabled={occupe} onClick={() => void agir('livrer', (x) => (x.statut === 'TERMINEE' ? 'Livrée et payée' : 'Livraison notée'))}>C’est livré</button>}
+      {c.statut === 'CONFIRMEE' && (livre ? <Sur><Transport id={c.id} occupe={occupe} livrer={(fraisTransport) => agir('livrer', ditLivree, { fraisTransport })} /><button type="button" className="link" onClick={() => setLivre(false)}>Pas encore</button></Sur>
+        : <button type="button" className="btn or" disabled={occupe} onClick={() => { if (transportInconnu(c)) setLivre(true); else void agir('livrer', ditLivree); }}>C’est livré</button>)}
       {(c.statut === 'CONFIRMEE' || c.statut === 'RESERVEE') && c.reste > 0 && <Encaisser id={c.id} discret texte="J’ai reçu une somme" propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser('Somme notée')} />}
       {c.statut === 'LIVREE' && <>
         {c.recu > 0 && <p className="somme">Déjà reçu : {francs(c.recu)}</p>}

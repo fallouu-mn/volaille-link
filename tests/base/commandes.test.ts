@@ -55,6 +55,23 @@ test('déjà tout payé avant la livraison : livrer termine la commande', async 
   assert.equal((await agir(c, 'livrer')).commande.statut, 'TERMINEE');
 });
 
+test('le transport dit à la livraison change le bénéfice ; zéro reste possible ; annuler remet tout', async () => {
+  const t = await nouveauType(); await offre(t, 30);
+  const confirmee = async () => (await agir(await commander(t, 10), 'accepter')).commande;
+  let c = await confirmee();
+  assert.deepEqual([c.fraisTransport, c.marge], [0, 5000]);
+  for (const faux of [-1, 1.5, '2000', null]) await agir(c, 'livrer', { fraisTransport: faux }, 400);
+  const r = await agir(c, 'livrer', { fraisTransport: 2000 }); c = r.commande;
+  assert.deepEqual([c.statut, c.fraisTransport, c.marge, c.total], ['LIVREE', 2000, 3000, 35_000], 'le total du client ne change pas');
+  await annuler(r.action); c = await relire(c);
+  assert.deepEqual([c.statut, c.fraisTransport, c.marge], ['CONFIRMEE', 0, 5000]);
+  c = (await agir(c, 'livrer', { fraisTransport: 0 })).commande;
+  assert.deepEqual([c.statut, c.fraisTransport, c.marge], ['LIVREE', 0, 5000]);
+  // Sans réponse, le transport déjà écrit reste.
+  c = (await agir(await changer(await commander(t, 10), { fraisTransport: 1000 }), 'accepter')).commande;
+  assert.equal((await agir(c, 'livrer')).commande.fraisTransport, 1000);
+});
+
 test('300 poulets sur 3 éleveurs : chacun perd sa part, l’annulation la remet', async () => {
   const t = await nouveauType();
   const [a, b, d] = [await offre(t, 120, { prixEleveur: 3000 }), await offre(t, 90, { eleveurId: eleveurs[1], prixEleveur: 2900 }), await offre(t, 200, { eleveurId: eleveurs[2], prixEleveur: 3100 })];

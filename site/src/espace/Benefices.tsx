@@ -5,7 +5,7 @@ import { Barres, meilleure, nomBarre, Total } from './Barres.tsx';
 import { LigneDette } from './Dettes.tsx';
 import { Attente, useDonnees, useLecture } from './Donnees.tsx';
 import { pourExcel } from './excel.ts';
-import { accord, compte, enDate, enMois, francs, maj, MOYENS, nb, nomDuJour } from './mots.ts';
+import { accord, compte, ditGain, enDate, enDateCourte, enMois, francs, maj, MOYENS, nb, nomDuJour } from './mots.ts';
 import './tableau.css';
 
 const NOMS: Record<Periode, string> = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois', annee: 'Année' };
@@ -29,7 +29,7 @@ const Ecart = ({ b, p }: { b: LesBenefices; p: Periode }) => {
   if (b.avant.gagne <= 0) return null;
   const n = Math.round(((b.bilan.gagne - b.avant.gagne) / b.avant.gagne) * 100);
   // « −235 % » ou « +4 800 % » ne se comprennent pas : on donne le montant d'avant.
-  if (b.bilan.gagne < 0 || n > 999) return <p className="delta"><span>{maj(ditAvant(p, b.avant))} : {francs(b.avant.gagne)}</span></p>;
+  if (b.bilan.gagne < 0 || n > 999) return <p className="delta"><span>{maj(ditAvant(p, b.avant))} : {ditGain(b.avant.gagne, b.bilan.gagne < 0)}</span></p>;
   return <p className="delta"><svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d={n >= 0 ? 'M6.5 1 12 11H1z' : 'M6.5 12 1 2h11z'} fill="currentColor" /></svg><span>{n >= 0 ? '+' : '−'}{nb(Math.abs(n))}&nbsp;% par rapport à {ditAvant(p, b.avant)}</span></p>;
 };
 
@@ -93,14 +93,14 @@ function Tout({ b, par, setPar, toutes, setToutes, ouvrir }: { b: LesBenefices; 
             <tbody>{b.barres.filter((x) => x.commandes > 0).map((x) => <tr key={x.du}><td>{nomBarre(x, parMois)}</td><td className="d">{nb(x.poulets)}</td><td className={x.gagne < 0 ? 'd neg' : 'd'}>{francs(x.gagne)}</td></tr>)}</tbody></table></details></>}
       </section>
       <div className="g2">
-        <section className="bloc"><h2>Ce qui vous rapporte le plus</h2><div className="seg" role="group" aria-label="Classer par">{PAR.map(([c, n]) => <button type="button" key={c} aria-pressed={c === par} onClick={() => setPar(c)}>{n}</button>)}</div><Rangs rangs={b.classement[par]} /></section>
+        <section className="bloc"><h2>{k.gagne < 0 ? 'Ce qui vous coûte le plus' : 'Ce qui vous rapporte le plus'}</h2><div className="seg" role="group" aria-label="Classer par">{PAR.map(([c, n]) => <button type="button" key={c} aria-pressed={c === par} onClick={() => setPar(c)}>{n}</button>)}</div><Rangs rangs={k.gagne < 0 ? b.classement[par].toSorted((x, y) => x.gagne - y.gagne) : b.classement[par]} /></section>
         <section className="bloc"><h2>On vous doit encore</h2>{b.dettes.length ? <><Total montant={b.resteAEncaisser} /><p>{b.dettes.length > 1 ? `${nb(b.dettes.length)} commandes livrées, les plus anciennes d’abord` : '1 commande livrée'}</p>
           {b.dettes.slice(0, DETTES).map((d) => <LigneDette key={d.id} dette={d} />)}
           {b.dettes.length > DETTES && <details><summary>{b.dettes.length - DETTES > 1 ? `Voir les ${b.dettes.length - DETTES} autres` : 'Voir la dernière'}</summary>{b.dettes.slice(DETTES).map((d) => <LigneDette key={d.id} dette={d} />)}</details>}</> : <p className="vide">Tout est payé.</p>}</section>
       </div>
       <div className="g2">
         <section className="bloc cmds"><h2>Commandes comptées</h2>{b.commandes.length ? <table><thead><tr><th>Client</th><th>Livrée</th><th className="d">Vente</th><th className="d">Bénéfice</th></tr></thead>
-          <tbody>{(toutes ? b.commandes : b.commandes.slice(0, COURT)).map((c) => <tr key={c.id}><td><button type="button" onClick={() => ouvrir(c.id)}><b>{c.nom}</b><small>{nb(c.quantite)} × {c.nomType}</small></button></td><td className="cache">{enDate(c.jour)}</td><td className="d cache">{francs(c.vente)}</td><td className={c.gagne < 0 ? 'd neg' : 'd'}>{francs(c.gagne)}</td></tr>)}</tbody></table> : <p className="vide">Aucune commande livrée sur cette période.</p>}
+          <tbody>{(toutes ? b.commandes : b.commandes.slice(0, COURT)).map((c) => <tr key={c.id}><td><button type="button" onClick={() => ouvrir(c.id)}><b>{c.nom}</b><small>{nb(c.quantite)} × {c.nomType}</small></button></td><td className="cache jr">{enDateCourte(c.jour)}</td><td className="d cache">{francs(c.vente)}</td><td className={c.gagne < 0 ? 'd neg' : 'd'}>{francs(c.gagne)}</td></tr>)}</tbody></table> : <p className="vide">Aucune commande livrée sur cette période.</p>}
           {!toutes && b.commandes.length > COURT && <button type="button" className="bt d" onClick={() => setToutes(true)}>Voir les {nb(b.commandes.length)} commandes</button>}</section>
         <section className="bloc"><h2>Argent reçu</h2>{recu > 0 ? <><Total montant={recu} /><p>Noté pendant cette période, avances comprises.</p>
           <div className="rang">{b.recu.map((r) => <div key={r.moyen}><div className="l"><span>{MOYENS.find(([x]) => x === r.moyen)![1]}</span><b>{francs(r.montant)}</b></div><div className="p"><i style={{ width: `${(r.montant / b.recu[0]!.montant) * 100}%` }} /></div></div>)}</div></> : <p className="vide">Aucun argent reçu sur cette période.</p>}</section>

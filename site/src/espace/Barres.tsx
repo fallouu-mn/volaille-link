@@ -13,8 +13,8 @@ export const nomBarre = (b: Barre, parMois: boolean): string => (parMois ? maj(n
 /** Celle qui a le plus rapporté, ou null si aucune n'a rapporté. */
 export const meilleure = (l: readonly Barre[]): Barre | null => { const m = l.reduce<Barre | null>((a, b) => (!a || b.gagne > a.gagne ? b : a), null); return m && m.gagne > 0 ? m : null; };
 
-/** Un montant en grand. Très long, il rapetisse au lieu de sortir de son bloc. */
-export const Total = ({ montant, classe = 'tot' }: { montant: number; classe?: 'tot' | 'n' }) => <p className={montant < 0 ? `${classe} neg` : classe} style={{ '--signes': francs(montant).length } as CSSProperties}>{francs(montant)}</p>;
+/** Un montant en grand. Très long, il rapetisse au lieu de sortir de son bloc. Une perte est en rouge, sans signe moins : le titre dit déjà « perdu ». */
+export const Total = ({ montant, classe = 'tot' }: { montant: number; classe?: 'tot' | 'n' }) => <p className={montant < 0 ? `${classe} neg` : classe} style={{ '--signes': francs(Math.abs(montant)).length } as CSSProperties}>{francs(Math.abs(montant))}</p>;
 
 function sousLaBarre(b: Barre, i: number, nombre: number, parMois: boolean, serre: boolean): string {
   const jour = new Date(`${b.du}T12:00:00Z`);

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { taillesPhoto } from '../../../partage/babacar.ts';
 import { lienWhatsApp } from '../../../partage/metier.ts';
-import { EXPERIENCE, remplir } from '../../../partage/textes.ts';
+import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { Poulet } from '../Poulet.tsx';
 import { Assiette } from './Dessins.tsx';
@@ -54,18 +54,18 @@ function useFil() {
   return chemin;
 }
 
-/** « 5 ans », compté depuis l'année de ses débuts quand Babacar l'a donnée. */
-function useAns(): { ans: string } {
+/** « 7 ans », compté depuis l'année de ses débuts. `null` tant que Babacar ne l'a pas donnée : le site n'annonce alors aucun chiffre. */
+function useAns(): { ans: string } | null {
   const { t } = useLangue();
-  const n = useContenu().contenu?.accueil.experience ?? EXPERIENCE;
-  return { ans: remplir(t(n > 1 ? 'des_ans' : 'un_an'), { n }).replace(' ', '\u00a0') };
+  const n = useContenu().contenu?.accueil.experience;
+  return !n ? null : { ans: remplir(t(n > 1 ? 'des_ans' : 'un_an'), { n }).replace(' ', '\u00a0') };
 }
 
 /** Sa licence et son expérience, en deux mots, pour la page de l'expert. Sur l'accueil, sa phrase le dit déjà. */
 export function Reperes() {
   const { t } = useLangue();
   const ans = useAns();
-  return <ul className="reperes">{t('bab_r').map((r) => <li key={r}>{remplir(r, ans)}</li>)}</ul>;
+  return <ul className="reperes">{t('bab_r').map((r) => (ans || !r.includes('{ans}')) && <li key={r}>{remplir(r, ans ?? {})}</li>)}</ul>;
 }
 
 /** Sa grande photo, dans la taille qui suffit à l'écran. */
@@ -90,7 +90,7 @@ export function Babacar() {
   const lui = <>
     {a?.photoUrl && <Portrait url={a.photoUrl} loading="lazy" />}
     <div className="dit">
-      <p className="qui">{remplir(t('bab_p'), ans)}</p>
+      <p className="qui">{ans ? remplir(t('bab_p'), ans) : t('bab_sans')}</p>
       {a && <Voix accueil={a} />}
       <Heure />
       <Ecrire />

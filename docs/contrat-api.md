@@ -65,7 +65,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/commandes/{id}/encaisser` | `{ montant, moyen, jour }`. `jour` est facultatif, jamais dans le futur. L'avance complète confirme et retire le stock ; avant l'arrivée, elle donne RESERVEE |
 | POST | `/api/espace/commandes/{id}/confirmer` | avance complète, mais les poulets manquaient |
 | POST | `/api/espace/commandes/{id}/rouvrir` | AVANCE_ATTENDUE ou RESERVEE vers NOUVELLE, sans somme reçue |
-| POST | `/api/espace/commandes/{id}/livrer`, `/annuler` | statuts. Livrer une commande déjà payée la termine |
+| POST | `/api/espace/commandes/{id}/livrer`, `/annuler` | statuts. Livrer une commande déjà payée la termine. `livrer` accepte `fraisTransport` (facultatif, 0 ou plus) : le coût dit à la livraison remplace celui de la commande |
 | POST | `/api/espace/commandes/{id}/regler` | `{ note }`, facultative. « C'est réglé » |
 | POST | `/api/espace/commandes/{id}/reduire` | `{ quantite }`, plus petite. Une fois les poulets comptés, confirme aussi si l'avance est complète |
 | POST | `/api/espace/commandes/{id}/servir` | arrivage compté : donne ses poulets et confirme |

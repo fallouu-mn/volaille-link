@@ -129,9 +129,14 @@ for (const [l, h] of [[320, 640], [1280, 800]] as const) test(`« Mes poulets »
     await aller('/espace/reglages'); await o.jusqua(`document.querySelector('a[href="/espace/mes-poulets"]')`); await o.lire(`document.querySelector('a[href="/espace/mes-poulets"]').click()`);
     await o.jusqua(`document.querySelectorAll('[data-type]').length===3`); await propre(l);
     assert.match(await o.lire<string>(`document.querySelector('[data-type="9"]').innerText`), /Poulet Brahma[\s\S]*rare[\s\S]*Caché du site/);
+    // Au téléphone, les flèches attendent « Changer l'ordre » ; sur l'ordinateur, elles sont là.
+    const fleche = `document.querySelector('[aria-label="Descendre Poulet de chair"]').checkVisibility()`;
+    assert.equal(await o.lire(fleche), l > 760);
+    if (l < 760) { await toucher('Changer l’ordre'); await o.jusqua(fleche); await propre(l); }
     await o.lire(`document.querySelector('[aria-label="Descendre Poulet de chair"]').click()`); await o.jusqua(`document.querySelector('.toast.la')`);
     assert.deepEqual(envois(), [['POST /types/ranger', { ids: [2, 1, 9] }]]);
     await o.jusqua(`!document.querySelector('[aria-label="Descendre Poulet de chair"]').disabled`);
+    if (l < 760) { await toucher('Terminé'); await o.jusqua(`!${fleche}`); }
     await o.lire(`document.querySelector('[data-type="1"] .act button:last-child').click()`); await o.jusqua(`document.querySelector('[name=typeNom]')`); await propre(l);
     await ecrire('typeMots', 'Idéal au four.'); await o.lire(`document.querySelector('[name=visible]').click()`);
     await toucher('Enregistrer'); await o.jusqua(`!document.querySelector('.tir')`);

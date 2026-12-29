@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { tant } from '../../../partage/accords.ts';
 import { aVerifier as estAVerifier, etatPoulets, jourDakar } from '../../../partage/metier.ts';
-import type { Aujourdhui as LeJour, CommandeChangee, CommandeEspace, Fait, OffreEspace } from '../../../partage/modeles.ts';
+import type { Aujourdhui as LeJour, CommandeEspace, Eleveur, Fait, OffreEspace } from '../../../partage/modeles.ts';
 import { OCCASIONS, TEXTES } from '../../../partage/textes.ts';
 import { appeler } from './api.ts';
 import { APrevenir, attendent } from './APrevenir.tsx';
@@ -10,9 +10,10 @@ import { Barres, Total } from './Barres.tsx';
 import { LigneCommande } from './Commandes.tsx';
 import { LigneDette } from './Dettes.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
-import { accord, arrives, compte, ditJour, francs, ilYA, maj, nb, nomDuJour } from './mots.ts';
+import { accord, arrives, compte, ditGain, ditJour, francs, ilYA, maj, nb, nomDuJour } from './mots.ts';
 import { RappelsFetes } from './Fete.tsx';
 import { Chiffre } from './Gestes.tsx';
+import { useLivrer } from './Livrer.tsx';
 import { Vignette } from './Stocks.tsx';
 import './tableau.css';
 
@@ -35,17 +36,11 @@ function Demandes({ demandes }: { demandes: CommandeEspace[] }) {
 }
 
 function ALivrer({ commandes }: { commandes: CommandeEspace[] }) {
-  const { ouvrir, faire, dire } = useDonnees();
-  const [enCours, setEnCours] = useState<number | null>(null);
-  const livrer = async (c: CommandeEspace) => {
-    setEnCours(c.id);
-    try { await faire<CommandeChangee>((r) => (r.commande.statut === 'TERMINEE' ? 'Livrée et payée' : 'Livraison notée'), () => appeler<CommandeChangee>(`/espace/commandes/${c.id}/livrer`, 'POST', { version: c.version })); } catch (e) { dire(phraseErreur(e)); }
-    setEnCours(null);
-  };
+  const { ouvrir } = useDonnees(), { enCours, toucher, demande } = useLivrer();
   return <section className="bloc"><h2>À livrer aujourd’hui</h2>{commandes.map((c) => <div className="li" key={c.id}>
     <button type="button" className="m" onClick={() => ouvrir(c.id)}><b>{c.nom}</b><small>{ditQuoi(c)}<br />{c.lieu}{c.dateSouhaitee !== jourDakar() && <><br /><span className="av">{c.dateSouhaitee ? `Prévue ${ditJour(c.dateSouhaitee)}` : maj(ditJour(null))}</span></>}</small><strong>{c.reste ? `${francs(c.reste)} à recevoir` : 'Déjà payé'}</strong></button>
-    <button type="button" className="bt d" disabled={enCours !== null} onClick={() => void livrer(c)} aria-label={`C’est livré : ${c.nom}`}>C’est livré</button></div>)}
-    {!commandes.length && <p className="vide">Aucune livraison prévue aujourd’hui.</p>}</section>;
+    <button type="button" className="bt d" disabled={enCours !== null} onClick={() => toucher(c)} aria-label={`C’est livré : ${c.nom}`}>C’est livré</button></div>)}
+    {!commandes.length && <p className="vide">Aucune livraison prévue aujourd’hui.</p>}{demande}</section>;
 }
 
 /** Par type : ce qui est à vendre maintenant, et ce qui a déjà quitté le stock pour une commande confirmée. */
@@ -69,6 +64,21 @@ function Arrivages({ offres }: { offres: readonly OffreEspace[] }) {
     {!l.length && <p className="vide">Aucun arrivage prévu.</p>}{l.length > VUES && <Link className="bt d" to="/espace/stocks">Voir les {l.length} arrivages</Link>}</section>;
 }
 
+/** Tant qu'il n'y a pas de stock : les trois pas pour vendre, à la place des lignes sur les stocks. */
+function Debut({ eleveurs }: { eleveurs: readonly Eleveur[] }) {
+  const vrais = eleveurs.filter((e) => !e.exemple), un = vrais.length === 1 ? vrais[0] : undefined;
+  return (
+    <section className="bloc debut"><h2>Mettez vos poulets sur le site</h2>
+      <ol className="pas3">
+        <li className={vrais.length ? 'fait' : undefined}><span className="no" aria-hidden="true">{vrais.length ? '✓' : 1}</span><span className="m"><b>Votre éleveur</b><small>{un ? `${un.nom}, ${un.zone}` : vrais.length ? `${vrais.length} éleveurs` : 'Son nom et sa zone suffisent.'}</small></span>
+          {!vrais.length && <Link className="bt d prem" to="/espace/stocks" state={{ ajouter: true }}>Ajouter votre éleveur</Link>}</li>
+        <li><span className="no" aria-hidden="true">2</span><span className="m"><b>Ses poulets</b><small>Combien, à quel prix, et quand ils sont prêts.</small></span>
+          {vrais.length > 0 && <Link className="bt d prem" to="/espace/stocks" state={{ ajouter: true, eleveur: un?.id }}>Ajouter ses poulets</Link>}</li>
+        <li><span className="no" aria-hidden="true">3</span><span className="m"><b>Voir le site</b><small>Comme un client.</small></span><a className="bt d" href="/" target="_blank" rel="noopener">Voir le site</a></li>
+      </ol></section>
+  );
+}
+
 /** D'abord ce qui demande un geste, dans l'ordre où il presse. Ensuite ce qui est calme, une ligne par partie. L'argent à la fin. */
 export function Aujourdhui() {
   const { donnees, ouvrir, faire, fixer, dire } = useDonnees();
@@ -80,8 +90,10 @@ export function Aujourdhui() {
   const premiere = demandes[0], clients = new Set(demandes.map((c) => c.clientId)).size, gagne = semaine.reduce((t, b) => t + b.gagne, 0), aFaire = demandes.length + aLivrer.length > 0;
   const aVerifier = donnees.offres.filter((o) => estAVerifier(o));
   const deRetour = donnees.offres.filter((o) => o.attentes > 0 && o.enVente);
+  // Rien à vendre et rien d'annoncé : « Tous les stocks sont vérifiés » ne voudrait rien dire.
+  const vide = !donnees.offres.some((o) => !o.exemple && (o.stock > 0 || o.disponibleLe));
   const comptes = donnees.offres.filter((o) => o.disponibleLe && o.compteLe);
-  const calme = [!aFaire && 'Toutes les demandes ont une réponse.', !aFaire && 'Aucune livraison prévue aujourd’hui.', !aVerifier.length && 'Tous les stocks sont vérifiés.'].filter((x) => x !== false);
+  const calme = [!aFaire && 'Toutes les demandes ont une réponse.', !aFaire && 'Aucune livraison prévue aujourd’hui.', !aVerifier.length && !vide && 'Tous les stocks sont vérifiés.'].filter((x) => x !== false);
   const bon = (o: OffreEspace) => { faire('Stock vérifié', () => appeler<Fait>(`/espace/offres/${o.id}/verifier`, 'POST')).catch((e: unknown) => dire(phraseErreur(e))); };
   return (
     <div className="tb">
@@ -90,6 +102,7 @@ export function Aujourdhui() {
         <section className="une"><div><h2>{clients > 1 ? `${clients} clients attendent votre prix` : '1 client attend votre prix'}</h2><p>{demandes.length > 1 ? 'Le premier a écrit' : 'La demande est arrivée'} {ilYA(premiere.creeLe, true)}.</p></div>
           <button type="button" className="btn" onClick={() => ouvrir(premiere.id)}>{demandes.length > 1 ? 'Répondre au premier' : 'Donner le prix'}</button></section>
       )}
+      {vide && <Debut eleveurs={donnees.eleveurs} />}
       <RappelsFetes rappels={fetes} active={feteActive} />
       {aFaire && <div className="g2"><Demandes demandes={demandes} /><ALivrer commandes={aLivrer} /></div>}
       {comptes.length > 0 && <><h2>Arrivages à régler</h2><div className="bloc">{comptes.map((o) => (
@@ -110,9 +123,9 @@ export function Aujourdhui() {
       <Bloc titre="Réservées, poulets pas encore arrivés" commandes={enAttente.filter((c) => !comptes.some((o) => o.id === c.reserveeSurId))} />
       {calme.length > 0 && <ul className="calme">{calme.map((x) => <li key={x}>{x}</li>)}</ul>}
       <div className="g2">
-        <section className="bloc"><div className="tete"><div><h2>Gagné en 7 jours</h2><Total montant={gagne} /><p>Les 7 jours d’avant : {francs(gagneAvant)}</p></div><Link className="bt d" to="/espace/benefices">Voir les bénéfices</Link></div>
+        <section className="bloc"><div className="tete"><div><h2>{gagne < 0 ? 'Perdu en 7 jours' : 'Gagné en 7 jours'}</h2><Total montant={gagne} /><p>Les 7 jours d’avant : {ditGain(gagneAvant, gagne < 0)}</p></div><Link className="bt d" to="/espace/benefices">Voir les bénéfices</Link></div>
           {semaine.some((b) => b.commandes > 0) ? <Barres barres={semaine} hauteur={190} axe={false} /> : <p className="vide">Aucune livraison ces 7 jours.</p>}
-          <p className="pied">Depuis le début du mois : <b className={gagneCeMois < 0 ? 'neg' : undefined}>{francs(gagneCeMois)}</b>, {compte(pouletsCeMois, 'poulet')} {accord(pouletsCeMois, 'livré')}.</p></section>
+          <p className="pied">Depuis le début du mois : <b className={gagneCeMois < 0 ? 'neg' : undefined}>{ditGain(gagneCeMois, gagne < 0)}</b>, {compte(pouletsCeMois, 'poulet')} {accord(pouletsCeMois, 'livré')}.</p></section>
         <section className="bloc"><h2>On vous doit encore</h2>{dettes.length ? <><Total montant={resteAEncaisser} />{dettes.slice(0, 3).map((d) => <LigneDette key={d.id} dette={d} />)}{dettes.length > 3 && <Link className="lien" to="/espace/benefices">Voir les {dettes.length} commandes</Link>}</> : <p className="vide">Tout est payé.</p>}</section>
       </div>
       <div className="g2"><VosPoulets offres={donnees.offres} reserves={reserves} /><Arrivages offres={donnees.offres} /></div>

@@ -320,17 +320,34 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 .plus-d summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .rg .act button:disabled { opacity: .4; cursor: default; }
 .part .m { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cadre .ranger { display: none; min-height: 44px; border-radius: 99px; padding: 0 18px; background: #fff; font-weight: 700; margin-bottom: 14px; }
+.cadre .ranger[aria-pressed=true] { background: var(--nuit); color: #fff; }
 @media (max-width: 760px) {
-  .rg[data-type] { flex-wrap: wrap; }
-  .rg[data-type] .act { flex: 1 0 100%; flex-direction: row; }
-  .rg[data-type] .act button { flex: 1 1 0; }
-  .rg[data-type] .act button:last-child { flex-grow: 2; }
+  .cadre .ranger { display: inline-flex; align-items: center; }
+  .cadre .types.ordre .mod, .cadre .types:not(.ordre) .fl { display: none; }
+  .types .rg { flex-wrap: nowrap; }
+  .types .rg .act { flex: none; flex-direction: row; flex-wrap: nowrap; }
+  .cadre .types .fl { width: 52px; min-height: 52px; padding: 0; font-size: 22px; }
+  /* Pendant qu'il range, le nom suffit. */
+  .types.ordre .m small { display: none; }
+  .types.ordre .vig { width: 52px; height: 52px; }
 }
+/* Le transport demandé à la livraison, et les trois premiers pas. */
+.transport .btn { width: 100%; margin-top: 14px; }
+.transport .nu { width: 130px; }
+.pas3 { list-style: none; margin: 14px 0 0; padding: 0; }
+.pas3 li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 0; border-top: 1px solid var(--trait); }
+.pas3 .no { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--mais); font: 800 22px/1 var(--titres); }
+.pas3 .fait .no { background: var(--s1); color: #fff; }
+.pas3 .m { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.pas3 small { display: block; color: var(--gris); font-size: 14.5px; line-height: 1.4; }
 @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
 /* Les plus petits téléphones : les boutons passent sous le texte, et les noms du menu ne se touchent pas. */
 @media (max-width: 360px) {
-  .rg:has(> .act) { flex-wrap: wrap; }
-  .rg .act { flex: 1 0 100%; flex-direction: row; }
+  .cadre .types .fl { width: 46px; min-height: 46px; }
+  .types.ordre .rg { gap: 10px; }
+  .bloc:not(.types) > .rg:has(> .act) { flex-wrap: wrap; }
+  .bloc:not(.types) > .rg .act { flex: 1 0 100%; flex-direction: row; }
   .tabs { grid-template-columns: repeat(5, auto); }
   .tabs a { font-size: 12px; padding: 6px 3px; }
 }
@@ -358,7 +375,7 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 .regl.la-f { background: #eaf6ed; }
 .regl em { display: inline-block; font-style: normal; font-weight: 700; font-size: 14px; background: var(--vert); color: #fff; border-radius: 99px; padding: 2px 11px; margin-left: 10px; }
 .regl.la-f .act button { background: #fff; }
-.tb .une + .rappels-f { margin-top: 18px; }
+.tb .une + .rappels-f, .tb .debut + .rappels-f, .tb .une + .debut { margin-top: 18px; }
 .tb section.rappels-f .li { flex-wrap: wrap; }
 .tb section.rappels-f .li:first-child { padding-top: 0; }
 .tb section.rappels-f .li .m { flex: 1 1 230px; min-height: 0; }
@@ -372,4 +389,6 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 .haut-f button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 .haut-f .lg { display: flex; background: var(--brume); border-radius: 99px; }
 .haut-f [aria-pressed=true], .haut-f .fermer-f { background: var(--nuit); color: #fff; }
+.apercu-fete .toast { position: static; transform: none; width: auto; margin: 0 max(16px, 3vw) 12px; }
+.apercu-fete .toast:not(.la) { display: none; }
 .note-f { margin: 0; padding: 12px max(16px, 3vw); }

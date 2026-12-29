@@ -104,7 +104,7 @@ test('la vibration : une fois quand une commande est confirmée ou une somme not
   const part = { offreId: 1, quantite: 10, prixEleveur: 3000, eleveurId: 1, nomEleveur: 'Modou', zone: 'Keur Massar', typeId: 1, nomType: 'Poulet de chair' }, attendue = de('AVANCE_ATTENDUE', { parts: [part], repartitionComplete: true, quantiteRepartie: 10, recu: 17500, reste: 17500 });
   const SOMME = ['J’ai reçu le reste', 'Wave', 'Noter'];
   const [somme, confirmer, livrer, sans, calme] = await Promise.all([
-    essayer(livree1, 'encaisser', payee, SOMME), essayer(attendue, 'confirmer', confirmee, ['Confirmer la commande', 'Oui, confirmer'], { offres: [{ ...part, stock: 60, prixVente: 3500 }] }), essayer(confirmee, 'livrer', de('LIVREE', { livreeLe: LA }), ['C’est livré']),
+    essayer(livree1, 'encaisser', payee, SOMME), essayer(attendue, 'confirmer', confirmee, ['Confirmer la commande', 'Oui, confirmer'], { offres: [{ ...part, stock: 60, prixVente: 3500 }] }), essayer({ ...confirmee, fraisTransport: 2000 }, 'livrer', de('LIVREE', { livreeLe: LA }), ['C’est livré']),
     essayer(livree1, 'encaisser', payee, SOMME, { prepare: 'delete Navigator.prototype.vibrate;window.__v=[];' }), essayer(livree1, 'encaisser', payee, SOMME, { calme: true })]);
   assert.deepEqual([somme, confirmer, livrer, sans, calme], [[40], [40], [], [], []]);
 });
@@ -300,7 +300,7 @@ test('les fêtes : activer demande d’abord la date, remplacer demande son acco
       await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage.clear()` });
       await o.cmd('Page.navigate', { url: `${s.adresse}/espace/reglages` });
       await o.jusqua(`document.querySelectorAll('.regl.fe').length===7`);
-      assert.deepEqual(await o.lire(`[...document.querySelectorAll('.regl.fe em')].map(e=>e.parentElement.textContent)`), [`La KoritéActiveSur le site jusqu’au ${await o.lire(`new Date('${proche}T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'})`)} ${proche.slice(0, 4)}`], 'on voit tout de suite laquelle est active');
+      assert.deepEqual(await o.lire(`[...document.querySelectorAll('.regl.fe em')].map(e=>e.parentElement.textContent)`), [`La KoritéActiveSur le site jusqu’au ${await o.lire(`new Date('${proche}T12:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'})`)} ${proche.slice(0, 4)}, date à confirmer`], 'on voit tout de suite laquelle est active');
       assert.deepEqual(await o.lire(`(()=>{const t=[...document.querySelectorAll('.regl.fe button')].filter(b=>b.getBoundingClientRect().height<44).map(b=>b.textContent);if(document.documentElement.scrollWidth>innerWidth)t.push('déborde');return t})()`), []);
       // La date est passée : on la demande, rien ne part.
       await toucher('Activer : La Tabaski'); await o.jusqua(`document.querySelector('.tir input[type=date]')`);
@@ -321,6 +321,8 @@ test('les fêtes : activer demande d’abord la date, remplacer demande son acco
       await toucher('Voir comme un client : Le Grand Magal'); await o.jusqua(`document.querySelector('.apercu-fete .fete.f-magal .defile svg')`);
       assert.match(await o.lire<string>(`document.querySelector('.apercu-fete').innerText`), /Rien n’est sur le site tant que vous n’activez pas[^]*Le Grand Magal[^]*selon la\u00a0lune/);
       assert.equal(await o.lire(`document.querySelector('.apercu-fete').scrollWidth>innerWidth`), false);
+      // Le message « L'anniversaire est sur le site » ne cache pas l'aperçu.
+      assert.equal(await o.lire(`[...document.querySelectorAll('.toast.la')].filter(e=>{const b=e.getBoundingClientRect();return b.height&&getComputedStyle(e).position==='fixed'}).length`), 0);
       await toucher('Wolof'); await o.jusqua(`document.querySelector('.apercu-fete h2').textContent.includes('Màggal')`); await toucher('Fermer'); await o.jusqua(`!document.querySelector('.apercu-fete')`);
       assert.equal(envois().length, 2, 'l’aperçu n’envoie rien');
       await toucher('Arrêter : La Korité'); await o.attendre(100); assert.equal(envois()[2]![0], 'POST KORITE/arreter');

@@ -127,7 +127,8 @@ export function Fete({ fete, offres, langue, commander }: { fete: FetePublique; 
   const reste = fete.jour ? joursEntre(aujourdhui, fete.jour) : null;
   // Sans nom en wolof, « Autre fête » ne se montre pas en wolof, plutôt que de montrer du français.
   if (!titre.length || (reste !== null && reste < 0)) return null;
-  const a = AMBIANCES[fete.code], arrivages = offres.filter((o) => o.disponibleLe && o.stock > 0).sort((x, y) => x.disponibleLe!.localeCompare(y.disponibleLe!)).slice(0, 3);
+  // Des poulets prêts après la fête ne servent à rien pour elle.
+  const a = AMBIANCES[fete.code], arrivages = offres.filter((o) => o.disponibleLe && o.stock > 0 && (!fete.jour || o.disponibleLe < fete.jour)).sort((x, y) => x.disponibleLe!.localeCompare(y.disponibleLe!)).slice(0, 3);
   const quand = fete.jour && remplir(dit(fete.code === 'FIN_ANNEE' ? 'f_avant' : ['ANNIVERSAIRE', 'AUTRE'].includes(fete.code) || fete.confirmee ? 'f_le' : 'f_vers'), { date: enDate(fete.jour, langue) });
   return (
     <section className={`fete f-${a.nom}${vu ? ' vu' : ''}`} ref={partie}>

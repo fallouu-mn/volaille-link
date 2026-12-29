@@ -34,7 +34,7 @@ export function lirePoulet(f: FormData): SaisieType {
 export function MesPoulets() {
   const { donnees, faire, dire } = useDonnees();
   const [ouvert, setOuvert] = useState<TypePoulet | 'nouveau' | null>(null);
-  const [occupe, setOccupe] = useState(false);
+  const [occupe, setOccupe] = useState(false), [ordre, setOrdre] = useState(false);
   const types = donnees?.types ?? [];
   const bouger = (i: number, pas: number) => {
     const ids = types.map((t) => t.id);
@@ -47,8 +47,10 @@ export function MesPoulets() {
       <Link className="link" to="/espace/reglages">Retour aux réglages</Link>
       <div className="tt"><h1>Mes poulets</h1><button type="button" className="btn or" onClick={() => setOuvert('nouveau')}>Créer un nouveau poulet</button></div>
       <p className="note haut">Le client voit leur nom et leur description, dans cet ordre.</p>
+      {/* Sur téléphone, les flèches ne se montrent que pendant qu'on range. Sur ordinateur, elles ont la place. */}
+      {types.length > 1 && <button type="button" className="ranger" aria-pressed={ordre} onClick={() => setOrdre(!ordre)}>{ordre ? 'Terminé' : 'Changer l’ordre'}</button>}
       {!donnees ? <Attente /> : (
-        <div className="bloc">
+        <div className={ordre ? 'bloc types ordre' : 'bloc types'}>
           {types.map((t, i) => {
             const stock = donnees.offres.reduce((n, o) => n + (o.typeId === t.id && !o.disponibleLe ? o.stock : 0), 0);
             return (
@@ -56,9 +58,9 @@ export function MesPoulets() {
                 <span className="vig" style={{ background: fondPoulet(t.id, 1) }}>{t.photoUrl ? <img src={t.photoUrl} alt="" loading="lazy" /> : <Poulet typeId={t.id} />}</span>
                 <span className="m"><b>{t.nomFr}</b><small>{stock ? `${poulets(stock)} en stock` : 'Pas de stock'}{t.rare && ', rare'}</small>{t.masque && <small className="alerte">Caché du site</small>}</span>
                 <span className="act">
-                  <button type="button" aria-label={`Monter ${t.nomFr}`} disabled={!i || occupe} onClick={() => bouger(i, -1)}>↑</button>
-                  <button type="button" aria-label={`Descendre ${t.nomFr}`} disabled={i === types.length - 1 || occupe} onClick={() => bouger(i, 1)}>↓</button>
-                  <button type="button" onClick={() => setOuvert(t)}>Modifier</button>
+                  <button type="button" className="fl" aria-label={`Monter ${t.nomFr}`} disabled={!i || occupe} onClick={() => bouger(i, -1)}>↑</button>
+                  <button type="button" className="fl" aria-label={`Descendre ${t.nomFr}`} disabled={i === types.length - 1 || occupe} onClick={() => bouger(i, 1)}>↓</button>
+                  <button type="button" className="mod" onClick={() => setOuvert(t)}>Modifier</button>
                 </span>
               </div>
             );

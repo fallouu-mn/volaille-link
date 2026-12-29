@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { etatOffre } from '../../../partage/metier.ts';
 import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace, SaisieEleveur, TypePoulet } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
@@ -7,6 +7,7 @@ import { appeler } from './api.ts';
 import { APrevenir, attendent } from './APrevenir.tsx';
 import { Arrivee, Reservations } from './Arrivage.tsx';
 import { Formulaire } from './Brouillon.tsx';
+import { FicheEleveur } from './Eleveurs.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { accord, arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { Chiffre } from './Gestes.tsx';
@@ -19,12 +20,12 @@ import { Tiroir } from './Tiroir.tsx';
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
 type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes' | 'partager' | 'ajoute';
-type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
+type Ouvert = { quoi: 'ajout'; eleveur?: number | undefined } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
   const { donnees, commande } = useDonnees();
-  const { state, pathname } = useLocation() as { state: { ajouter?: boolean } | null; pathname: string }, aller = useNavigate();
-  const [choisi, setOuvert] = useState<Ouvert>(state?.ajouter ? { quoi: 'ajout' } : null);
+  const { state, pathname } = useLocation() as { state: { ajouter?: boolean; eleveur?: number } | null; pathname: string }, aller = useNavigate();
+  const [choisi, setOuvert] = useState<Ouvert>(state?.ajouter ? { quoi: 'ajout', eleveur: state.eleveur } : null);
   // « Ajouter des poulets » depuis « Aujourd'hui » : une seule fois, pas à chaque retour en arrière.
   useEffect(() => { if (state?.ajouter) void aller(pathname, { replace: true, state: null }); }, [aller, pathname, state]);
   // Une commande ouverte depuis la liste des réservations prend la place du panneau. En la fermant, on y revient.
@@ -52,7 +53,8 @@ export function Stocks() {
           <div className="bloc stocks">{lignes(par(true))}{!par(true).length && <p className="vide-e">Aucun arrivage prévu.</p>}</div>
         </>
       )}
-      {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} fini={(offre) => setOuvert({ quoi: 'ajoute', offre })} />}
+      {ouvert?.quoi === 'ajout' && donnees && (donnees.eleveurs.some((e) => !e.exemple) ? <Ajout eleveur={ouvert.eleveur} fermer={fermer} fini={(offre) => setOuvert({ quoi: 'ajoute', offre })} />
+        : <FicheEleveur key="debut" debut eleveur={null} fermer={fermer} suite={(eleveur) => setOuvert({ quoi: 'ajout', eleveur })} />)}
       {ouvert?.quoi === 'ajoute' && <Ajoute id={ouvert.offre.id} fermer={fermer} />}
       {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} prevenir={() => setOuvert({ quoi: 'prevenir', offre: ouvert.offre })} />}
       {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} regler={() => setOuvert({ quoi: 'reservations', offre: ouvert.offre })} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
@@ -146,7 +148,7 @@ function Ajoute({ id, fermer }: { id: number; fermer: () => void }) {
   );
 }
 
-function Ajout({ fermer, fini }: { fermer: () => void; fini: (offre: OffreEspace) => void }) {
+function Ajout({ eleveur, fermer, fini }: { eleveur: number | undefined; fermer: () => void; fini: (offre: OffreEspace) => void }) {
   const { donnees, faire } = useDonnees();
   const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {}, 'poulets');
   const [type, setType] = useState('');
@@ -173,7 +175,6 @@ function Ajout({ fermer, fini }: { fermer: () => void; fini: (offre: OffreEspace
       fini((await faire(offre.disponibleLe ? 'Arrivage ajouté' : `${stock} ${accord(stock, 'poulet')} ${accord(stock, 'ajouté')}`, () => appeler<Fait & { offre: OffreEspace }>('/espace/offres', 'POST', offre))).offre);
     });
   };
-  if (!eleveurs.length) return <Tiroir titre="Ajouter des poulets" fermer={fermer}><p className="note">Ajoutez d’abord un éleveur : ses poulets seront rangés sous son nom, pour vous seul.</p><Link className="btn or" to="/espace/eleveurs">Aller aux éleveurs</Link></Tiroir>;
   return (
     <Tiroir titre="Ajouter des poulets" fermer={fermer}>
       <Formulaire cle="poulets" onSubmit={valider} onInput={() => setErreur('')}>
@@ -181,7 +182,7 @@ function Ajout({ fermer, fini }: { fermer: () => void; fini: (offre: OffreEspace
         {photo && <Illustration />}
         <div className="deux">
           <label>Type<select name="type" value={choix} onChange={(e) => setType(e.target.value)}>{types.map((t) => <option key={t.id} value={t.id}>{t.nomFr}{t.masque && ' (caché)'}</option>)}<option value="+">+ Créer un nouveau poulet</option></select></label>
-          <label>Éleveur<select name="eleveur">{eleveurs.map((x) => <option key={x.id} value={x.id}>{x.nom}, {x.zone}</option>)}</select></label>
+          <label>Éleveur<select name="eleveur" defaultValue={eleveur}>{eleveurs.map((x) => <option key={x.id} value={x.id}>{x.nom}, {x.zone}</option>)}</select></label>
         </div>
         {choix === '+' && <div className="nouveau"><ChampsPoulet /></div>}
         <div className="deux">

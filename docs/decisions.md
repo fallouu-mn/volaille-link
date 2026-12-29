@@ -55,7 +55,7 @@
 | Exemples | `npm run demo` et `npm run demo:enlever`. Chaque ligne est marquée `exemple`, numéros EX-. Jamais sur le site, jamais mélangés aux vraies commandes. L'ajout est refusé en ligne | Les enlever sans toucher aux vraies données |
 | Offre épuisée | « Épuisé pour le moment », à la place de « Bientôt de retour » du cahier des charges | On ne promet pas un retour qui n'est pas prévu |
 | Parties vides du site | Sans photo, avis, vocal ou fête, la partie n'apparaît pas. Une fête sans titre en wolof ne s'affiche pas en wolof | Rien de provisoire en ligne |
-| Parcours de Babacar | Licence en agro-industrie et 5 ans d'expérience dans la volaille, rien d'autre : ni école, ni année, ni « certifié », ni « ingénieur ». Phrase entière sur l'accueil, deux repères sur la page de l'expert seulement. Le « 5 » est écrit dans `partage/textes.ts` : à changer chaque année | Vraies informations données par Fallou le 27 décembre 2026 |
+| Parcours de Babacar | Licence en agro-industrie, et ses années d'expérience seulement quand il a donné l'année de ses débuts. Rien d'autre : ni école, ni « certifié », ni « ingénieur ». Phrase entière sur l'accueil, repères sur la page de l'expert seulement | Vraies informations données par Fallou le 27 décembre 2026 |
 | Carte de livraison | OpenFreeMap (données OpenStreetMap, gratuit, sans clé, sans garantie) avec `maplibre-gl`, dans des fichiers à part chargés près de la section. Le site n'autorise que `https://tiles.openfreemap.org` en plus de lui-même | Accepté par Fallou. Rien ne ralentit l'ouverture |
 | Carte de secours | La carte dessinée reste si le service ne répond pas en 7 secondes, sans message. Économie de données ou réseau lent (2G, 3G) : dessin et bouton « Ouvrir la carte » | Le texte à côté dit déjà tout |
 | Contenu de la carte | Régions de la maquette, Dakar en orange, routes et noms des lieux. Jamais d'éleveur. Au bord de la mer, la vraie côte corrige le dessin simplifié : sans ça, le Plateau semblait hors de la livraison gratuite. Les quartiers de Dakar sont écrits dans `fond.ts` | Demandé par Fallou. Le service ne donne les quartiers que de très près |
@@ -110,7 +110,7 @@
 | Vocal de Babacar | Converti en MP3 par Cloudinary avant d'être gardé, sans nouvelle dépendance. Babacar écoute ce MP3, pas son fichier. Le bouton de publication attend qu'il l'ait lancé. Toujours avec son texte, dans les deux langues | Un vocal WhatsApp (Opus) ne se lit pas sur tous les iPhone, et tout le monde ne peut pas écouter |
 | Lieu caché dans un vocal | Le nom et la position écrits par le téléphone sont effacés avant l'envoi (M4A, 3GP, MP3, AAC) | Un iPhone nomme ses enregistrements d'après le lieu : ça pourrait être celui d'un éleveur |
 | Cadre des photos de Babacar | Visage 4:5, au travail 3:2, en livraison carré, les mêmes formes dans l'espace et sur le site | L'aperçu montre exactement ce qui sera publié |
-| Années d'expérience | Année en cours moins l'année des débuts. Sans année : les 5 ans donnés par Fallou (`EXPERIENCE`, `partage/textes.ts`) | Le site compte seul |
+| Années d'expérience | Année en cours moins l'année des débuts. Sans année : aucun chiffre (demandé par Fallou le 29 décembre 2026, « 5 ans » n'était pas le vrai) | Le site compte seul |
 | Photo de Babacar, sa place | Ordinateur : à droite de sa phrase, il regarde vers elle. Téléphone : après son nom, puis le vocal, puis la phrase. Le fil orange passe alors dans la marge | Choix de Fallou. Le visage n'est ni coupé, ni couvert |
 | Code QR | Écrit dans le projet (`site/src/espace/qr.ts`), sans dépendance. 99 textes sur 99 relus par un autre programme (jsQR) | Un petit besoin, pas une bibliothèque de plus |
 | Ce que le QR ouvre | Sur l'image d'une offre : WhatsApp. Sur la carte : le site quand il a son adresse, écrite aussi sur la carte ; WhatsApp en attendant, et Réglages dit d'attendre avant d'imprimer beaucoup | Demandé par Fallou. Une carte imprimée ne se corrige pas |
@@ -149,6 +149,11 @@
 | Avis sur l'accueil | Trois au plus, un à la fois, avec pause, flèches et glissement du doigt. Un seul avis : rien ne défile. Aucun : pas de partie | Demandé par Fallou |
 | Pied de page | D'après la même maquette. Il attend sous la page s'il tient dans l'écran, sinon il suit la page. L'heure de Dakar et « Babacar répond » viennent des Réglages. Les poulets dorment de 20 h à 6 h | Demandé par Fallou |
 | Réduire les animations | Fête, avis et pied de page : tout est visible en même temps, et rien ne bouge. Hors de l'écran, les mouvements s'arrêtent | Confort et batterie |
+| Arrivages d'une fête | Seulement ceux qui sont prêts avant le jour de la fête | Des poulets prêts après ne servent à rien pour elle |
+| Transport à la livraison | « C'est livré » demande combien il a coûté s'il est encore à 0. Zéro reste possible, mais Babacar le dit lui-même. « Annuler » remet l'ancien montant | Sans lui, le bénéfice est faux |
+| Premier jour | Sans vrai éleveur, « Ajouter des poulets » le crée d'abord, puis continue. Sans stock ni arrivage, « Aujourd'hui » montre les trois pas | Demandé par Fallou |
+| Écran d'ouverture | Le dernier écran dans la même journée, « Aujourd'hui » chaque nouveau jour (heure de Dakar). Une notification garde son chemin. Un panneau ouvert n'est jamais fermé | Demandé par Fallou |
+| Perte | « Vous avez perdu 197 600 F », en rouge et sans signe. À côté, un gain se dit : « 146 700 F gagnés » | « Perdu −197 600 F » dit la même chose deux fois |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

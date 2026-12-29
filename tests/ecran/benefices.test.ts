@@ -100,9 +100,10 @@ test('vide, une perte et de très gros montants, à 320 px', { skip: sauter }, a
       assert.ok(await o.lire(`[...document.querySelectorAll('.tt button,.nav button')].every(b=>b.disabled)`), 'ni fichier vide, ni période vide');
     }),
     avec(320, 700, '/espace/benefices', { '/api/espace/benefices': reponse([vente(1, 2, 9000)], [], 5000) }, async (o) => {
-      assert.match(await o.lire<string>(texte('.hero .g')), /^Vous avez perdu −8 000 F .*, aux mêmes jours : 5 000 F 2 poulets livrés, 1 commande\. En moyenne, 4 000 F perdus par poulet\.$/);
+      assert.match(await o.lire<string>(texte('.hero .g')), /^Vous avez perdu 8 000 F .*, aux mêmes jours : 5 000 F gagnés 2 poulets livrés, 1 commande\. En moyenne, 4 000 F perdus par poulet\.$/);
       assert.equal(await o.lire(`getComputedStyle(document.querySelector('.hero .n')).color`), 'rgb(179, 32, 26)');
       assert.match(await o.lire<string>(texte('.suite > .bloc')), /Aucun bénéfice pour le moment/);
+      assert.match(await o.lire<string>(texte('.suite')), /Ce qui vous coûte le plus/); assert.doesNotMatch(await o.lire<string>(texte('.suite')), /Ce qui vous rapporte le plus/);
     }),
     avec(320, 700, '/espace/benefices', { '/api/espace/benefices': reponse([vente(0, 90_000, 9_000_000, 950_000), vente(3, 80_000, 0, 990_000)]) }, async (o) => {
       assert.ok(await o.lire(`[...document.querySelectorAll('.tb .n,.tb .tot,.graph text')].every(e=>{const b=e.getBoundingClientRect(),c=e.closest('.bloc,.g').getBoundingClientRect();return b.left>=c.left&&b.right<=c.right})`), 'aucun chiffre ne sort de son bloc');
@@ -110,11 +111,17 @@ test('vide, une perte et de très gros montants, à 320 px', { skip: sauter }, a
   ]);
 });
 
+test('« Perdu en 7 jours » : le montant sans signe, et les gains d’à côté se disent', { skip: sauter }, async () => {
+  await avec(390, 844, '/espace', { '/api/espace/aujourdhui': { ...JOUR, semaine: barres('semaine', SEMAINE, [vente(1, 2, 9000)]), gagneAvant: 4000, gagneCeMois: 12_000, pouletsCeMois: 9 } }, async (o) => {
+    assert.match(await o.lire<string>(`[...document.querySelectorAll('.tb .bloc')].find(b=>/en 7 jours/.test(b.querySelector('h2')?.textContent)).innerText.replace(/\\s+/g,' ')`), /^Perdu en 7 jours 8 000 F Les 7 jours d’avant : 4 000 F gagnés .*Depuis le début du mois : 12 000 F gagnés, 9 poulets livrés\.$/);
+  });
+});
+
 test('aujourd’hui : répondre au premier, « C’est livré » d’un appui, et ajouter des poulets', { skip: sauter }, async () => {
-  const c: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Mariama Sy', nomClient: 'Mariama Sy', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet du pays', quantite: 5, pretACuire: true, occasion: null, lieu: 'Mermoz', region: 'DAKAR', dateSouhaitee: AUJ, arrivageLe: null, statut: 'CONFIRMEE', prixVente: 4500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50,
+  const c: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom: 'Mariama Sy', nomClient: 'Mariama Sy', telephone: '+221770001122', genre: 'PARTICULIER', origine: 'SITE', exemple: false, typeId: 1, nomType: 'Poulet du pays', quantite: 5, pretACuire: true, occasion: null, lieu: 'Mermoz', region: 'DAKAR', dateSouhaitee: AUJ, arrivageLe: null, statut: 'CONFIRMEE', prixVente: 4500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 2500, seuilAvance: 50,
     creeLe: new Date(Date.now() - 2 * 3_600_000 - 5000).toISOString(), confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 7, parts: [], sommes: [], reglements: [], total: 22_500, coutEleveurs: 0, marge: 0, avance: 0, quantiteRepartie: 5, repartitionComplete: true, recu: 0, reste: 22_500, avanceManquante: 0, aRegler: 0 };
-  const demande = (id: number): CommandeEspace => ({ ...c, id, clientId: id, nom: `Client ${id}`, statut: 'NOUVELLE' }), jour = { ...JOUR, demandes: [demande(2), demande(3)], aLivrer: [c, { ...c, id: 4, reste: 0, dateSouhaitee: plusJours(AUJ, -1) }], semaine: barres('semaine', SEMAINE, VENTES), dettes: DETTES.slice(0, 1), resteAEncaisser: 17_500 };
-  await avec(390, 844, '/espace', { '/api/espace/aujourdhui': jour, '/api/espace/commandes/1/livrer': { action: 9, commande: { ...c, statut: 'LIVREE' }, probleme: null }, '/api/espace/commandes/2': { commande: demande(2), offres: [], arrivage: null } }, async (o, s) => {
+  const demande = (id: number): CommandeEspace => ({ ...c, id, clientId: id, nom: `Client ${id}`, statut: 'NOUVELLE' }), jour = { ...JOUR, demandes: [demande(2), demande(3)], aLivrer: [c, { ...c, id: 4, nom: 'Khady', fraisTransport: 0, reste: 0, dateSouhaitee: plusJours(AUJ, -1) }], semaine: barres('semaine', SEMAINE, VENTES), dettes: DETTES.slice(0, 1), resteAEncaisser: 17_500 };
+  await avec(390, 844, '/espace', { '/api/espace/eleveurs': [{ id: 1, nom: 'Modou', telephone: null, adresse: null, zone: 'Keur Massar', notes: null, actif: true, poulets: 0, exemple: false }], '/api/espace/aujourdhui': jour, '/api/espace/commandes/1/livrer': { action: 9, commande: { ...c, statut: 'LIVREE' }, probleme: null }, '/api/espace/commandes/4/livrer': { action: 10, commande: { ...c, id: 4, statut: 'TERMINEE' }, probleme: null }, '/api/espace/commandes/2': { commande: demande(2), offres: [], arrivage: null } }, async (o, s) => {
     assert.match(await o.lire<string>(texte('.une')), /^2 clients attendent votre prix Le premier a écrit il y a 2 heures\. Répondre au premier$/);
     const livrer = `[...document.querySelectorAll('.tb .bloc')].find(b=>b.querySelector('h2').textContent==='À livrer aujourd’hui')`;
     assert.match(await o.lire<string>(`${livrer}.innerText.replace(/\\s+/g,' ')`), /Mariama Sy 5 poulets du pays, prêts à cuire Mermoz 22 500 F à recevoir C’est livré .* Prévue hier Déjà payé C’est livré$/);
@@ -122,6 +129,14 @@ test('aujourd’hui : répondre au premier, « C’est livré » d’un appui, e
     await o.lire(`${livrer}.querySelector('.bt').click()`); await o.jusqua(`document.querySelector('.toast.la button')`);
     const envois = s.recus.filter((r) => r.methode === 'POST');
     assert.deepEqual(envois.map((r) => [r.chemin, r.corps]), [['/api/espace/commandes/1/livrer', '{"version":7}']], 'une seule fois, avec « Annuler »');
+    // Le transport n'a pas été écrit : il est demandé avant, et rien ne part sans réponse.
+    const transport = async () => { await o.jusqua(`!${livrer}.querySelectorAll('.bt')[1].disabled`); await o.lire(`${livrer}.querySelectorAll('.bt')[1].click()`); await o.jusqua(`document.querySelector('.tir .transport')`); }, partis = () => s.recus.filter((r) => r.methode === 'POST' && r.chemin.endsWith('/4/livrer')).map((r) => r.corps);
+    await transport(); assert.equal(await o.lire(texte('.tir h2')), 'Livré à Khady'); assert.match(await o.lire<string>(texte('.tir .transport')), /^Combien a coûté le transport, en F \? .*Écrivez le coût Livré, le transport n’a rien coûté$/);
+    assert.ok(await o.lire(`document.querySelector('.tir .transport .btn').disabled`)); assert.deepEqual(partis(), []);
+    await o.lire(`(()=>{const e=document.querySelector('.tir .transport input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'1500');for(const q of ['input','change'])e.dispatchEvent(new Event(q,{bubbles:true}))})()`);
+    await o.jusqua(`document.querySelector('.tir .transport .btn').textContent.replace(/\\s/g,' ')==='Livré, transport 1 500 F'`); await o.lire(`document.querySelector('.tir .transport .btn').click()`); await o.jusqua(`!document.querySelector('.tir')`);
+    await transport(); await o.lire(`document.querySelector('.tir .transport .link').click()`); await o.jusqua(`!document.querySelector('.tir')`);
+    assert.deepEqual(partis(), ['{"version":7,"fraisTransport":1500}', '{"version":7,"fraisTransport":0}'], 'zéro reste possible, dit par Babacar');
     await o.lire(`document.querySelector('.une .btn').click()`); await o.jusqua(`document.querySelector('.tir h2')?.textContent==='Client 2'`);
     await o.lire(`document.querySelector('.tir .x,.tir [aria-label="Fermer"]').click()`); await o.jusqua(`!document.querySelector('.tir')`);
     await o.lire(`document.querySelector('.tb .bt.o').click()`); await o.jusqua(`location.pathname==='/espace/stocks'&&document.querySelector('.tir h2')?.textContent==='Ajouter des poulets'`);

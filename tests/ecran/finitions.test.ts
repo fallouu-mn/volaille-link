@@ -10,7 +10,7 @@ const offre = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => 
 const avis = (id: number, texte: string): Accueil['avis'][number] => ({ id, texte, genre: 'PARTICULIER', zone: 'Pikine', nom: `Client ${id}` });
 const ACCUEIL: Accueil = { disponibles: 60, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], types: [], vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null,
   fete: { code: 'KORITE', nomFr: null, nomWo: null, texteFr: null, texteWo: null, jour: plusJours(jourDakar(), 12), confirmee: false }, avis: [avis(1, 'Un.'), avis(2, 'Deux.'), avis(3, 'Trois.')] };
-const OFFRES = [offre(1), offre(2, { disponibleLe: plusJours(jourDakar(), 4) }), offre(3, { disponibleLe: plusJours(jourDakar(), 9) }), offre(4, { disponibleLe: plusJours(jourDakar(), 2), stock: 0 })];
+const OFFRES = [offre(1), offre(2, { disponibleLe: plusJours(jourDakar(), 4) }), offre(3, { disponibleLe: plusJours(jourDakar(), 9) }), offre(4, { disponibleLe: plusJours(jourDakar(), 2), stock: 0 }), offre(5, { disponibleLe: plusJours(jourDakar(), 12) }), offre(6, { disponibleLe: plusJours(jourDakar(), 15) })]; // 5 et 6 : prêts le jour de la fête et après, donc pas pour elle
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>;
 before(async () => { if (!sauter) nav = await ouvrirNavigateur(); });
 after(async () => { await nav?.fermer(); });
@@ -62,6 +62,21 @@ test('les avis : boutons, flèches, doigt et pause ; la hauteur ne change jamais
     const place = () => o.lire<string>(`document.querySelector('.avis .corde > g:last-of-type').getAttribute('transform')`), a = await place(); await o.attendre(400); const b = await place(); assert.notEqual(a, b);
     await bouton('Mettre en pause'); const c = await place(); await o.attendre(400); assert.equal(await place(), c); assert.equal(await o.lire(bouge('.avis .corde')), 0);
     await bouton('Reprendre'); await o.lire(`scrollTo({top:0,behavior:'instant'})`); await o.attendre(300); const d = await place(); await o.attendre(400); assert.equal(await place(), d, 'hors de l’écran, il attend');
+    assert.equal(await o.lire('document.documentElement.scrollWidth>innerWidth'), false);
+    await fermer();
+  }
+});
+
+test('le fil des avis part du trait de la marge : un seul trait, sans trou, à toutes les largeurs', { skip: sauter }, async () => {
+  for (const [l, h] of [[320, 640], [390, 844], [768, 1024], [1280, 800], [1920, 1080]] as const) for (const [combien, fixe] of [[3, false], [1, false], [3, true]] as const) {
+    const { o, fermer } = await ouvrir(l, h, { avis: ACCUEIL.avis.slice(0, combien) }, fixe);
+    for (const place of [0.95, 0.75, 0.4, 0.1]) {
+      // Le fil des avis à cette hauteur de l'écran, puis ce qu'on voit : où finit le trait de la marge, et où commence celui des avis.
+      await o.lire(`scrollBy({top:document.querySelector('.avis .corde').getBoundingClientRect().top+86-innerHeight*${place},behavior:'instant'})`); await o.jusqua(`document.querySelector('.avis .lien-m')`); await o.attendre(250);
+      const [trou, x, y, vers] = await o.lire<number[]>(`(()=>{const m=document.querySelector('.suivi .fil.marge path'),c=m.getScreenCTM(),long=m.getTotalLength(),q=long*(1-parseFloat(m.style.strokeDashoffset||0)),v=document.querySelector('.avis .lien-m'),k=v.getScreenCTM(),a=v.getPointAtLength(0).matrixTransform(k),b=v.getPointAtLength(v.getTotalLength()).matrixTransform(k),fin=m.getPointAtLength(Math.min(long,q)).matrixTransform(c);let pres=1e9;for(let i=0;i<=400;i++){const p=m.getPointAtLength(Math.min(long,q)*i/400).matrixTransform(c);pres=Math.min(pres,Math.abs(p.x-a.x)+Math.max(0,Math.abs(p.y-a.y)-long/400))}return [a.y-fin.y,pres,b.y,b.x-document.querySelector('.avis .corde').getBoundingClientRect().left]})()`) as [number, number, number, number];
+      const quoi = `${l} px, ${combien} avis, à ${place}${fixe ? ', immobile' : ''}`;
+      assert.ok(trou <= 3, `${quoi} : ${trou} px de vide`); assert.ok(x <= 2, `${quoi} : à ${x} px du trait`); assert.ok(Math.abs(vers) <= 1 && y > 0, quoi);
+    }
     assert.equal(await o.lire('document.documentElement.scrollWidth>innerWidth'), false);
     await fermer();
   }

@@ -25,10 +25,14 @@ export const TEXTES = coller({
   bab_h: ["Rencontrez l’expert du marché", "Xamal kàngamu marse bi"],
   e1_h: ["L’éleveur", "Baykat bi"],
   e2_h: ["Babacar", "Babacar"],
-  // Son vrai parcours, donné par Fallou le 27 décembre 2026. Ne rien y ajouter : ni école, ni autre titre. {ans} : voir `EXPERIENCE`.
+  // Son vrai parcours, donné par Fallou le 27 décembre 2026. Ne rien y ajouter : ni école, ni autre titre. {ans} vient de l’année de ses débuts, donnée dans Réglages ; sans elle, `bab_sans` ne dit aucun chiffre.
   bab_p: [
     "Diplômé d’une licence en agro-industrie, il a {ans} d’expérience dans la volaille. Il connaît les éleveurs, il connaît le marché, et c’est à lui que vous parlez.",
     "Am na lisaas ci agro-industrie, te am na {ans} ci liggéeyu ginaar. Xam na baykat yi, xam na marse bi, te moom ngay waxal.",
+  ],
+  bab_sans: [
+    "Diplômé d’une licence en agro-industrie, il connaît les éleveurs, il connaît le marché, et c’est à lui que vous parlez.",
+    "Am na lisaas ci agro-industrie. Xam na baykat yi, xam na marse bi, te moom ngay waxal.",
   ],
   bab_r: [["Licence en agro-industrie", "{ans} d’expérience"], ["Lisaas ci agro-industrie", "{ans} ci liggéeyu ginaar"]],
   un_an: ["{n} an", "{n} at"],
@@ -263,5 +267,3 @@ export const MOYENS: Record<Moyen, readonly [string, string]> = {
   ESPECES: ['espèces', 'xaalis ci loxo'], WAVE: ['Wave', 'Wave'], ORANGE_MONEY: ['Orange Money', 'Orange Money'], MIXX: ['Mixx by Yas', 'Mixx by Yas'], CARTE: ['carte bancaire', 'kàrt'], CHEQUE: ['chèque', 'seek'],
 };
 
-/** Donné par Fallou le 27 décembre 2026. Sert seulement tant que Babacar n'a pas mis l'année de ses débuts dans Réglages : ensuite, le site compte seul. */
-export const EXPERIENCE = 5;

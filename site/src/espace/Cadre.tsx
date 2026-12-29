@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { jourDakar } from '../../../partage/metier.ts';
 import { Aujourdhui } from './Aujourdhui.tsx';
 import { Commandes } from './Commandes.tsx';
 import { Detail } from './Detail.tsx';
@@ -40,18 +41,30 @@ function CommandeOuverte() {
   return commande !== null && <Detail key={commande} id={commande} fermer={() => ouvrir(null)} />;
 }
 
-/** Babacar retrouve son dernier écran quand il rouvre son espace. */
+/** Babacar retrouve son dernier écran dans la même journée. Un nouveau jour, à Dakar, commence sur « Aujourd'hui ». */
 const DERNIER = 'vl-espace-ecran';
-const lireDernier = (): string | null => { try { return localStorage.getItem(DERNIER); } catch { return null; } };
+/** Écrit « 2026-12-29 /espace/stocks ». Rien d'écrit : première visite sur ce téléphone. */
+const lireDernier = (): { jour: string; ecran: string } | null => { try { const [jour = '', ecran = ''] = (localStorage.getItem(DERNIER) ?? '').split(' '); return jour ? { jour, ecran } : null; } catch { return null; } };
+const ACCUEIL = '/espace';
 function useDernierEcran(): string | null {
   const { pathname, search } = useLocation();
   const net = pathname.replace(/\/+$/, '');
-  const [retour] = useState(() => { const d = lireDernier(); return net === '/espace' && !search && ECRANS.some(([e]) => e !== 'jour' && adresse(e) === d) ? d : null; });
+  const aller = useNavigate();
+  const [retour] = useState(() => {
+    const d = lireDernier();
+    // Une notification mène toujours au bon endroit, même un nouveau jour.
+    if (!d || search) return null;
+    if (d.jour !== jourDakar()) return net === ACCUEIL ? null : ACCUEIL;
+    return net === ACCUEIL && ECRANS.some(([e]) => e !== 'jour' && adresse(e) === d.ecran) ? d.ecran : null;
+  });
   const [fait, setFait] = useState(retour === null);
   useEffect(() => {
     if (!fait) { if (net === retour) setFait(true); return; }
-    try { localStorage.setItem(DERNIER, net); } catch { /* navigation privée : on s'en passe */ }
+    try { localStorage.setItem(DERNIER, `${jourDakar()} ${net}`); } catch { /* navigation privée : on s'en passe */ }
   }, [fait, net, retour]);
+  // L'espace resté ouvert depuis hier : il revient sur « Aujourd'hui », sauf si un panneau est ouvert, pour ne rien fermer pendant un travail.
+  const revenir = useEffectEvent(() => { if (document.visibilityState === 'visible' && net !== ACCUEIL && lireDernier()?.jour !== jourDakar() && !document.querySelector('.tir, .apercu-fete')) void aller(ACCUEIL); });
+  useEffect(() => { const voir = () => revenir(); document.addEventListener('visibilitychange', voir); return () => document.removeEventListener('visibilitychange', voir); }, []);
   return fait ? null : retour;
 }
 

@@ -223,7 +223,7 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Photos :** visage, au travail, en livraison, depuis Réglages. Aperçu, cadre à glisser, agrandir, changer, retirer, « Annuler ». La même porte sert aux photos des poulets : chaque photo est réécrite sans position GPS ni donnée cachée.
 - **Vocal :** WhatsApp, iPhone, Android, une minute au maximum. Babacar écoute la version convertie avant de publier, et écrit les mêmes mots en français et en wolof. Il ne démarre jamais tout seul.
 - **Rappel** avant de publier : « Aucun éleveur ne doit être reconnaissable. »
-- **Année des débuts :** le site compte seul les années. Sans elle, il garde « 5 ans ».
+- **Année des débuts :** le site compte seul les années. Sans elle, il n'annonce aucun chiffre (depuis le 29 décembre 2026).
 - **Fichiers remplacés, retirés ou jamais publiés :** supprimés de Cloudinary un peu après, une fois « Annuler » passé.
 - **Page Confidentialité :** une partie de plus, sur Cloudinary.
 - **Défaut trouvé dans un vrai navigateur et corrigé :** les règles de sécurité du site empêchaient de lire la durée du vocal avant l'envoi.
@@ -309,7 +309,7 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Preuves :** types sans erreur, 102 tests rapides sur 102, 180 tests avec la base sur 180, site construit, 55 contrôles d'écran sur 55 (fichier par fichier). Base d'essai PostgreSQL 14 sur le PC, pas Neon.
 
 ## « Aujourd'hui » et « Bénéfices » d'après le modèle (29 décembre 2026)
-- **Sur la branche `tableau-de-bord`, pas en ligne :** Fallou regarde les captures d'abord. Aucune migration.
+- Aucune migration.
 - **Fait :** jour, semaine, mois, année ; comparaison aux mêmes jours ; « Où va l'argent des ventes » ; graphique au doigt, à la souris et aux flèches, avec « Voir les chiffres » ; classement par poulet, éleveur et client ; « Lui écrire » ouvre WhatsApp avec un rappel poli que Babacar envoie lui-même ; fichier pour Excel. Dans « Aujourd'hui », « C'est livré » se note d'un appui, avec « Annuler ».
 - **Pas fait :** le bloc « Pertes » (voir `docs/decisions.md`).
 - **Captures** (hors de Git) : `captures/tableau/`, avec des données d'essai : ordinaire, vide, un seul jour, perte, très gros montants.
@@ -317,7 +317,6 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Preuves :** types sans erreur, 106 tests rapides sur 106, 183 tests avec la base sur 183, site construit, 59 contrôles d'écran sur 59. Dans ce total, deux essais de `ecran` avaient échoué quand deux groupes tournaient ensemble (« out of memory », puis Chrome sans réponse) ; relancés seuls, ils passent. Cinq cas regardés à 320, 390, 768, 1280 et 1920 px : rien ne dépasse, rien ne se superpose. Le vrai serveur démarre sur la base d'essai. Base PostgreSQL 14 sur le PC, pas Neon.
 
 ## Fêtes, avis et pied de page d'après le modèle (29 décembre 2026)
-- **Sur la branche `finitions`, pas en ligne :** Fallou regarde les captures d'abord. Elle part de `tableau-de-bord` : le rappel d'une fête est dans le nouvel « Aujourd'hui ».
 - **Fêtes :** Réglages, « Fêtes » : Activer, Arrêter, Modifier, « Voir comme un client ». Babacar décide, le site ne choisit jamais. Rappel dans « Aujourd'hui ».
 - **Avis :** un à la fois, le poulet marche sur le fil. **Pied de page :** nouveau dessin, heure de Dakar, liens « Prochains arrivages » et « Livraison ».
 - **Migration `021_fetes.sql` :** elle ajoute une table, elle n'efface rien. Passée sur une base remplie arrêtée à la 020 : aucune ligne changée, et la fête déjà préparée est reprise.
@@ -326,7 +325,12 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Preuves :** types sans erreur, 110 tests rapides sur 110, 188 tests avec la base sur 188, site construit, 66 contrôles d'écran sur 66. Cinq essais d'écran et la moitié des tests de base avaient échoué quand trop de choses tournaient ensemble (mémoire du PC) ; relancés seuls, ils passent. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
 - **Lighthouse mobile, sur le PC, avec fête, avis et photo :** accueil 94 et 96, liste 97, fiche 98. Accessibilité, bonnes pratiques et référencement : 100.
 
+## Dix corrections avant la mise en ligne (29 décembre 2026)
+- **Fait :** premier jour en trois pas, transport demandé à « C'est livré » quand il est à 0, arrivages d'une fête seulement avant la fête, « date à confirmer » aussi sur la fête active, aperçu plus caché par le message, fil des avis relié à la marge, pertes écrites sans signe, « 29 déc. », plus de « 5 ans » sans l'année des débuts, « Aujourd'hui » à chaque nouveau jour, « Changer l'ordre » sur téléphone. Règles dans `docs/decisions.md`.
+- **À relire en wolof avec Babacar :** `bab_sans` dans `partage/textes.ts`.
+- **Preuves :** types sans erreur, 110 tests rapides sur 110, 189 tests avec la base sur 189, site construit, 73 contrôles d'écran sur 73. Le vrai serveur démarre sur la base d'essai, et l'espace sans session répond 401. Lighthouse mobile sur le PC : accueil 93 et 96, liste 99, fiche 97. Base PostgreSQL 14 sur le PC, pas Neon.
+
 ## À faire ensuite, dans l'ordre
-1. Mettre en ligne « Aujourd'hui » et « Bénéfices », puis fêtes, avis et pied de page, après l'accord de Fallou.
-2. Plan des poulets par lots, puis son code après accord.
+1. Poulets par lots, accord de Fallou le 29 décembre 2026 : a) le formulaire, b) le site. **Puis s'arrêter :** Babacar l'essaie avec son vrai stock.
+2. c) Pertes : à chaque poulet mort, Babacar choisit qui paie, lui ou l'éleveur.
 3. **Lot 4, aider les gens à trouver le site** (demandé le 29 décembre 2026) : `robots.txt` et `sitemap.xml` avec les pages publiques seulement, l'espace jamais dans Google ; un titre et une description simples par page ; les informations d'entreprise pour Google (nom, WhatsApp, heures, zone de livraison, sans inventer d'adresse ni d'avis) ; l'image et le texte du partage WhatsApp ; l'adresse du site à changer à un seul endroit.

@@ -10,6 +10,8 @@ import { calme, usePause } from './mouvement.ts';
 import { Volaille } from './Volaille.tsx';
 
 type LAvis = Accueil['avis'][number];
+/** La hauteur du fil dans son dessin. */
+const NOEUD = 86;
 
 function Un({ avis: a, etat }: { avis: LAvis; etat: 'on' | 'off' | '' }) {
   const { langue } = useLangue();
@@ -32,7 +34,7 @@ function LesAvis({ avis }: { avis: readonly LAvis[] }) {
   const { t } = useLangue();
   const n = avis.length, fixe = calme(), bouge = n > 1 && !fixe;
   const partie = useRef<HTMLElement>(null), fil = useRef<SVGSVGElement>(null), trait = useRef<SVGPathElement>(null), marcheur = useRef<SVGGElement>(null);
-  const [{ ici, avant, sens }, choisir] = useState({ ici: 0, avant: -1, sens: 1 }), [joue, setJoue] = useState(true), [large, setLarge] = useState(0);
+  const [{ ici, avant, sens }, choisir] = useState({ ici: 0, avant: -1, sens: 1 }), [joue, setJoue] = useState(true), [large, setLarge] = useState(0), [marge, setMarge] = useState(0);
   const avance = useRef(0), attend = useRef(false), prise = useRef<number | null>(null);
   usePause(partie);
   const aller = useCallback((i: number, s?: number) => { avance.current = 0; choisir((x) => { const v = (i + n) % n; return v === x.ici ? x : { ici: v, avant: x.ici, sens: s ?? (v > x.ici ? 1 : -1) }; }); }, [n]);
@@ -40,7 +42,10 @@ function LesAvis({ avis }: { avis: readonly LAvis[] }) {
   useEffect(() => {
     const e = fil.current;
     if (!e) return;
-    const veille = new ResizeObserver(() => setLarge(e.clientWidth));
+    const veille = new ResizeObserver(() => {
+      const m = e.closest('.suivi')?.querySelector('.fil.marge')?.getBoundingClientRect();
+      setLarge(e.clientWidth); setMarge(m ? e.getBoundingClientRect().left - (m.left + m.width / 2) : 0);
+    });
     veille.observe(e);
     return () => veille.disconnect();
   }, []);
@@ -80,8 +85,9 @@ function LesAvis({ avis }: { avis: readonly LAvis[] }) {
   } : {};
   const touche = (e: KeyboardEvent) => { if (bouge && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const s = e.key === 'ArrowRight' ? 1 : -1; aller(ici + s, s); } };
   const pas = large / n;
-  let d = 'M0 86';
-  for (let i = 0; i < n; i++) d += `Q${pas * i + pas / 2} ${i % 2 ? 66 : 106} ${pas * (i + 1)} 86`;
+  let d = `M0 ${NOEUD}`;
+  for (let i = 0; i < n; i++) d += `Q${pas * i + pas / 2} ${NOEUD + (i % 2 ? -20 : 20)} ${pas * (i + 1)} ${NOEUD}`;
+  const rond = Math.min(marge, 24);
   return (
     <section className={`avis band${bouge ? '' : ' fixe'}${joue ? '' : ' arret'}`} ref={partie} aria-label={t('av_h')} aria-roledescription={bouge ? 'carousel' : undefined} onKeyDown={touche}><div className="wrap">
       <div className="h-av"><div><h2>{t('av_h')}</h2><p>{t('av_p')}</p></div>
@@ -92,8 +98,10 @@ function LesAvis({ avis }: { avis: readonly LAvis[] }) {
         </div>}</div>
       <div className="tour" style={{ '--de': `${sens * 70}px` } as CSSProperties} aria-live={joue ? undefined : 'polite'} {...gestes}>{avis.map((a, i) => <Un key={a.id} avis={a} etat={!bouge || i === ici ? 'on' : i === avant ? 'off' : ''} />)}</div>
       <svg className="corde" ref={fil} aria-hidden="true">{large > 0 && <>
+        {/* Il part du trait de la marge : un seul fil, de Babacar jusqu'au poulet. */}
+        {marge > 0 && <path className="lien-m" d={`M${-marge} ${NOEUD - rond}Q${-marge} ${NOEUD} ${rond - marge} ${NOEUD}H0`} fill="none" stroke="var(--orange)" strokeWidth={5} strokeLinecap="round" />}
         <path d={d} fill="none" stroke="#dbe8de" strokeWidth={5} strokeLinecap="round" /><path ref={trait} d={d} fill="none" stroke="var(--orange)" strokeWidth={5} strokeLinecap="round" />
-        {bouge && avis.map((a, i) => <g key={a.id} className="noeud" onClick={() => aller(i)}><rect x={pas * i} y={50} width={pas} height={70} fill="transparent" /><circle cx={Math.min(large - 9, Math.max(9, pas * (i + 1)))} cy={86} r={8} fill="#fff" stroke="var(--orange)" strokeWidth={5} /></g>)}
+        {bouge && avis.map((a, i) => <g key={a.id} className="noeud" onClick={() => aller(i)}><rect x={pas * i} y={50} width={pas} height={70} fill="transparent" /><circle cx={Math.min(large - 9, Math.max(9, pas * (i + 1)))} cy={NOEUD} r={8} fill="#fff" stroke="var(--orange)" strokeWidth={5} /></g>)}
         <g ref={marcheur}><g transform="scale(.42) translate(-98 -172)"><Volaille plumage="pays" marche /></g></g></>}</svg>
     </div></section>
   );

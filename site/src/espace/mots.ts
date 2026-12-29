@@ -27,6 +27,11 @@ export const accord = (n: number, mot: string): string => (n > 1 ? `${mot}s` : m
 
 const dateLongue = (d: Date, plus: Intl.DateTimeFormatOptions = {}): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC', ...plus }).replace(/\b1 (?=\p{L})/u, '1er ');
 export const enDate = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`));
+/** « 29 déc. » : dans une colonne étroite. */
+export const enDateCourte = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`), { month: 'short' }).replace(' ', '\u00a0');
+/** « 5 000 F », ou « 5 000 F perdus » : jamais un signe moins dans une phrase. */
+/** `clair` : à côté d'une perte, un gain se dit aussi. */
+export const ditGain = (n: number, clair = false): string => (n < 0 ? `${francs(-n)} perdus` : clair && n > 0 ? `${francs(n)} gagnés` : francs(n));
 /** « mardi 29 décembre » */
 export const nomDuJour = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`), { weekday: 'long' });
 /** « il y a 12 min », « il y a 2 h » ; en toutes lettres : « il y a 2 heures ». */

@@ -39,7 +39,7 @@ export function SurLeSite() {
           {(pret || b.vocal) && <span className="act">{b.vocal && <button type="button" aria-label="Retirer le message vocal" onClick={() => changer('Message retiré du site', { vocal: null })}>Retirer</button>}
             {pret && <button type="button" aria-label={b.vocal ? 'Changer le message vocal' : 'Ajouter le message vocal'} onClick={() => setOuvert('vocal')}>{b.vocal ? 'Changer' : 'Ajouter'}</button>}</span>}
         </div>
-        <label className="regl"><span><b>Année de vos débuts</b><small>{b.depuis ? `Le site dit : ${an - b.depuis} ${accord(an - b.depuis, 'an')} d’expérience` : 'Le site compte seul vos années d’expérience'}</small></span>
+        <label className="regl"><span><b>Année de vos débuts</b><small>{b.depuis ? `Le site dit : ${an - b.depuis} ${accord(an - b.depuis, 'an')} d’expérience` : 'Tant qu’elle manque, le site ne dit pas votre expérience'}</small></span>
           <select value={b.depuis ?? ''} onChange={(e) => changer('Changé sur le site', { depuis: e.target.value ? Number(e.target.value) : null })}><option value="">Pas choisie</option>{Array.from({ length: 50 }, (_, i) => an - 1 - i).map((a) => <option key={a}>{a}</option>)}</select></label>
       </div>
       {ouvert === 'vocal' ? <Vocal actuel={b.vocal} fermer={fermer} /> : ouvert && <Photo key={ouvert} place={ouvert} fermer={fermer} />}

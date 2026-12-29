@@ -166,12 +166,13 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
     if (commande.statut === 'RESERVEE' && avanceManquante) await passer(c, commande, 'AVANCE_ATTENDUE');
   }));
 
-  action('livrer', {}, async (c, commande) => {
+  // Le transport, demandé à la livraison quand il n'était pas noté. Il change seulement le bénéfice, jamais ce que le client paie.
+  action<{ fraisTransport?: number }>('livrer', {}, async (c, commande, b) => {
     verifierPassage(commande, 'LIVREE');
     if (commande.statut !== 'CONFIRMEE') throw new Refus(409, 'Seule une commande confirmée peut être livrée.');
-    await c.query(`UPDATE commande SET statut = 'LIVREE', livree_le = now() WHERE id = $1`, [commande.id]);
+    await c.query(`UPDATE commande SET statut = 'LIVREE', livree_le = now(), frais_transport = coalesce($2, frais_transport) WHERE id = $1`, [commande.id, b.fraisTransport ?? null]);
     if (!commande.reste) await passer(c, { ...commande, statut: 'LIVREE' }, 'TERMINEE');
-  });
+  }, { fraisTransport: montant(0) });
 
   action('annuler', {}, async (c, commande) => {
     const pris = commande.statut === 'CONFIRMEE';

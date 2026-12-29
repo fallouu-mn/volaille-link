@@ -144,8 +144,9 @@ test('une partie sans contenu n’apparaît pas', () => {
 test('Babacar au centre : le titre, puis sa section avant les offres, belle même sans photo ni vocal', () => {
   for (const langue of ['fr', 'wo'] as const) for (const accueil of [PLEIN, VIDE]) {
     const html = dessiner(langue, '/', { accueil, offres: OFFRES }), rang = langue === 'wo' ? 1 : 0, vus = lisible(html), pleine = accueil === PLEIN;
-    // L'année des débuts donnée par Babacar : le site compte. Sans elle : les 5 ans donnés par Fallou.
-    const avecAns = (s: string): string => s.replace('{ans}', langue === 'wo' ? `${pleine ? 6 : 5}\u00a0at` : `${pleine ? 6 : 5}\u00a0ans`), phraseBab = avecAns(TEXTES.bab_p[rang]), reperes = TEXTES.bab_r[rang].map(avecAns);
+    // L'année des débuts donnée par Babacar : le site compte. Sans elle : aucun chiffre, ni ici ni sur la page de l'expert.
+    const avecAns = (s: string): string => s.replace('{ans}', langue === 'wo' ? '6\u00a0at' : '6\u00a0ans'), phraseBab = pleine ? avecAns(TEXTES.bab_p[rang]) : TEXTES.bab_sans[rang], reperes = TEXTES.bab_r[rang].filter((r) => pleine || !r.includes('{ans}')).map(avecAns);
+    assert.equal(reperes.length, pleine ? 2 : 1);
     assert.ok(vus.includes(TEXTES.une_h[rang]), 'le grand titre');
     assert.ok(vus.includes(TEXTES.bab_h[rang]), 'le nom de la section');
     const section = html.indexOf('class="nom'), offres = html.indexOf(TEXTES.offres_h[rang]);
@@ -156,6 +157,7 @@ test('Babacar au centre : le titre, puis sa section avant les offres, belle mêm
     for (const phrase of reperes) assert.ok(!vus.includes(phrase), phrase);
     const expert = lisible(dessiner(langue, '/babacar', { accueil, offres: OFFRES }));
     for (const phrase of reperes) assert.ok(expert.includes(phrase), phrase);
+    if (!pleine) for (const v of [...vus, ...expert]) assert.doesNotMatch(v, /\{ans\}|\d\s*(ans\b|at\b)/, 'aucun nombre d’années inventé');
     assert.ok(!expert.includes(phraseBab), 'la phrase entière reste sur l’accueil');
     const bab = html.slice(html.indexOf('class="bab'), offres);
     assert.equal((bab.match(/<img/g) ?? []).length, pleine ? 4 : 0, 'aucune image à la place d’une photo absente');

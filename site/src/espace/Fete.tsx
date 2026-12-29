@@ -16,7 +16,7 @@ const avecAnnee = (j: string): string => `${enDate(j)} ${j.slice(0, 4)}`;
 
 /** Où en est cette fête, en une phrase. */
 export function etatFete(f: FeteEspace, aujourdhui: string = jourDakar()): string {
-  if (f.active) return f.jour ? `Sur le site jusqu’au ${avecAnnee(f.jour)}` : 'Sur le site, jusqu’à ce que vous l’arrêtiez';
+  if (f.active) return f.jour ? `Sur le site jusqu’au ${avecAnnee(f.jour)}${modeleFete(f.code).lune && !f.confirmee ? ', date à confirmer' : ''}` : 'Sur le site, jusqu’à ce que vous l’arrêtiez';
   if (f.code === 'FIN_ANNEE') return 'Le 31 décembre, chaque année';
   if (f.code === 'ANNIVERSAIRE') return 'Sans date';
   if (f.code === 'AUTRE' && !f.nomFr) return 'Un mariage, un baptême… Vous écrivez le nom.';
@@ -119,14 +119,15 @@ function Modifier({ fete: f, pourquoi, fermer }: { fete: FeteEspace; pourquoi?: 
 /** La vraie partie du site, avec ses mots, sa date et les vrais arrivages. Rien n'est changé sur le site. */
 function Apercu({ fete, fermer }: { fete: FeteEspace; fermer: () => void }) {
   const [langue, setLangue] = useState<Langue>('fr'), { valeur: offres } = useLecture<OffrePublique[]>('/public/offres');
-  const cadre = useRef<HTMLDivElement>(null), echap = useEffectEvent((e: KeyboardEvent) => { if (e.key === 'Escape') fermer(); });
+  const { taire, placer } = useDonnees(), cadre = useRef<HTMLDivElement>(null), echap = useEffectEvent((e: KeyboardEvent) => { if (e.key === 'Escape') fermer(); });
   useEffect(() => {
     const page = document.querySelector<HTMLElement>('.cadre'), avant = document.activeElement as HTMLElement | null, touche = (e: KeyboardEvent) => echap(e);
     if (page) page.inert = true;
+    taire();
     cadre.current?.focus({ preventScroll: true });
     document.addEventListener('keydown', touche);
     return () => { if (page) page.inert = false; document.removeEventListener('keydown', touche); if (avant?.isConnected) avant.focus({ preventScroll: true }); };
-  }, []);
+  }, [taire]);
   const passee = Boolean(fete.jour && fete.jour < jourDakar()), montree = passee ? { ...fete, jour: null } : fete;
   return createPortal(
     <div className="apercu-fete" role="dialog" aria-modal="true" aria-label={`${nomFete(fete)}, comme un client`} tabIndex={-1} ref={cadre}>
@@ -134,6 +135,8 @@ function Apercu({ fete, fermer }: { fete: FeteEspace; fermer: () => void }) {
         <span className="lg" role="group" aria-label="Langue">{([['fr', 'Français'], ['wo', 'Wolof']] as const).map(([l, nom]) => <button type="button" key={l} aria-pressed={langue === l} onClick={() => setLangue(l)}>{nom}</button>)}</span>
         <button type="button" className="fermer-f" onClick={fermer}>Fermer</button></div>
       <p className="note-f">{fete.active ? 'Cette fête est sur le site, juste après le haut de l’accueil.' : 'C’est un aperçu. Rien n’est sur le site tant que vous n’activez pas.'}{passee && ' La date est passée : le nombre de jours n’est pas montré.'}</p>
+      {/* Un message arrivé après l'ouverture prend sa place ici, au-dessus de l'aperçu, jamais dessus. */}
+      <div ref={placer} />
       {titreFete(fete, langue).length ? <div className="site" inert><Fete key={langue} fete={montree} offres={offres ?? []} langue={langue} commander={() => {}} /></div> : <p className="note-f"><b>Il manque le nom en wolof.</b> Cette fête ne se montre pas à ceux qui lisent le site en wolof.</p>}
     </div>, document.getElementById('tiroirs')!);
 }
