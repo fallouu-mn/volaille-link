@@ -11,7 +11,8 @@ import { MesPoulets } from './MesPoulets.tsx';
 import { Reglages } from './Reglages.tsx';
 import { Recherche } from './Recherche.tsx';
 import { Stocks } from './Stocks.tsx';
-import { Benefices, Clients } from './Suivi.tsx';
+import { Benefices } from './Benefices.tsx';
+import { Clients } from './Suivi.tsx';
 
 // Les icônes et l'ordre du menu viennent de la maquette (docs/maquette/espace.js).
 const ICONES = {

@@ -17,7 +17,7 @@ const COMMANDE: CommandeEspace = { id: 1, reference: 'VL-0001', clientId: 1, nom
     lieu: 'Yoff', region: 'DAKAR', dateSouhaitee: null, arrivageLe: null, statut: 'NOUVELLE', prixVente: 3500, livraisonClient: 0, livraisonOfferte: false, fraisTransport: 0, seuilAvance: 50, creeLe: LA, confirmeeLe: null, livreeLe: null, annuleeLe: null, reserveeSurId: null, version: 1,
     parts: [], sommes: [], reglements: [], total: 35000, coutEleveurs: 0, marge: 35000, avance: 0, quantiteRepartie: 0, repartitionComplete: false, recu: 0, reste: 35000, avanceManquante: 0, aRegler: 0 };
 const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [], '/api/espace/types': [], '/api/espace/photos': { disponibles: false }, '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 },
-  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, resteAEncaisser: 0 },
+  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, resteAEncaisser: 0, dettes: [], reserves: [] },
   '/api/espace/offres/1/attentes': [attend(7, 'Awa Ndiaye', '+221771112233'), attend(8, 'Hôtel du Lac', '+221338112233')], '/api/espace/attentes/7/prevenir': { action: 3 }, '/api/espace/avis': { avis: [], aDemander: [livree] } };
 
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, site: Awaited<ReturnType<typeof servir>>;
@@ -71,7 +71,8 @@ test('l’occasion choisie sur le site se lit dans « Aujourd’hui » et dans l
     const o = await nav.onglet(390, 844);
     await o.cmd('Page.navigate', { url: `${s.adresse}/espace` });
     await o.jusqua(`document.querySelector('.une')`);
-    assert.match(await o.lire<string>(`document.querySelector('.une').innerText`), /10 × Poulet de chair[\s\S]*Occasion : anniversaire/);
+    assert.match(await o.lire<string>(`document.querySelector('.une').innerText`), /^1 client attend votre prix/);
+    assert.match(await o.lire<string>(`document.querySelector('.tb .li').innerText`), /^Awa\s+Un anniversaire\s+10 poulets de chair, vivants, /);
     await o.lire(`document.querySelector('.une .btn').click()`); await o.jusqua(`document.querySelector('.tete-c')`);
     assert.match(await o.lire<string>(`document.querySelector('.tete-c').parentElement.innerText`), /pour la maison\nOccasion : anniversaire/);
     assert.deepEqual(o.erreurs, []);

@@ -34,7 +34,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/deconnexion` | ferme la session |
 | POST | `/api/mot-de-passe` | `{ actuel, nouveau }`, renvoie `{ fermees }`. Garde cet appareil connecté, ferme les autres. Même limite d'essais que la connexion. Mauvais mot de passe : 400, jamais 401 |
 | GET | `/api/moi` | 200 si connecté, 401 sinon |
-| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
+| GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, 7 derniers jours et 7 jours d'avant, bénéfice du mois, ce que les clients doivent encore, poulets déjà réservés par type. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
 | GET, POST | `/api/espace/types` | `TypePoulet`, `SaisieType` : nom, nom wolof, descriptions, photo, `rare`, `masque`. Un nom déjà connu redonne le même type ; supprimé, il revient |
@@ -72,7 +72,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/commandes/{id}/attendre` | arrivage compté, avance pas reçue : ses poulets ne sont plus gardés |
 | POST | `/api/espace/commandes/{id}/sommes/{somme}/barrer` | `{ raison }` |
 | POST | `/api/espace/actions/{id}/annuler` | annuler la dernière action, dans les 30 secondes |
-| GET | `/api/espace/benefices?mois=AAAA-MM` | `Benefices` du mois de livraison, et le reste à encaisser de tous les mois |
+| GET | `/api/espace/benefices?periode=mois&jour=AAAA-MM-JJ` | `Benefices` de la période qui contient ce jour : `jour`, `semaine` (du lundi), `mois` ou `annee`. Totaux, période d'avant aux mêmes jours, barres, classements, argent reçu, commandes comptées, et ce que les clients doivent encore, toutes périodes ensemble. Un jour futur donne aujourd'hui |
 | GET | `/api/espace/clients` | `LesClients` : clients avec leurs totaux, et le nombre de clients effacés, qui ne sont plus dans la liste ni dans la recherche. Leurs commandes : `commandes?client=` |
 | GET | `/api/espace/avis` | `LesAvis` : avis reçus, et clients livrés depuis moins de 60 jours sans avis, avec la question prête pour WhatsApp |
 | POST | `/api/espace/commandes/{id}/demander-avis` | note que l'avis est demandé. 409 avant la livraison |

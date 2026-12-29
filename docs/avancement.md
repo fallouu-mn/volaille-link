@@ -307,3 +307,11 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À relire en wolof avec Babacar** (`partage/textes.ts`) : `ex_aide`, `occ` et `occ_mot` (« Restoraa »), `quis` (« Ngir kër gi »), `qui` (« Ngir »), `rare` (« Lu néew »), `deja_h`, `deja_oui`, `deja_non`, et la première partie de `vp`.
 - **Pas essayé :** la photo d'un poulet avec le vrai Cloudinary.
 - **Preuves :** types sans erreur, 102 tests rapides sur 102, 180 tests avec la base sur 180, site construit, 55 contrôles d'écran sur 55 (fichier par fichier). Base d'essai PostgreSQL 14 sur le PC, pas Neon.
+
+## « Aujourd'hui » et « Bénéfices » d'après le modèle (29 décembre 2026)
+- **Sur la branche `tableau-de-bord`, pas en ligne :** Fallou regarde les captures d'abord. Aucune migration.
+- **Fait :** jour, semaine, mois, année ; comparaison aux mêmes jours ; « Où va l'argent des ventes » ; graphique au doigt, à la souris et aux flèches, avec « Voir les chiffres » ; classement par poulet, éleveur et client ; « Lui écrire » ouvre WhatsApp avec un rappel poli que Babacar envoie lui-même ; fichier pour Excel. Dans « Aujourd'hui », « C'est livré » se note d'un appui, avec « Annuler ».
+- **Pas fait :** le bloc « Pertes » (voir `docs/decisions.md`).
+- **Captures** (hors de Git) : `captures/tableau/`, avec des données d'essai : ordinaire, vide, un seul jour, perte, très gros montants.
+- **À relire en wolof avec Babacar :** `messageReste` dans `partage/metier.ts`.
+- **Preuves :** types sans erreur, 106 tests rapides sur 106, 183 tests avec la base sur 183, site construit, 59 contrôles d'écran sur 59. Dans ce total, deux essais de `ecran` avaient échoué quand deux groupes tournaient ensemble (« out of memory », puis Chrome sans réponse) ; relancés seuls, ils passent. Cinq cas regardés à 320, 390, 768, 1280 et 1920 px : rien ne dépasse, rien ne se superpose. Le vrai serveur démarre sur la base d'essai. Base PostgreSQL 14 sur le PC, pas Neon.

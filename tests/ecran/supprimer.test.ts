@@ -13,7 +13,7 @@ const COMMANDE = { id: 3, reference: 'VL-0003', clientId: 1, nom: 'Awa', nomClie
 const PHRASE = 'Son lot (60 poulets) quitte aussi le site et vos stocks. Il n’a jamais servi à une commande : il est effacé pour de bon.';
 const REPONSES = { '/api/moi': { ok: true }, '/api/espace/offres': [offre], '/api/espace/eleveurs': [eleveur(1, 'Modou'), eleveur(2, 'Fatou')], '/api/espace/types': [{ id: 1, nomFr: 'Poulet de chair', nomWo: null }], '/api/espace/photos': { disponibles: true },
   '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: [], adresseSite: null, rappelA: '07:30', cleNotifications: null },
-  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, resteAEncaisser: 0 },
+  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, resteAEncaisser: 0, dettes: [], reserves: [] },
   '/api/espace/eleveurs/1/suppression': { possible: true, phrase: PHRASE, commandes: [] }, '/api/espace/eleveurs/1/supprimer': { action: null },
   '/api/espace/eleveurs/2/suppression': { possible: false, phrase: 'Ses poulets sont dans une commande en cours. Livrez-la ou annulez-la d’abord.', commandes: [{ id: 3, reference: 'VL-0003', nom: 'Awa' }] },
   '/api/espace/offres/1/suppression': { possible: true, phrase: 'Ce lot quitte le site et vos stocks.', commandes: [] }, '/api/espace/offres/1/supprimer': { action: null }, '/api/espace/offres/1': { action: 5 },

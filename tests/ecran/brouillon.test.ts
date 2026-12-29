@@ -13,7 +13,7 @@ const AVIS = { id: 4, texte: 'Tres bon poulets.', textePremier: null, modifieLe:
 const depart = (): Record<string, unknown> => ({ '/api/moi': { ok: true }, '/api/deconnexion': { ok: true }, '/api/espace/offres': [offre(1)], '/api/espace/types': [type(1, 'Poulet de chair'), type(2, 'Poulet du pays'), type(9, 'Poulet Brahma', { rare: true, masque: true })], '/api/espace/photos': { disponibles: true },
   '/api/espace/eleveurs': [{ id: 1, nom: 'Modou', telephone: null, adresse: null, zone: 'Keur Massar', notes: null, actif: true, poulets: 60, exemple: false }],
   '/api/espace/reglages': { whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['WAVE'], adresseSite: null, rappelA: '07:30', cleNotifications: null }, '/api/espace/notifications': { appareils: 0 },
-  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, resteAEncaisser: 0 }, '/api/espace/avis': { avis: [AVIS], aDemander: [] }, '/api/espace/avis/4': { action: 8 },
+  '/api/espace/aujourdhui': { demandes: [], aLivrer: [], aRegler: [], enAttente: [], aConfirmer: [], gagneCeMois: 0, pouletsCeMois: 0, semaine: [], gagneAvant: 0, resteAEncaisser: 0, dettes: [], reserves: [] }, '/api/espace/avis': { avis: [AVIS], aDemander: [] }, '/api/espace/avis/4': { action: 8 },
   '/api/espace/types/1': { action: 6 }, '/api/espace/types/9': { action: 6 }, '/api/espace/types/ranger': { action: null } });
 
 let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>, site: Awaited<ReturnType<typeof servir>>;

@@ -1,4 +1,4 @@
-import type { Compte, Paiement, Part, Region, Statut } from './metier.ts';
+import type { Barre, Bilan, Bornes, Classement, Compte, Paiement, Part, Periode, Rang, Region, Statut } from './metier.ts';
 
 /** Ce que le serveur envoie au site public. Jamais de prix, jamais d'éleveur. */
 export interface OffrePublique {
@@ -209,13 +209,31 @@ export interface Aujourdhui {
   enAttente: CommandeEspace[];
   /** Avance reçue, mais il manque des poulets pour confirmer. */
   aConfirmer: CommandeEspace[];
-  gagneCeMois: number; resteAEncaisser: number;
+  gagneCeMois: number; pouletsCeMois: number;
+  /** Les 7 derniers jours, aujourd'hui compris, et ce que les 7 jours d'avant ont rapporté. */
+  semaine: Barre[]; gagneAvant: number;
+  /** Sur toutes les commandes livrées. */
+  resteAEncaisser: number; dettes: Dette[];
+  /** Retirés du stock pour une commande confirmée, pas encore livrés. */
+  reserves: { typeId: number; nomType: string; quantite: number }[];
 }
+/** Une commande livrée et pas encore payée en entier. `message` : le rappel poli, prêt à envoyer. */
+export interface Dette { id: number; nom: string; telephone: string | null; reste: number; livreeLe: string; message: string }
+/** Une ligne de « Commandes comptées » et du fichier pour Excel. */
+export interface CommandeComptee { id: number; reference: string; jour: string; nom: string; nomType: string; quantite: number; vente: number; eleveurs: number; transport: number; gagne: number }
 export interface Benefices {
-  mois: string; gagne: number; poulets: number;
-  /** Sur toutes les commandes livrées, quel que soit leur mois. */
-  resteAEncaisser: number;
-  parEleveur: { eleveurId: number; nom: string; zone: string; gagne: number }[]; commandes: CommandeEspace[];
+  periode: Periode; bornes: Bornes; bilan: Bilan;
+  /** Rien n'a été livré avant ce jour : inutile de reculer plus loin. null : aucune livraison. */
+  premiere: string | null;
+  avant: Bornes & { memesJours: boolean; gagne: number };
+  /** Un jour seul montre toute sa semaine. */
+  barres: Barre[]; classement: Record<Classement, Rang[]>;
+  /** L'argent vraiment reçu pendant la période, avances comprises, sans les sommes barrées. */
+  recu: { moyen: Moyen; montant: number }[];
+  /** Sur toutes les commandes livrées, quelle que soit la période. */
+  resteAEncaisser: number; dettes: Dette[];
+  /** De la plus récente à la plus ancienne. */
+  commandes: CommandeComptee[];
 }
 /** `effaces` : combien de clients ont été effacés. Ils ne sont plus dans la liste, leurs commandes restent dans les comptes. */
 export interface LesClients { clients: ClientEspace[]; effaces: number }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { calculer, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
+import { barres, bilan, bornes, calculer, classer, decaler, devinerRegion, francs, estFixe, lienWhatsApp, manquePourPrix, messageClient, messagePrix, normaliserNumero, normaliserNumeroClient, partagerMarge, periodeAvant, PERIODES, plusJours, peutPasserA, repartir, resteAReserver, stockRetire, suivrePaiement, type Commande, etatOffre } from '../partage/metier.ts';
 import { nomOccasion, OCCASIONS, TEXTES } from '../partage/textes.ts';
 import { NUMERO_REFUSE } from '../serveur/refus.ts';
+import { pourExcel } from '../site/src/espace/excel.ts';
 import { numero } from '../site/src/espace/mots.ts';
 import { ditGenre, enNumero } from '../site/src/public/mots.ts';
 
@@ -164,6 +165,44 @@ test('le bénéfice se partage entre éleveurs sans perdre un franc', () => {
   assert.deepEqual(partagerMarge(100, p(1, 1, 1)), [34, 33, 33]);
   assert.deepEqual(partagerMarge(-100, p(1, 1, 1)), [-34, -33, -33]);
   assert.deepEqual(partagerMarge(0, p(2, 1)), [0, 0]);
+});
+test('les périodes : la semaine part du lundi, et les bords de mois et d’année sont justes', () => {
+  assert.deepEqual(PERIODES.map((p) => bornes(p, '2026-12-29')), [{ du: '2026-12-29', au: '2026-12-29' }, { du: '2026-12-28', au: '2027-01-03' }, { du: '2026-12-01', au: '2026-12-31' }, { du: '2026-01-01', au: '2026-12-31' }]);
+  assert.deepEqual([bornes('semaine', '2026-12-27').du, bornes('semaine', '2026-12-28').du, bornes('mois', '2028-02-10').au], ['2026-12-21', '2026-12-28', '2028-02-29']);
+  assert.deepEqual([decaler('jour', '2027-01-01', -1), decaler('semaine', '2026-12-29', 1), decaler('mois', '2026-03-31', -1), decaler('mois', '2026-12-05', 1), decaler('annee', '2026-07-01', -1)], ['2026-12-31', '2027-01-04', '2026-02-01', '2027-01-01', '2025-01-01']);
+});
+test('la comparaison se fait sur les mêmes jours', () => {
+  const avant = (p: (typeof PERIODES)[number], jour: string, auj: string) => { const { du, au, memesJours } = periodeAvant(p, jour, auj); return [du, au, memesJours]; };
+  assert.deepEqual(avant('mois', '2026-12-29', '2026-12-29'), ['2026-11-01', '2026-11-29', true]);
+  assert.deepEqual(avant('mois', '2026-12-31', '2026-12-31'), ['2026-11-01', '2026-11-30', false], 'mois fini : tout le mois d’avant');
+  assert.deepEqual(avant('mois', '2026-11-10', '2026-12-29'), ['2026-10-01', '2026-10-31', false]);
+  assert.deepEqual(avant('mois', '2027-03-30', '2027-03-30'), ['2027-02-01', '2027-02-28', true], 'février est plus court');
+  assert.deepEqual(avant('semaine', '2026-12-29', '2026-12-29'), ['2026-12-21', '2026-12-22', true]);
+  assert.deepEqual(avant('jour', '2026-12-29', '2026-12-29'), ['2026-12-28', '2026-12-28', false]);
+  assert.deepEqual(avant('annee', '2028-12-29', '2028-12-29'), ['2027-01-01', '2027-12-29', true], 'une année de 366 jours ne décale rien');
+  assert.deepEqual(avant('annee', '2028-02-29', '2028-02-29'), ['2027-01-01', '2027-02-28', true]);
+});
+test('le total est le même par jour, par mois, par poulet, par éleveur, par client et par commande, au franc près', () => {
+  let g = 7; const h = (n: number): number => (g = (g * 16807) % 2147483647) % n;
+  for (const cas of ['ordinaire', 'pertes', 'énorme'] as const) {
+    const l = Array.from({ length: 600 }, (_, i) => {
+      const parts = Array.from({ length: 1 + h(4) }, (_, k) => ({ offreId: k + 1, quantite: 1 + h(cas === 'énorme' ? 90_000 : 70), prixEleveur: 1500 + h(3000), eleveurId: 1 + h(5), nomEleveur: `E${k}`, zone: 'Z', typeId: 1 + h(6), nomType: `T${k}` }));
+      const quantite = parts.reduce((t, p) => t + p.quantite, 0), fraisTransport = h(cas === 'pertes' ? 400_000 : 9000);
+      const k = calculer({ quantite, prixVente: cas === 'énorme' ? 90_000 : 3000 + h(2500), livraisonClient: h(5000), fraisTransport, seuilAvance: 50, parts });
+      return { ...k, jour: plusJours('2026-01-01', h(365)), quantite, fraisTransport, genre: ['PARTICULIER', 'HOTEL', 'TRAITEUR'][i % 3]!, parts };
+    });
+    const t = bilan(l), somme = (x: { gagne: number }[]): number => x.reduce((s, y) => s + y.gagne, 0), combien = (x: { poulets: number }[]): number => x.reduce((s, y) => s + y.poulets, 0), an = bornes('annee', '2026-05-05');
+    const vues = [barres('mois', an, l), barres('annee', an, l), classer('poulets', l), classer('eleveurs', l), classer('clients', l)];
+    assert.deepEqual(vues.map(somme), vues.map(() => l.reduce((s, c) => s + c.marge, 0)), cas);
+    assert.deepEqual(vues.map(combien), vues.map(() => t.poulets), cas);
+    assert.deepEqual([vues[0]!.length, vues[1]!.length, t.gagne], [365, 12, t.ventes - t.eleveurs - t.transport], cas);
+    assert.ok(Number.isSafeInteger(t.ventes) && (cas !== 'pertes' || t.gagne < 0), cas);
+  }
+  assert.deepEqual([bilan([]).gagne, classer('poulets', []), barres('semaine', bornes('semaine', '2026-12-29'), []).length], [0, [], 7]);
+});
+test('un nom venu du site ne devient jamais une formule dans Excel', () => {
+  const ligne = { id: 1, reference: 'VL-0001', jour: '2026-12-29', nom: '=HYPERLINK("http://x";"Awa")', nomType: 'Poulet de chair', quantite: 2, vente: 7000, eleveurs: 6000, transport: 1500, gagne: -500 };
+  assert.equal(pourExcel([ligne]), '\ufeffCommande;Date;Client;Poulet;Nombre;Vente;Éleveur;Transport;Bénéfice\r\nVL-0001;29/12/2026;"\'=HYPERLINK(""http://x"";""Awa"")";Poulet de chair;2;7000;6000;1500;-500');
 });
 test('un avis ne répète pas le genre quand le nom le dit déjà', () => {
   const dit = (nom: string | null, genre: 'RESTAURANT' | 'HOTEL' | 'PARTICULIER') => ditGenre({ nom, genre });

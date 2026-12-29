@@ -1,5 +1,5 @@
-import { useCallback, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { etatOffre } from '../../../partage/metier.ts';
 import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace, SaisieEleveur, TypePoulet } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
@@ -23,7 +23,10 @@ type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
   const { donnees, commande } = useDonnees();
-  const [choisi, setOuvert] = useState<Ouvert>(null);
+  const { state, pathname } = useLocation() as { state: { ajouter?: boolean } | null; pathname: string }, aller = useNavigate();
+  const [choisi, setOuvert] = useState<Ouvert>(state?.ajouter ? { quoi: 'ajout' } : null);
+  // « Ajouter des poulets » depuis « Aujourd'hui » : une seule fois, pas à chaque retour en arrière.
+  useEffect(() => { if (state?.ajouter) void aller(pathname, { replace: true, state: null }); }, [aller, pathname, state]);
   // Une commande ouverte depuis la liste des réservations prend la place du panneau. En la fermant, on y revient.
   const ouvert = commande === null ? choisi : null;
   const fermer = () => setOuvert(null);

@@ -40,7 +40,7 @@ test('le nom, le numéro et le lieu disparaissent partout ; quantités, montants
   assert.deepEqual([apres.nom, apres.telephone, apres.lieu, c.occasion, apres.occasion, apres.statut], ['Client effacé', null, 'Lieu effacé', 'MARIAGE', null, 'TERMINEE']);
   for (const k of ['quantite', 'total', 'marge', 'recu', 'reste', 'region', 'prixVente', 'livreeLe'] as const) assert.deepEqual(apres[k], c[k], k);
   const b = await demander('GET', '/benefices');
-  assert.deepEqual([b.gagne, b.poulets, await stock(o)], [benefices.gagne, benefices.poulets, avantStock]);
+  assert.deepEqual([b.bilan, await stock(o)], [benefices.bilan, avantStock]);
   assert.deepEqual([(await relire(temoin)).nom, (await relire(temoin)).lieu], ['Témoin', 'Yoff'], 'les autres clients ne bougent pas');
   await assert.rejects(effacerClient(base, telephone), /Aucun client/);
 

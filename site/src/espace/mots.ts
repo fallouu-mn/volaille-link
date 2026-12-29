@@ -12,7 +12,12 @@ export const ORIGINES = { SITE: 'Depuis le site', TELEPHONE: 'Reçue par télép
 /** « 420 », ou null si ce n'est pas un nombre entier. */
 export const entier = (t: string): number | null => (/^\d{1,8}$/.test(t.trim()) ? Number(t) : null);
 /** À l'écran, un montant ne se coupe jamais en deux lignes. */
-export const francs = (n: number): string => enFrancs(n).replaceAll(' ', '\u00a0');
+export const francs = (n: number): string => enFrancs(n).replaceAll(' ', '\u00a0').replace('-', '−');
+/** « 12 480 », sans coupure. */
+export const nb = (n: number): string => francs(n).slice(0, -2);
+/** « 1 commande », « 3 jours », « 2 mois ». */
+export const compte = (n: number, mot: string): string => `${nb(n)}\u00a0${accord(n, mot)}`;
+export const maj = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 export const sansCoupure = (texte: string): string => texte.replace(/(\d) (?=\d{3}|F\b)/g, '$1\u00a0');
 /** « 300 arrivés sur 400 annoncés », « aucun arrivé ». */
 export const arrives = (n: number): string => (n ? `${n} arrivé${n > 1 ? 's' : ''}` : 'aucun arrivé');
@@ -22,6 +27,14 @@ export const accord = (n: number, mot: string): string => (n > 1 ? `${mot}s` : m
 
 const dateLongue = (d: Date, plus: Intl.DateTimeFormatOptions = {}): string => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC', ...plus }).replace(/\b1 (?=\p{L})/u, '1er ');
 export const enDate = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`));
+/** « mardi 29 décembre » */
+export const nomDuJour = (j: string): string => dateLongue(new Date(`${j}T12:00:00Z`), { weekday: 'long' });
+/** « il y a 12 min », « il y a 2 h » ; en toutes lettres : « il y a 2 heures ». */
+export function ilYA(moment: string, lettres = false): string {
+  const min = Math.floor((Date.now() - Date.parse(moment)) / 60_000), h = Math.floor(min / 60), j = Math.floor(h / 24);
+  if (min < 1) return 'à l’instant';
+  return `il\u00a0y\u00a0a\u00a0${j ? compte(j, 'jour') : lettres ? (h ? compte(h, 'heure') : compte(min, 'minute')) : h ? `${h}\u00a0h` : `${min}\u00a0min`}`;
+}
 /** Un moment du serveur, au jour de Dakar. */
 export const leJour = (moment: string): string => enDate(jourDakar(new Date(moment)));
 export const enMois = (mois: string): string => new Date(`${mois}-15T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });

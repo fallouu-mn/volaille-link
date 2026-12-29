@@ -87,6 +87,77 @@ export function partagerMarge(marge: number, parts: readonly Part[]): number[] {
   return l.map((n) => signe * (reste-- > 0 ? n + 1 : n) || 0);
 }
 
+/** Les bénéfices se regardent sur une de ces périodes. Une commande compte le jour de sa livraison, à Dakar. */
+export const PERIODES = ['jour', 'semaine', 'mois', 'annee'] as const;
+export type Periode = (typeof PERIODES)[number];
+/** Du premier au dernier jour, les deux compris, « AAAA-MM-JJ ». */
+export interface Bornes { du: string; au: string }
+export const plusJours = (jour: string, n: number): string => jourDakar(new Date(Date.parse(jour) + n * 86_400_000));
+export const joursEntre = (de: string, a: string): number => Math.round((Date.parse(a) - Date.parse(de)) / 86_400_000);
+const jourDu = (annee: number, mois: number, jour: number): string => jourDakar(new Date(Date.UTC(annee, mois, jour)));
+
+/** La période qui contient ce jour. La semaine commence le lundi. */
+export function bornes(p: Periode, jour: string): Bornes {
+  const annee = Number(jour.slice(0, 4)), mois = Number(jour.slice(5, 7)) - 1;
+  if (p === 'jour') return { du: jour, au: jour };
+  if (p === 'semaine') { const du = plusJours(jour, -((new Date(jour).getUTCDay() + 6) % 7)); return { du, au: plusJours(du, 6) }; }
+  return p === 'mois' ? { du: jourDu(annee, mois, 1), au: jourDu(annee, mois + 1, 0) } : { du: jourDu(annee, 0, 1), au: jourDu(annee, 11, 31) };
+}
+/** Le premier jour de la période d'à côté : -1 pour celle d'avant, 1 pour celle d'après. */
+export function decaler(p: Periode, jour: string, n: number): string {
+  const { du } = bornes(p, jour), annee = Number(du.slice(0, 4)), mois = Number(du.slice(5, 7)) - 1;
+  return p === 'jour' ? plusJours(du, n) : p === 'semaine' ? plusJours(du, 7 * n) : p === 'mois' ? jourDu(annee, mois + n, 1) : jourDu(annee + n, 0, 1);
+}
+/** La période d'avant, pour comparer. Si celle-ci n'est pas finie, sur les mêmes jours : le 29 décembre, du 1er au 29 novembre. */
+export function periodeAvant(p: Periode, jour: string, aujourdhui: string): Bornes & { memesJours: boolean } {
+  const ici = bornes(p, jour), avant = bornes(p, decaler(p, jour, -1));
+  if (aujourdhui >= ici.au) return { ...avant, memesJours: false };
+  // Pour l'année, le même jour du calendrier : un 29 février ne décale rien. Un mois d'avant plus court s'arrête à son dernier jour.
+  const au = p === 'annee' ? `${avant.du.slice(0, 4)}${aujourdhui.slice(4).replace('-02-29', '-02-28')}` : plusJours(avant.du, joursEntre(ici.du, aujourdhui));
+  return { du: avant.du, au: au > avant.au ? avant.au : au, memesJours: true };
+}
+
+/** Une commande livrée, avec son compte déjà fait par `calculer`. `jour` : celui de sa livraison à Dakar. */
+export interface Comptee extends Pick<Compte, 'total' | 'coutEleveurs' | 'marge'> {
+  jour: string; quantite: number; fraisTransport: number; genre: string;
+  parts: readonly (Part & { eleveurId: number; nomEleveur: string; zone: string; typeId: number; nomType: string })[];
+}
+export interface Bilan { commandes: number; poulets: number; ventes: number; eleveurs: number; transport: number; gagne: number }
+export const bilan = (l: readonly Comptee[]): Bilan => l.reduce((t, c) => ({
+  commandes: t.commandes + 1, poulets: t.poulets + c.quantite, ventes: t.ventes + c.total, eleveurs: t.eleveurs + c.coutEleveurs, transport: t.transport + c.fraisTransport, gagne: t.gagne + c.marge,
+}), { commandes: 0, poulets: 0, ventes: 0, eleveurs: 0, transport: 0, gagne: 0 });
+
+/** Une barre du graphique : un jour, ou un mois quand on regarde une année. */
+export interface Barre extends Bornes { gagne: number; poulets: number; commandes: number }
+export function barres(p: Periode, { du, au }: Bornes, l: readonly Comptee[]): Barre[] {
+  const suite: Barre[] = [];
+  for (let j = du; j <= au;) {
+    const b = p === 'annee' ? bornes('mois', j) : { du: j, au: j }, { gagne, poulets: n, commandes } = bilan(l.filter((c) => c.jour >= b.du && c.jour <= b.au));
+    suite.push({ ...b, gagne, poulets: n, commandes });
+    j = plusJours(b.au, 1);
+  }
+  return suite;
+}
+
+export type Classement = 'poulets' | 'eleveurs' | 'clients';
+export interface Rang { cle: string; nom: string; zone: string | null; poulets: number; gagne: number }
+/** Ce qui rapporte le plus d'abord. Le bénéfice de chaque commande est partagé par `partagerMarge` : la somme des rangs est toujours le total, au franc près. */
+export function classer(par: Classement, l: readonly Comptee[]): Rang[] {
+  const rangs = new Map<string, Rang>();
+  const ajouter = (cle: string, nom: string, zone: string | null, n: number, gagne: number): void => {
+    const r = rangs.get(cle) ?? { cle, nom, zone, poulets: 0, gagne: 0 };
+    rangs.set(cle, { ...r, poulets: r.poulets + n, gagne: r.gagne + gagne });
+  };
+  for (const c of l) {
+    if (par === 'clients') { if (c.genre === 'PARTICULIER') ajouter('familles', 'Familles', null, c.quantite, c.marge); else ajouter('pros', 'Restaurants, hôtels, traiteurs', null, c.quantite, c.marge); continue; }
+    partagerMarge(c.marge, c.parts).forEach((gagne, i) => {
+      const p = c.parts[i]!;
+      if (par === 'poulets') ajouter(String(p.typeId), p.nomType, null, p.quantite, gagne); else ajouter(String(p.eleveurId), p.nomEleveur, p.zone, p.quantite, gagne);
+    });
+  }
+  return [...rangs.values()].sort((a, b) => b.gagne - a.gagne || a.nom.localeCompare(b.nom, 'fr'));
+}
+
 export interface Paiement {
   /** Ce qui est vraiment reçu : les sommes barrées ne comptent pas. */
   recu: number;
@@ -256,6 +327,13 @@ export function messageRetour(nom: string, type: string, zone: string, arrivage:
 export const messageAvis = (nom: string, quantite: number, langue: Langue): string => (langue === 'wo'
   ? `Salaamaalekum ${nom}, man la, Babacar bu Volaille Link. Jërëjëf ci sa komaandu ${quantite} ginaar. Ndax neex na la ? Su nga ko nangoo, bëgg naa wane say wax ci sit bi.`
   : `Bonjour ${nom}, c’est Babacar de Volaille Link. Merci pour votre commande de ${poulets(quantite)}. Êtes-vous satisfait ? Si vous êtes d’accord, j’aimerais afficher votre avis sur le site.`);
+
+/** Il reste de l'argent à recevoir après une livraison. Un rappel poli, que Babacar relit et envoie lui-même. */
+export function messageReste(nom: string, reference: string, quantite: number, livreLe: string, reste: number, langue: Langue): string {
+  const jour = livreLe.split('-').reverse().join('/');
+  if (langue === 'wo') return `Salaamaalekum ${nom}, man la, Babacar bu Volaille Link. Yaakaar naa ne ${quantite} ginaar yi ma la yóbbul ${jour} neex nañu la. Des na ${francs(reste)} ci komaandu ${reference}. Kañ la la neex nga fey ko ? Jërëjëf.`;
+  return `Bonjour ${nom}, c’est Babacar de Volaille Link. J’espère que ${quantite > 1 ? `les ${poulets(quantite)} livrés le ${jour} vous ont plu` : `le poulet livré le ${jour} vous a plu`}. Il reste ${francs(reste)} à régler pour la commande ${reference}. Quand est-ce que cela vous arrange ? Merci beaucoup.`;
+}
 
 export const lienWhatsApp = (numero: string, texte: string): string =>
   `https://wa.me/${numero.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`;

@@ -191,7 +191,7 @@ test('« Réservée » compte partout : aujourd’hui, liste, recherche, fiche c
   assert.equal((await demander('GET', '/recherche?q=hotel%20reserve')).commandes[0].statut, 'RESERVEE');
   assert.deepEqual((await demander('GET', '/clients')).clients.filter((x: { id: number }) => x.id === c.clientId).map((x: { commandes: number; poulets: number }) => [x.commandes, x.poulets]), [[1, 60]]);
   const apres = await demander('GET', '/benefices');
-  assert.deepEqual([apres.gagne, apres.poulets, apres.resteAEncaisser], [avant.gagne, avant.poulets, avant.resteAEncaisser], 'pas livrée : ni bénéfice, ni reste à encaisser');
+  assert.deepEqual([apres.bilan, apres.resteAEncaisser], [avant.bilan, avant.resteAEncaisser], 'pas livrée : ni bénéfice, ni reste à encaisser');
 });
 
 test('effacer un client : refusé avec une réservation ouverte ou de l’argent à régler', async () => {

@@ -139,6 +139,11 @@
 | Page du client qui se met à jour | Toutes les 25 secondes, si la page est visible, le site demande un numéro de version gardé en mémoire. Il relit les stocks seulement si ce numéro a changé | La base gratuite peut dormir |
 | Modifier un avis | Un nouveau texte demande « Le client est d'accord avec ce texte ? ». Oui : nouvelle date d'accord. Pas encore : l'avis quitte le site. Les tout premiers mots restent, visibles par Babacar seul | Corriger une faute, pas changer ce que le client a dit |
 | Pour tout le monde | « Pour la maison » remplace « Particulier », en premier. L'avance et « plusieurs éleveurs » se lisent seulement à partir de 50 poulets, et dans les conditions générales | Demandé par Fallou |
+| Bénéfices et « Aujourd'hui » | D'après `docs/maquette/tableau-de-bord-et-benefices.html`. Les calculs sont dans `partage/metier.ts` : un seul endroit pour les totaux, donc la même somme par jour, poulet, éleveur, client et commande. Graphique écrit dans le projet, sans dépendance | Demandé par Fallou |
+| Comparer deux périodes | Sur les mêmes jours si la période n'est pas finie. Rien si la période d'avant n'a rien rapporté. En cas de perte, ou au-delà de 999 %, le montant d'avant remplace le pourcentage | « −235 % » ne se comprend pas |
+| « Argent reçu » | Les sommes notées pendant la période, avances comprises, sans les sommes barrées. Ce n'est donc pas toujours le total des ventes livrées | C'est l'argent qui est vraiment entré ces jours-là |
+| « Déjà réservés » | Les poulets sortis du stock pour une commande confirmée, pas encore livrée. Ceux d'un arrivage se lisent dans « Prochains arrivages » | Ne pas les compter deux fois |
+| « Pertes » dans Bénéfices | Pas encore affiché : le projet ne note pas les poulets morts ou malades. Ce bloc viendra avec « commande livrée avec un problème » | Écrire « Aucun poulet perdu » sans le savoir serait faux |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.
