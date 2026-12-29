@@ -7,7 +7,7 @@ import { suivreArrivage } from './reservations.ts';
 import { varier } from './stock.ts';
 
 type Ligne = Record<string, unknown>;
-type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS';
+type Genre = 'OFFRE' | 'ELEVEUR' | 'AJOUT_OFFRE' | 'AJOUT_ELEVEUR' | 'AJOUT_TYPE' | 'COMMANDE' | 'AJOUT_COMMANDE' | 'ARRIVAGE' | 'REGLAGE' | 'ATTENTE' | 'AVIS' | 'AJOUT_AVIS' | 'DEMANDE_AVIS' | 'TYPE';
 
 /** À appeler dans la transaction du changement : l'action et ce qui permet de l'annuler vont ensemble. */
 export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant: Ligne = {}, apres: Ligne = {}): Promise<number> {
@@ -19,7 +19,8 @@ export async function noter(c: pg.PoolClient, genre: Genre, cible: number, avant
 const CHAMPS = {
   offre: ['prix_eleveur', 'prix_vente', 'poids', 'visible', 'disponible_le', 'photo_url', 'photo_illustration', 'compte_le', 'prevus', 'prevus_le', 'arrives'],
   eleveur: ['nom', 'telephone', 'adresse', 'zone', 'notes', 'actif'],
-  avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le'],
+  avis: ['publie', 'accord', 'accord_le', 'accord_nom', 'accord_nom_le', 'texte', 'texte_premier', 'modifie_le', 'genre', 'zone', 'nom'],
+  type_poulet: ['nom_fr', 'nom_wo', 'description_fr', 'description_wo', 'photo_url', 'rare', 'masque'],
   reglage: ['rappel_a', 'whatsapp', 'heure_debut', 'heure_fin', 'seuil_avance', 'moyens_paiement', 'babacar_photo_url', 'babacar_photo_retiree', 'babacar_travail_url', 'babacar_livraison_url', 'babacar_depuis', 'vocal_url', 'vocal_retire', 'vocal_texte_fr', 'vocal_texte_wo', 'fete_titre_fr', 'fete_titre_wo', 'fete_texte_fr', 'fete_texte_wo', 'fete_debut', 'fete_fin'],
 } as const;
 const change = (avant: Ligne, apres: Ligne) => (n: string): boolean => avant[n] !== apres[n];
@@ -51,6 +52,7 @@ export const routesActions: FastifyPluginAsync<{ base: Base }> = async (app, { b
     }
     else if (a.genre === 'ELEVEUR') await revenir(c, 'eleveur', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'REGLAGE') await revenir(c, 'reglage', a.cible_id, a.avant, a.apres);
+    else if (a.genre === 'TYPE') await revenir(c, 'type_poulet', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'AVIS') await revenir(c, 'avis', a.cible_id, a.avant, a.apres);
     else if (a.genre === 'DEMANDE_AVIS') await c.query('UPDATE commande SET avis_demande_le = NULL WHERE id = $1', [a.cible_id]);
     else if (a.genre === 'COMMANDE') {

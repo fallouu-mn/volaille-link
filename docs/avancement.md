@@ -296,3 +296,14 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - Éleveur, lot, arrivage, type de poulet (côté serveur ; son écran vient avec « Mes poulets »), client, avis, photo d'un lot, demande. Règles dans `docs/decisions.md`, code dans `serveur/suppression.ts` et `site/src/espace/Supprimer.tsx`.
 - Migration `019_supprimer.sql` : trois colonnes ajoutées, rien d'effacé. Passée sur une base arrêtée à la 018 avec des commandes, une réservation et un avis : aucune ligne changée.
 - **Preuves :** types sans erreur, 102 tests rapides sur 102, 172 tests avec la base sur 172 (dont 11 nouveaux : chaque cas, avec et sans commande), site construit, écrans de l'espace 14 sur 14 et « Supprimer » 3 sur 3 (320, 390 et 1280 px).
+
+## Brouillons, « Mes poulets », « C'est sur le site », avis et « Pour tout le monde » (29 décembre 2026)
+- **Brouillons :** tous les formulaires de l'espace se souviennent (`site/src/espace/Brouillon.tsx`). « Vous aviez commencé » : « Continuer » ou « Recommencer ». Le formulaire du client fait pareil pour le nombre, le type et vivant ou prêt à cuire.
+- **Mes poulets** (Réglages) : créer, modifier, ranger, masquer, supprimer. Dans « Ajouter des poulets », « Autre type » devient « + Créer un nouveau poulet ». Le client lit le vrai nom, la description et « Rare ».
+- **C'est sur le site :** après l'ajout, « Voir comme un client », ou la raison et le bouton qui corrige. Une page client ouverte se met à jour seule en 25 secondes environ.
+- **Avis :** « Modifier ». Un nouveau texte demande l'accord du client. La première version reste, pour Babacar seul.
+- **Pour tout le monde :** « Pour la maison » en premier, raccourcis 1, 2, 5, 10 et 20, plus de règle des 50 sur l'accueil ni dans les questions.
+- **Migration `020_mes_poulets_et_avis.sql` :** elle ajoute sept colonnes. Passée sur une base remplie arrêtée à la 019 : aucune ligne changée.
+- **À relire en wolof avec Babacar** (`partage/textes.ts`) : `ex_aide`, `occ` et `occ_mot` (« Restoraa »), `quis` (« Ngir kër gi »), `qui` (« Ngir »), `rare` (« Lu néew »), `deja_h`, `deja_oui`, `deja_non`, et la première partie de `vp`.
+- **Pas essayé :** la photo d'un poulet avec le vrai Cloudinary.
+- **Preuves :** types sans erreur, 102 tests rapides sur 102, 180 tests avec la base sur 180, site construit, 55 contrôles d'écran sur 55 (fichier par fichier). Base d'essai PostgreSQL 14 sur le PC, pas Neon.

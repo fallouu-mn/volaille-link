@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { createPortal } from 'react-dom';
 import type { Aujourdhui, Eleveur, Fait, OffreEspace, ReglagesEspace, TypePoulet } from '../../../partage/modeles.ts';
 import { appeler, ErreurApi } from './api.ts';
+import { oublierBrouillon } from './Brouillon.tsx';
 
 interface Donnees {
   offres: OffreEspace[]; eleveurs: Eleveur[]; types: TypePoulet[];
@@ -176,14 +177,14 @@ export function useLecture<T>(chemin: string | null): { valeur: T | null; panne:
   return { valeur: lu && lu.chemin === chemin ? lu.valeur : null, panne, relire: useCallback(() => setEssai((n) => n + 1), []) };
 }
 
-/** Envoie le formulaire, garde l'erreur à l'écran et ferme si tout va bien. */
-export function useEnvoi(fermer: () => void) {
+/** Envoie le formulaire, garde l'erreur à l'écran et ferme si tout va bien. `cle` : son brouillon, effacé une fois enregistré. */
+export function useEnvoi(fermer: () => void, cle?: string) {
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const envoyer = async (travail: () => Promise<unknown>) => {
     setErreur('');
     setEnvoi(true);
-    try { await travail(); fermer(); } catch (e) { setErreur(phraseErreur(e)); setEnvoi(false); }
+    try { await travail(); if (cle) oublierBrouillon(cle); fermer(); } catch (e) { setErreur(phraseErreur(e)); setEnvoi(false); }
   };
   return { erreur, setErreur, envoi, envoyer };
 }

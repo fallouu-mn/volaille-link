@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { calculer, repartir, suivrePaiement } from '../../../partage/metier.ts';
 import type { CommandeEspace, OffreEspace, OffrePossible } from '../../../partage/modeles.ts';
+import { Formulaire, oublierBrouillon } from './Brouillon.tsx';
 import { Nombre, Sur, Volontaire } from './Gestes.tsx';
 import { enDate, francs, leJour, poulets } from './mots.ts';
 import { Parts } from './Parts.tsx';
@@ -79,19 +80,20 @@ function Completer({ commande: c, arrivage: o, offres, occupe, agir, fermer }: P
 
 /** « À régler avec le client » : l'argent d'une commande annulée, ou payé en trop après une réduction. Puis ce qui est réglé. */
 export function ARegler({ commande: c, occupe, agir }: Omit<Props, 'arrivage'>) {
+  const cle = `regler-${c.id}`;
   const valider = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const note = String(new FormData(e.currentTarget).get('note') ?? '').trim();
-    void agir('regler', 'C’est réglé avec le client', note ? { note } : {});
+    void agir('regler', 'C’est réglé avec le client', note ? { note } : {}).then((ok) => { if (ok) oublierBrouillon(cle); });
   };
   return (
     <>
       {c.aRegler > 0 && (
-        <form className="aregler" noValidate onSubmit={valider}>
+        <Formulaire cle={cle} className="aregler" onSubmit={valider}>
           <p><b>À régler avec le client : {francs(c.aRegler)}</b><br />{c.statut === 'ANNULEE' ? 'La commande est annulée et cet argent est déjà reçu.' : 'Il a payé plus que le total de sa commande.'} Elle reste dans « Aujourd’hui » jusqu’à ce que ce soit réglé.</p>
           <label>Comment ? Si vous voulez l’écrire<input name="note" maxLength={120} placeholder="Rendu par Wave" autoComplete="off" /></label>
           <button className="btn or" disabled={occupe}>C’est réglé</button>
-        </form>
+        </Formulaire>
       )}
       {c.reglements.map((r) => <div className="aregler fait" key={r.id}><p><b>Réglé avec le client : {francs(r.montant)}</b><br />Le {leJour(r.faitLe)}{r.note && ` : ${r.note}`}</p></div>)}
     </>

@@ -44,6 +44,7 @@ export async function effacerClient(base: Base, saisi: string, avisASupprimer: r
     // Les « Annuler » en attente contiennent encore l'ancien nom et l'ancien lieu.
     await c.query(`DELETE FROM action_annulable WHERE genre IN ('COMMANDE','AJOUT_COMMANDE') AND cible_id IN (SELECT id FROM commande WHERE client_id = $1)
       OR genre = 'ARRIVAGE' AND EXISTS (SELECT 1 FROM jsonb_array_elements(avant->'commandes') x JOIN commande c ON c.id = (x->'commande'->>'id')::bigint WHERE c.client_id = $1)`, [clientId]);
+    await c.query(`DELETE FROM action_annulable WHERE genre = 'AVIS' AND (cible_id = ANY($2) OR cible_id IN (SELECT a.id FROM avis a JOIN commande c ON c.id = a.commande_id WHERE c.client_id = $1))`, [clientId, avisASupprimer]);
     // Une note écrite par Babacar peut contenir un nom ou un numéro.
     await c.query('UPDATE reglement_client SET note = NULL WHERE commande_id IN (SELECT id FROM commande WHERE client_id = $1)', [clientId]);
     // Ses mots restent, sans son nom : l'accord pour le montrer tombe avec lui.

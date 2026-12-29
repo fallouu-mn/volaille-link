@@ -4,7 +4,7 @@ import type { OffrePublique } from '../../../partage/modeles.ts';
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
-import { Attente, Image } from './Carte.tsx';
+import { Attente, Image, Rare, useType } from './Carte.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import { useFeuille, type Chemin } from './Feuille.tsx';
@@ -56,7 +56,7 @@ export function Fiche() {
 
 function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
   const { langue, t } = useLangue();
-  const { ouvrir } = useFeuille();
+  const { ouvrir } = useFeuille(), mots = useType(o.typeId)?.mots;
   // Un poulet, ou le nombre déjà choisi dans la liste. Lu une seule fois : l'historique change quand le formulaire s'ouvre.
   const etat = useLocation().state as Chemin | null, [{ quantite: depart, occasion }] = useState({ quantite: etat?.quantite ?? 1, occasion: etat?.occasion ?? null });
   const [voulue, setVoulue] = useState(depart);
@@ -76,7 +76,9 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
       <div className="fiche">
         <div className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} /></div>
         <div className="d">
+          <Rare typeId={o.typeId} />
           <h1>{nomType(o, langue)}</h1>
+          {mots && <p className="mots-t">{mots}</p>}
           <p className="num stk">{o.stock ? <>{nombre(o.stock)} <small>{t(o.stock > 1 ? 'poulets' : 'poulet')}</small></> : <small>{t(o.disponibleLe ? 'complet' : 'epuise')}</small>}</p>
           {/* La date vraie de la dernière vérification du stock. */}
           <p className="maj">{miseAJour(o.stockVerifieLe, langue)}</p>

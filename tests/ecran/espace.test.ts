@@ -58,8 +58,8 @@ test('un nouvel avis : les deux accords sont éteints, et sans accord il est gar
   assert.deepEqual(await etat(), ['Mettre sur le site', [true, false], [true, false]]);
   await toucher(0);
   assert.deepEqual(await etat(), ['Garder sans publier', [false, false], [false, true]], 'sans le premier accord, le deuxième tombe aussi');
-  await toucher(0); await o.lire(`document.querySelector('.tir .ft button').click()`); await ouvrir();
-  assert.deepEqual(await etat(), ['Garder sans publier', [false, false], [false, true]], 'le choix d’avant ne reste pas');
+  await toucher(0); await o.lire(`document.querySelector('.tir .ft button').click()`); await o.jusqua(`document.querySelector('.act button')`); await o.lire(`document.querySelector('.act button').click()`); await o.jusqua(`document.querySelector('.commence .link')`); await o.lire(`document.querySelector('.commence .link').click()`); await o.jusqua(`document.querySelector('.tir textarea')`);
+  assert.deepEqual(await etat(), ['Garder sans publier', [false, false], [false, true]], '« Recommencer » : le choix d’avant ne reste pas');
   await o.lire(`document.querySelector('.tir textarea').value='Très bons.';document.querySelector('.tir form .btn').click()`); await o.jusqua(`!document.querySelector('.tir')`);
   const [envoi] = site.recus.filter((r) => r.methode === 'POST').map((r) => JSON.parse(r.corps));
   assert.deepEqual([envoi.accord, envoi.accordNom, envoi.texte], [false, false, 'Très bons.']);
@@ -73,7 +73,7 @@ test('l’occasion choisie sur le site se lit dans « Aujourd’hui » et dans l
     await o.jusqua(`document.querySelector('.une')`);
     assert.match(await o.lire<string>(`document.querySelector('.une').innerText`), /10 × Poulet de chair[\s\S]*Occasion : anniversaire/);
     await o.lire(`document.querySelector('.une .btn').click()`); await o.jusqua(`document.querySelector('.tete-c')`);
-    assert.match(await o.lire<string>(`document.querySelector('.tete-c').parentElement.innerText`), /particulier\nOccasion : anniversaire/);
+    assert.match(await o.lire<string>(`document.querySelector('.tete-c').parentElement.innerText`), /pour la maison\nOccasion : anniversaire/);
     assert.deepEqual(o.erreurs, []);
   } finally { s.fermer(); }
 });
@@ -335,7 +335,8 @@ test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement
       const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
       const partis = () => s.recus.filter((r) => r.methode === 'POST'), envoyer = async () => { await o.lire(`document.querySelector('.tir form').requestSubmit()`); await o.attendre(150); };
       await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
-      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      // L'essai d'avant a laissé son brouillon dans ce navigateur.
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-poulets')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
       const texte = () => o.lire<string>(`document.querySelector('.tir').innerText.replace(/\\u00a0/g,' ')`);
       assert.match(await texte(), /Ces poulets sont :\s+Déjà disponibles\s+Pas encore prêts/); assert.doesNotMatch(await texte(), /plus tard|réserver/);
       assert.deepEqual(await o.lire(`[document.querySelectorAll('.tir [name=prets]')[0].checked,!!document.querySelector('.tir [name=date]')]`), [true, false], 'disponibles au départ, sans date');
@@ -358,7 +359,8 @@ test('« Ajouter des poulets » : « Ces poulets sont : », et la date seulement
     for (const [n, attendu] of [[0, null], [1, jour]] as const) {
       const o = await nav.onglet(390, 844);
       await o.cmd('Page.navigate', { url: `${s.adresse}/espace/stocks` });
-      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
+      // L'essai d'avant a laissé son brouillon dans ce navigateur.
+      await o.jusqua(bouton('Ajouter des poulets')); await o.lire(`localStorage.removeItem('vl-brouillon-poulets')`); await o.lire(`${bouton('Ajouter des poulets')}.click()`); await o.jusqua(`document.querySelector('.tir [name=prets]')`);
       const ecrire = (q: string, v: string) => o.lire(`(()=>{const c=document.querySelector(${JSON.stringify(q)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${v}');c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
       await ecrire('.tir [name=stock]', '20'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(1) input', '3000'); await ecrire('.tir .deux:nth-of-type(3) label:nth-child(2) input', '3500');
       await o.lire(`document.querySelectorAll('.tir [name=prets]')[1].click()`); await o.attendre(60); await ecrire('.tir [name=date]', jour);

@@ -3,6 +3,7 @@ import { devinerRegion, jourDakar, NOMS_STATUT, normaliserNumeroClient, STATUTS,
 import type { AjoutCommande, ChangementCommande, CommandeChangee, CommandeEspace, GenreClient, ListeCommandes, TypePoulet } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
+import { Formulaire, oublierBrouillon } from './Brouillon.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
 import { ditJour, entier, francs, GENRES, quoiTout } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
@@ -75,13 +76,14 @@ function Ajout({ fermer }: { fermer: () => void }) {
     setEnvoi(true);
     try {
       const { commande } = await faire('Commande ajoutée', () => appeler<CommandeChangee>('/espace/commandes', 'POST', saisie));
+      oublierBrouillon('commande');
       fermer();
       ouvrir(commande.id);
     } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
   };
   return (
     <Tiroir titre="Ajouter une commande" fermer={fermer}>
-      <form noValidate onSubmit={(e) => void valider(e)} onInput={() => setErreur('')}>
+      <Formulaire cle="commande" onSubmit={(e) => void valider(e)} onInput={() => setErreur('')}>
         <Choix nom="origine" titre="Comment l’avez-vous reçue ?" choix={[['TELEPHONE', 'Par téléphone'], ['VISITE', 'En personne']]} />
         <label>Nom du client<input name="nom" maxLength={120} autoComplete="off" /></label>
         <div className="deux">
@@ -93,7 +95,7 @@ function Ajout({ fermer }: { fermer: () => void }) {
         <label>Date souhaitée<input name="date" type="date" min={jourDakar()} /></label>
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Ajouter la commande'}</button>
-      </form>
+      </Formulaire>
     </Tiroir>
   );
 }
@@ -104,7 +106,7 @@ export function Corriger({ commande: c, envoyer, retour }: { commande: CommandeE
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [region, setRegion] = useState<Region>(c.region);
-  const [choisie, setChoisie] = useState(false);
+  const [choisie, setChoisie] = useState(false), cle = `commande-${c.id}`;
   const valider = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (n: string) => String(f.get(n) ?? '').trim(), quantite = entier(v('quantite')), typeId = v('type') ? Number(v('type')) : null, date = v('date') || null;
@@ -112,22 +114,22 @@ export function Corriger({ commande: c, envoyer, retour }: { commande: CommandeE
     if (!v('lieu')) { setErreur('Indiquez le lieu de livraison.'); return; }
     const d: ChangementCommande = { ...(quantite !== c.quantite && { quantite }), ...(typeId && typeId !== c.typeId && { typeId }), ...((v('pret') === 'oui') !== c.pretACuire && { pretACuire: v('pret') === 'oui' }),
       ...(v('lieu') !== c.lieu && { lieu: v('lieu') }), ...(region !== c.region && { region }), ...(date !== c.dateSouhaitee && { dateSouhaitee: date }) };
-    if (!Object.keys(d).length) { retour(); return; }
+    if (!Object.keys(d).length) { oublierBrouillon(cle); retour(); return; }
     // Le lieu change mais pas la zone de livraison : on le dit aussi, sinon le serveur la devinerait.
     if (d.lieu) d.region = region;
     setEnvoi(true);
-    try { await envoyer(d); retour(); } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
+    try { await envoyer(d); oublierBrouillon(cle); retour(); } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
   };
   return (
-    <form noValidate onSubmit={(e) => void valider(e)} onInput={() => setErreur('')}>
+    <Formulaire cle={cle} onSubmit={(e) => void valider(e)} onInput={() => setErreur('')}>
       <Quoi types={donnees?.types ?? []} typeId={c.typeId} quantite={c.quantite} pret={c.pretACuire} />
       <label>Lieu de livraison<input name="lieu" maxLength={160} defaultValue={c.lieu} autoComplete="off" onChange={(e) => { if (!choisie) setRegion(devinerRegion(e.target.value)); }} /></label>
-      <label>Livraison<select value={region} onChange={(e) => { setChoisie(true); setRegion(e.target.value as Region); }}><option value="DAKAR">Dakar et banlieue : gratuite</option><option value="AUTRE_REGION">Autre région : payante ou offerte</option></select></label>
+      <label>Livraison<select name="region" value={region} onChange={(e) => { setChoisie(true); setRegion(e.target.value as Region); }}><option value="DAKAR">Dakar et banlieue : gratuite</option><option value="AUTRE_REGION">Autre région : payante ou offerte</option></select></label>
       <label>Date souhaitée<input name="date" type="date" min={c.dateSouhaitee && c.dateSouhaitee < jourDakar() ? c.dateSouhaitee : jourDakar()} defaultValue={c.dateSouhaitee ?? ''} /></label>
       <p className="note">Si le nombre ou le type change, l’avance et les parts des éleveurs sont refaites.</p>
       <p className="err" role="alert">{erreur}</p>
       <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Enregistrer'}</button>
       <button type="button" className="link" onClick={retour}>Retour sans changer</button>
-    </form>
+    </Formulaire>
   );
 }

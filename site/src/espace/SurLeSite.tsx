@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { jourDakar } from '../../../partage/metier.ts';
 import type { ChangementBabacar, Fait, SurBabacar } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { Formulaire } from './Brouillon.tsx';
 import { borner, CADRES, depart, visible, ZOOM_MAX, type Place, type Vue } from './cadrage.ts';
 import { phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
 import { accord } from './mots.ts';
@@ -128,7 +129,7 @@ const duree = (fichier: File): Promise<number | null> => new Promise((ok) => {
 
 function Vocal({ actuel, fermer }: { actuel: SurBabacar['vocal']; fermer: () => void }) {
   const { faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer, 'vocal');
   const [url, setUrl] = useState(actuel?.url ?? null);
   const [ecoute, setEcoute] = useState(Boolean(actuel));
   const [prepare, setPrepare] = useState(false);
@@ -155,13 +156,13 @@ function Vocal({ actuel, fermer }: { actuel: SurBabacar['vocal']; fermer: () => 
       <label className={url ? 'autre' : 'photo petit'}><b>{prepare ? 'Préparation du message…' : url ? 'Choisir un autre message' : 'Choisir un message'}</b>
         <input type="file" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.aac,.amr,.3gp,.qta" disabled={prepare || envoi} onChange={(e) => { void choisir(e.target.files?.[0]); e.target.value = ''; }} /></label>
       {url && (
-        <form noValidate onSubmit={(e) => { e.preventDefault(); publier(); }}>
+        <Formulaire cle="vocal" onSubmit={(e) => { e.preventDefault(); publier(); }}>
           <p>Écrivez la même chose, pour ceux qui ne peuvent pas écouter.</p>
-          {([['fr', 'En français'], ['wo', 'En wolof']] as const).map(([l, nom]) => <label key={l}>{nom}<textarea maxLength={600} value={textes[l]} onChange={(e) => { setTextes({ ...textes, [l]: e.target.value }); setErreur(''); }} /></label>)}
+          {([['fr', 'En français'], ['wo', 'En wolof']] as const).map(([l, nom]) => <label key={l}>{nom}<textarea name={l} maxLength={600} value={textes[l]} onChange={(e) => { setTextes({ ...textes, [l]: e.target.value }); setErreur(''); }} /></label>)}
           <Rappel />
           <p className="err" role="alert">{erreur}</p>
           <button className="btn or" disabled={!ecoute || envoi || prepare}>{envoi ? 'Un instant…' : ecoute ? 'Mettre sur le site' : 'Écoutez-le d’abord'}</button>
-        </form>
+        </Formulaire>
       )}
       {!url && <p className="err" role="alert">{erreur}</p>}
     </Tiroir>

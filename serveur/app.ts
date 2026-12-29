@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookie from '@fastify/cookie';
@@ -17,6 +18,7 @@ import { routesOffres } from './espace-offres.ts';
 import { routesAttentes } from './espace-attentes.ts';
 import { routesAvis } from './espace-avis.ts';
 import { routesSuppression } from './suppression.ts';
+import { routesTypes } from './espace-types.ts';
 import { routesReglages } from './espace-reglages.ts';
 import { routesSuivi } from './espace-suivi.ts';
 import { BANDEAU, fermerEssai, type Essai } from './essai.ts';
@@ -85,11 +87,15 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   const menage = prevoirMenage(base, cloudinary);
   app.addHook('onReady', async () => { menage.bientot(); });
   app.addHook('onClose', async () => { menage.arreter(); notifications.arreter(); await notifications.finir(); });
+  // Change à chaque geste de Babacar. Une page client ouverte la compare, et se met à jour seule. En mémoire : la base peut dormir.
+  let version = randomUUID();
   await app.register(async (espace) => {
-    espace.addHook('onResponse', async (req) => { if (req.method !== 'GET' && /\/(offres|photos|vocal|babacar|actions)\b/.test(req.routeOptions.url ?? '')) menage.bientot(); });
+    espace.addHook('onResponse', async (req, rep) => { if (req.method !== 'GET' && rep.statusCode < 300) version = randomUUID(); });
+    espace.addHook('onResponse', async (req) => { if (req.method !== 'GET' && /\/(offres|types|eleveurs|photos|vocal|babacar|actions)\b/.test(req.routeOptions.url ?? '')) menage.bientot(); });
     // L'heure du rappel a peut-être changé, ou son changement est annulé.
     espace.addHook('onResponse', async (req) => { if (req.method !== 'GET' && /\/(reglages|actions)\b/.test(req.routeOptions.url ?? '')) await notifications.programmer(); });
     await espace.register(routesEleveurs, { base });
+    await espace.register(routesTypes, { base, cloudinary });
     await espace.register(routesOffres, { base, cloudinary });
     await espace.register(routesCommandes, { base });
     await espace.register(routesSuivi, { base });
@@ -104,6 +110,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     await espace.register(routesSuppression, { base });
     await espace.register(routesActions, { base });
   }, { prefix: '/api/espace' });
+  app.get('/api/public/version', { config: { rateLimit: false } }, async (_req, rep) => { void rep.header('Cache-Control', 'no-store'); return { version }; });
   await app.register(routesPubliques, { prefix: '/api/public', base, notifications });
 
   const dossier = fileURLToPath(options.site ?? SITE), site = existsSync(dossier);

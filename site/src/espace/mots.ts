@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { etatPoulets, francs as enFrancs, jourDakar, poulets } from '../../../partage/metier.ts';
 import type { CommandeEspace, GenreClient, Moyen } from '../../../partage/modeles.ts';
 
-export const GENRES: [GenreClient, string][] = [['PARTICULIER', 'Particulier'], ['RESTAURANT', 'Restaurant'], ['HOTEL', 'Hôtel'], ['TRAITEUR', 'Traiteur']];
+export const GENRES: [GenreClient, string][] = [['PARTICULIER', 'Pour la maison'], ['RESTAURANT', 'Restaurant'], ['HOTEL', 'Hôtel'], ['TRAITEUR', 'Traiteur']];
 export const nomGenre = (g: GenreClient): string => GENRES.find(([k]) => k === g)![1];
 export const MOYENS: [Moyen, string, string][] = [['ESPECES', 'Espèces', 'en espèces'], ['WAVE', 'Wave', 'par Wave'], ['ORANGE_MONEY', 'Orange Money', 'par Orange Money'], ['MIXX', 'Mixx by Yas', 'par Mixx by Yas'], ['CARTE', 'Carte bancaire', 'par carte'], ['CHEQUE', 'Chèque', 'par chèque']];
 export const parMoyen = (m: Moyen): string => MOYENS.find(([k]) => k === m)![2];

@@ -7,6 +7,9 @@ interface Valeur { contenu: Contenu | null; panne: boolean; charger: () => void 
 const Contexte = createContext<Valeur | null>(null);
 
 const FRAIS = 60_000;
+/** Une page ouverte demande si Babacar a changé quelque chose. La réponse fait quelques octets et ne touche pas la base. */
+const VEILLE = 25_000;
+const lireVersion = (): Promise<string | null> => lire<{ version: string }>('/api/public/version').then((v) => v.version, () => null);
 const lire = async <T,>(url: string): Promise<T> => {
   const r = await appeler(url);
   if (!r.ok) throw new Error(String(r.status));
@@ -19,20 +22,28 @@ export function FournisseurContenu({ children, depart = null }: { children: Reac
   const [panne, setPanne] = useState(false);
   const luA = useRef(0);
   const enCours = useRef(false);
+  const version = useRef<string | null>(null);
   const charger = useCallback(() => {
     if (enCours.current) return;
     enCours.current = true;
     setPanne(false);
-    Promise.all([lire<Accueil>('/api/public/accueil'), lire<OffrePublique[]>('/api/public/offres')])
-      .then(([accueil, offres]) => { luA.current = Date.now(); setContenu({ accueil, offres }); })
+    // La version d'abord : un changement fait pendant la lecture sera vu au tour suivant.
+    lireVersion().then(async (v) => {
+      const [accueil, offres] = await Promise.all([lire<Accueil>('/api/public/accueil'), lire<OffrePublique[]>('/api/public/offres')]);
+      if (v) version.current = v;
+      luA.current = Date.now();
+      setContenu({ accueil, offres });
+    })
       // Un ancien stock reste à l'écran si la connexion se coupe : l'erreur ne se montre que s'il n'y a rien.
       .catch(() => setPanne(true)).finally(() => { enCours.current = false; });
   }, []);
   useEffect(() => {
     charger();
-    const retour = () => { if (document.visibilityState === 'visible' && Date.now() - luA.current > FRAIS) charger(); };
+    const veiller = () => { if (document.visibilityState === 'visible') void lireVersion().then((v) => { if (v && v !== version.current) charger(); }); };
+    const retour = () => { if (document.visibilityState !== 'visible') return; if (Date.now() - luA.current > FRAIS) charger(); else veiller(); };
+    const minuteur = setInterval(veiller, VEILLE);
     document.addEventListener('visibilitychange', retour);
-    return () => document.removeEventListener('visibilitychange', retour);
+    return () => { clearInterval(minuteur); document.removeEventListener('visibilitychange', retour); };
   }, [charger]);
   const valeur = useMemo(() => ({ contenu, panne, charger }), [contenu, panne, charger]);
   return <Contexte value={valeur}>{children}</Contexte>;

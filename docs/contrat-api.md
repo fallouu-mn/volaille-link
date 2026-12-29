@@ -8,6 +8,7 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |
 | GET | `/api/public/accueil` | `Accueil` : total disponible, numéro WhatsApp, heures de réponse, seuil d'avance, moyens de paiement, types de poulets (pour « Quel poulet ? »), fête en cours, vocal avec son texte, années d'expérience (`null` sans l'année des débuts), trois photos de Babacar (visage, au travail, en livraison), trois avis publiés au plus (texte, genre et zone du client ; `nom` seulement avec son accord à part). Une partie vide vaut `null` ou `[]` |
+| GET | `/api/public/version` | `{ version }` : change à chaque écriture de Babacar et au démarrage du serveur. Lu en mémoire, sans la base, jamais gardé en cache. Une page ouverte le compare et relit les stocks s'il a changé |
 | GET | `/api/public/offres` | liste d'`OffrePublique` (voir `partage/modeles.ts`) |
 | GET | `/api/public/offres/{id}` | une `OffrePublique` |
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee`. Sans `offreId` (« Votre demande », de 1 à 300 poulets et plus), `typeId` est le type voulu, ou `null` pour « Babacar me conseille ». Avec une offre, le type est celui de l'offre. `occasion` : une de la liste `OCCASIONS`, ou `null` |
@@ -36,7 +37,9 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | GET | `/api/espace/aujourdhui` | `Aujourdhui` : demandes, livraisons du jour, réservations en attente, argent à régler, bénéfice du mois. Les stocks à vérifier viennent de la liste des offres |
 | GET, POST | `/api/espace/eleveurs` | liste, ajout |
 | PUT | `/api/espace/eleveurs/{id}` | modifier |
-| GET, POST | `/api/espace/types` | types de poulet. Un nom déjà connu redonne le même type |
+| GET, POST | `/api/espace/types` | `TypePoulet`, `SaisieType` : nom, nom wolof, descriptions, photo, `rare`, `masque`. Un nom déjà connu redonne le même type ; supprimé, il revient |
+| PATCH | `/api/espace/types/{id}` | seulement les champs envoyés. 409 si un autre type a ce nom. `masque` cache aussi ses lots du site. « Annuler » remet |
+| POST | `/api/espace/types/ranger` | `{ ids }` : l'ordre, pour Babacar et pour le client |
 | GET, POST | `/api/espace/offres` | liste complète, ajout |
 | PATCH | `/api/espace/offres/{id}` | prix, poids, visibilité, photo, et nouvelle date d'un arrivage. Après « aucun arrivé », la nouvelle date remet le nombre annoncé et garde les réservations |
 | POST | `/api/espace/offres/{id}/stock` | `{ "stock": 120 }` ou `{ "variation": -1 }` |
@@ -78,7 +81,7 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/clients/{id}/effacer` | `{ avisASupprimer }` : les avis à supprimer aussi, parmi ceux de `AEffacer`. Mêmes règles que `npm run effacer-client`, et son nom quitte les avis gardés. Définitif. 409 avec une commande en cours ou de l'argent à régler |
 | GET | `/api/espace/{offres,eleveurs,types,commandes}/{id}/suppression` | `AvantSuppression` : ce qui va se passer, en une phrase, ou les commandes à finir d'abord. Ne change rien |
 | POST | `/api/espace/{offres,eleveurs,types,commandes}/{id}/supprimer` | Définitif, sans « Annuler ». Jamais servi : effacé. Déjà dans une commande : retiré des listes et du site, les comptes restent justes. 409 avec une commande promise pas encore livrée, de l'argent noté, ou une commande livrée |
-| PATCH | `/api/espace/avis/{id}` | `{ accord, publie, accordNom }` seulement : les mots du client ne se changent pas. Le serveur date chaque accord. Retirer `accord` cache l'avis et le nom. 409 pour publier sans accord |
+| PATCH | `/api/espace/avis/{id}` | `ChangementAvis`. Un nouveau `texte` exige `accordTexte` (400 sinon) : vrai, l'accord prend la date du jour ; faux, l'avis quitte le site. Les premiers mots restent dans `textePremier`, jamais envoyés au site. Retirer `accord` cache l'avis et le nom. 409 pour publier sans accord |
 | POST | `/api/espace/avis/{id}/supprimer` | définitif, sans « Annuler » |
 | GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |
 | POST | `/api/espace/attentes/{id}/prevenir` | noté comme prévenu : `{ action }`. 409 si les poulets ne sont plus en vente. Le serveur n'envoie rien : Babacar envoie depuis WhatsApp |

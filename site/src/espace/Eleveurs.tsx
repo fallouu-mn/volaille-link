@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Eleveur, Fait } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { Formulaire, oublierBrouillon } from './Brouillon.tsx';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
 import { numero, useAOuvrir } from './mots.ts';
 import { Supprimer } from './Supprimer.tsx';
@@ -34,6 +35,7 @@ export function Eleveurs() {
 
 function Fiche({ eleveur, fermer }: { eleveur: Eleveur | null; fermer: () => void }) {
   const { faire } = useDonnees();
+  const cle = eleveur ? `eleveur-${eleveur.id}` : 'eleveur';
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const envoyer = async (e: FormEvent<HTMLFormElement>) => {
@@ -44,12 +46,13 @@ function Fiche({ eleveur, fermer }: { eleveur: Eleveur | null; fermer: () => voi
     setEnvoi(true);
     try {
       await faire(eleveur ? 'Éleveur modifié' : `${saisie.nom} est ajouté`, () => appeler<Fait>(eleveur ? `/espace/eleveurs/${eleveur.id}` : '/espace/eleveurs', eleveur ? 'PUT' : 'POST', saisie));
+      oublierBrouillon(cle);
       fermer();
     } catch (x) { setErreur(phraseErreur(x)); setEnvoi(false); }
   };
   return (
     <Tiroir titre={eleveur ? 'Modifier l’éleveur' : 'Ajouter un éleveur'} fermer={fermer}>
-      <form noValidate onSubmit={(e) => void envoyer(e)} onInput={() => setErreur('')}>
+      <Formulaire cle={cle} onSubmit={(e) => void envoyer(e)} onInput={() => setErreur('')}>
         <label>Nom<input name="nom" defaultValue={eleveur?.nom} maxLength={120} autoComplete="off" /></label>
         <label>Téléphone<input name="telephone" type="tel" defaultValue={eleveur?.telephone ? numero(eleveur.telephone) : ''} maxLength={30} autoComplete="off" /></label>
         <label>Adresse exacte, pour vous seul<input name="adresse" defaultValue={eleveur?.adresse ?? ''} maxLength={255} autoComplete="off" /></label>
@@ -58,7 +61,7 @@ function Fiche({ eleveur, fermer }: { eleveur: Eleveur | null; fermer: () => voi
         {eleveur && <label className="co"><input className="int" type="checkbox" name="actif" defaultChecked={eleveur.actif} />Montrer ses poulets sur le site</label>}
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : eleveur ? 'Enregistrer' : 'Ajouter'}</button>
-      </form>
+      </Formulaire>
       {eleveur && <Supprimer quoi="eleveurs" id={eleveur.id} ceci="cet éleveur" question={`Supprimer ${eleveur.nom} ?`} fait={`${eleveur.nom} est supprimé`} fin={fermer} />}
     </Tiroir>
   );

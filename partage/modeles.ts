@@ -50,12 +50,14 @@ export interface CommandeCreee {
 export interface NouvelleAttente { nom: string; telephone: string; langue: 'fr' | 'wo'; site: string }
 
 /** Ce qui vient des réglages de Babacar. Une partie vide n'est pas montrée sur le site. */
+/** Un poulet que Babacar vend, comme le client le lit. */
+export interface TypePublic { id: number; nomFr: string; nomWo: string; descriptionFr: string | null; descriptionWo: string | null; photoUrl: string | null; rare: boolean }
 export interface Accueil {
   /** Poulets disponibles maintenant, sans les arrivages. */
   disponibles: number;
   whatsapp: string; heureDebut: number; heureFin: number; seuilAvance: number; moyensPaiement: Moyen[];
   /** Les types que Babacar vend, pour « Quel poulet ? ». */
-  types: { id: number; nomFr: string; nomWo: string }[];
+  types: TypePublic[];
   fete: { titreFr: string; titreWo: string | null; texteFr: string | null; texteWo: string | null } | null;
   /** Le message vocal ne va jamais sans son texte. `vocalTexteWo` null : ses mots en wolof manquent, le site montre le français et le dit. */
   vocalUrl: string | null; vocalTexteFr: string | null; vocalTexteWo: string | null;
@@ -71,7 +73,8 @@ export interface Accueil {
 
 /* Espace de Babacar : ces données ne sortent jamais vers le site public. */
 
-export interface TypePoulet { id: number; nomFr: string; nomWo: string | null }
+export interface TypePoulet { id: number; nomFr: string; nomWo: string | null; descriptionFr: string | null; descriptionWo: string | null; photoUrl: string | null; rare: boolean; /** Caché du site, avec ses lots. Babacar le voit toujours. */ masque: boolean }
+export type SaisieType = Pick<TypePoulet, 'nomFr'> & Partial<Omit<TypePoulet, 'id' | 'nomFr'>>;
 
 export interface SaisieEleveur { nom: string; zone: string; telephone?: string | null; adresse?: string | null; notes?: string | null; actif?: boolean }
 export interface Eleveur extends Required<SaisieEleveur> {
@@ -114,11 +117,12 @@ export interface AEffacer {
   empechements: string[];
 }
 /** `commandeId` null : un ancien client, sans commande sur le site. `nomClient` reste dans l'espace. */
-export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accord: boolean; accordLe: string | null; accordNom: boolean; accordNomLe: string | null; recuLe: string }
+export interface AvisEspace { id: number; commandeId: number | null; reference: string | null; texte: string; genre: GenreClient; zone: string | null; nom: string | null; nomClient: string | null; publie: boolean; accord: boolean; accordLe: string | null; accordNom: boolean; accordNomLe: string | null; recuLe: string; /** Les premiers mots, si Babacar a corrigé le texte depuis. */ textePremier: string | null; modifieLe: string | null }
 export interface AvisADemander { commandeId: number; reference: string; nom: string; genre: GenreClient; telephone: string; quantite: number; region: 'DAKAR' | 'AUTRE_REGION'; livreeLe: string; demandeLe: string | null; message: string }
 export interface LesAvis { avis: AvisEspace[]; aDemander: AvisADemander[] }
 export interface NouvelAvis { commandeId: number | null; genre: GenreClient; zone: string; nom: string | null; texte: string; /** Sans cet accord, l'avis est gardé sans être publié. */ accord: boolean; accordNom: boolean }
-export type ChangementAvis = Partial<Pick<AvisEspace, 'accord' | 'publie' | 'accordNom'>>;
+/** `accordTexte` : obligatoire quand le texte change. Faux : l'avis quitte le site jusqu'à l'accord du client. */
+export type ChangementAvis = Partial<Pick<AvisEspace, 'accord' | 'publie' | 'accordNom' | 'texte' | 'genre' | 'nom'>> & { zone?: string; accordTexte?: boolean };
 /** Un « Prévenez-moi », avec le message prêt dans la langue du client. */
 export interface ClientAPrevenir { id: number; nom: string; telephone: string; langue: 'fr' | 'wo'; demandeLe: string; prevenuLe: string | null; message: string }
 export interface NouvelleOffre {

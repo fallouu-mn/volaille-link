@@ -327,6 +327,17 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
   .rg .act { flex-direction: column; }
   .rg .act > * { justify-content: center; }
 }
+.commence .btn { width: 100%; }
+.nouveau { background: #f3f7f3; border-radius: 24px; padding: 4px 18px 18px; margin-top: 14px; }
+.plus-d summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.rg .act button:disabled { opacity: .4; cursor: default; }
+.part .m { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .rg[data-type] { flex-wrap: wrap; }
+  .rg[data-type] .act { flex: 1 0 100%; flex-direction: row; }
+  .rg[data-type] .act button { flex: 1 1 0; }
+  .rg[data-type] .act button:last-child { flex-grow: 2; }
+}
 @media (max-width: 420px) { .deux { grid-template-columns: 1fr; } }
 /* Les plus petits téléphones : les boutons passent sous le texte, et les noms du menu ne se touchent pas. */
 @media (max-width: 360px) {

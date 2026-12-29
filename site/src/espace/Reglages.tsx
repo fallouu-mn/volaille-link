@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import type { Fait, Moyen, Reglages as LesReglages } from '../../../partage/modeles.ts';
 import { enHeure, touteHeure } from '../public/mots.ts';
 import { appeler } from './api.ts';
+import { Formulaire } from './Brouillon.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { Fetes } from './Fete.tsx';
 import { Chiffre, Sur, Volontaire } from './Gestes.tsx';
@@ -51,6 +53,8 @@ export function Reglages() {
         <div className="regl"><span><b>Avance de la moitié du prix</b><small>À partir de ce nombre de poulets. Les commandes déjà reçues ne changent pas.</small></span><Chiffre valeur={r.seuilAvance} min={1} nom="Avance à partir de" enregistrer={(seuilAvance) => changer('Avance changée sur le site', { seuilAvance })} /></div>
         <div className="regl"><span><b>Numéro WhatsApp</b><small>Reçoit les commandes : {numero(r.whatsapp)}</small></span><span className="act"><button type="button" onClick={() => setOuvert('numero')}>Changer</button></span></div>
       </div>
+      <h2>Vos poulets</h2>
+      <div className="bloc"><div className="regl"><span><b>Mes poulets</b><small>{donnees.types.length ? donnees.types.map((t) => t.nomFr).join(', ') : 'Aucun pour le moment'}</small></span><span className="act"><Link to="/espace/mes-poulets">Ouvrir</Link></span></div></div>
       <h2>Moyens de paiement</h2>
       <div className="bloc">{MOYENS.map(([m, nom]) => {
         const actif = r.moyensPaiement.includes(m), dernier = actif && r.moyensPaiement.length === 1;
@@ -73,16 +77,16 @@ export function Reglages() {
 /** Une erreur ici enverrait les commandes à quelqu'un d'autre : deux appuis, et le numéro relu entre les deux. */
 function Numero({ actuel, fermer, enregistrer }: { actuel: string; fermer: () => void; enregistrer: (n: string) => Promise<void> }) {
   const [saisi, setSaisi] = useState('');
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer, 'numero');
   return (
     <Tiroir titre="Numéro WhatsApp" fermer={fermer}>
       <p>Aujourd’hui, les commandes arrivent au <b>{numero(actuel)}</b>.</p>
-      <form noValidate onSubmit={(e) => e.preventDefault()}>
-        <label>Nouveau numéro<input type="tel" inputMode="tel" autoComplete="off" maxLength={30} placeholder="77 000 00 00" value={saisi} onChange={(e) => { setSaisi(e.target.value); setErreur(''); }} /></label>
+      <Formulaire cle="numero" onSubmit={(e) => e.preventDefault()}>
+        <label>Nouveau numéro<input name="numero" type="tel" inputMode="tel" autoComplete="off" maxLength={30} placeholder="77 000 00 00" value={saisi} onChange={(e) => { setSaisi(e.target.value); setErreur(''); }} /></label>
         <p className="note">Pour entrer dans cet espace, votre numéro de connexion ne change pas.</p>
         <p className="err" role="alert">{erreur}</p>
         <Volontaire key={saisi} texte="Changer le numéro" question={`Les commandes iront au ${saisi.trim()} ?`} note="Relisez chaque chiffre. Les clients écriront à ce numéro dès maintenant." oui="Oui, c’est le bon numéro" libre={!envoi && saisi.replace(/\D/g, '').length >= 9} faire={() => void envoyer(() => enregistrer(saisi))} />
-      </form>
+      </Formulaire>
     </Tiroir>
   );
 }

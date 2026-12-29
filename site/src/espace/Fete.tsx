@@ -3,6 +3,7 @@ import { jourDakar } from '../../../partage/metier.ts';
 import type { Fait, FeteEspace } from '../../../partage/modeles.ts';
 import { FETES } from '../../../partage/fetes.ts';
 import { appeler } from './api.ts';
+import { Formulaire } from './Brouillon.tsx';
 import { phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
 import { enDate } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
@@ -33,7 +34,7 @@ export function Fetes() {
 const VIDE: FeteEspace = { titreFr: '', titreWo: '', texteFr: '', texteWo: '', debut: '', fin: '' };
 function Preparer({ actuelle, fermer }: { actuelle: FeteEspace | null; fermer: () => void }) {
   const { faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer, 'fete');
   const [modele, setModele] = useState(actuelle ? '' : null);
   const [f, setF] = useState<FeteEspace>(actuelle ?? { ...VIDE, debut: jourDakar() });
   const poser = (c: Partial<FeteEspace>) => { setF((x) => ({ ...x, ...c })); setErreur(''); };
@@ -53,18 +54,18 @@ function Preparer({ actuelle, fermer }: { actuelle: FeteEspace | null; fermer: (
   const sansWolof = Boolean(f.titreFr.trim() && !f.titreWo?.trim());
   return (
     <Tiroir titre={actuelle ? 'Modifier la fête' : 'Préparer une fête'} fermer={fermer}>
-      <form noValidate onSubmit={valider}>
-        <fieldset className="choix"><legend>Quelle fête ?</legend>{[...FETES.map((m) => m.nom), 'Autre'].map((nom) => <label key={nom}><input type="radio" name="modele" checked={modele === nom} onChange={() => choisir(nom)} /><span>{nom}</span></label>)}</fieldset>
+      <Formulaire cle="fete" onSubmit={valider}>
+        <fieldset className="choix"><legend>Quelle fête ?</legend>{[...FETES.map((m) => m.nom), 'Autre'].map((nom) => <label key={nom}><input type="radio" name="modele" value={nom} checked={modele === nom} onChange={() => choisir(nom)} /><span>{nom}</span></label>)}</fieldset>
         {modele !== null && (
           <>
             <div className="deux">
-              <label>Premier jour<input type="date" value={f.debut} onChange={(e) => poser({ debut: e.target.value })} /></label>
-              <label>Dernier jour<input type="date" min={f.debut > jourDakar() ? f.debut : jourDakar()} value={f.fin} onChange={(e) => poser({ fin: e.target.value })} /></label>
+              <label>Premier jour<input name="debut" type="date" value={f.debut} onChange={(e) => poser({ debut: e.target.value })} /></label>
+              <label>Dernier jour<input name="fin" type="date" min={f.debut > jourDakar() ? f.debut : jourDakar()} value={f.fin} onChange={(e) => poser({ fin: e.target.value })} /></label>
             </div>
             <p className="note">La fête s’affiche le premier jour et s’arrête toute seule après le dernier.</p>
             {([['Fr', 'en français'], ['Wo', 'en wolof']] as const).map(([l, nom]) => (
-              <div className="langue" key={l}><label>Titre {nom}<input value={f[`titre${l}`] ?? ''} maxLength={80} autoComplete="off" onChange={(e) => poser({ [`titre${l}`]: e.target.value })} /></label>
-                <label>Texte {nom}<textarea className="court" value={f[`texte${l}`] ?? ''} maxLength={240} onChange={(e) => poser({ [`texte${l}`]: e.target.value })} /></label></div>
+              <div className="langue" key={l}><label>Titre {nom}<input name={`titre${l}`} value={f[`titre${l}`] ?? ''} maxLength={80} autoComplete="off" onChange={(e) => poser({ [`titre${l}`]: e.target.value })} /></label>
+                <label>Texte {nom}<textarea name={`texte${l}`} className="court" value={f[`texte${l}`] ?? ''} maxLength={240} onChange={(e) => poser({ [`texte${l}`]: e.target.value })} /></label></div>
             ))}
             {f.titreFr.trim() && <><h3>Sur le site</h3><div className="apercu-f">{([['Français', f.titreFr, f.texteFr], ['Wolof', f.titreWo, f.texteWo]] as const).map(([l, titre, texte]) => titre?.trim() && <div key={l}><small>{l}</small><b>{titre}</b>{texte && <p>{texte}</p>}</div>)}</div></>}
             {sansWolof && <p className="avertit">Sans titre en wolof, la fête ne s’affichera pas pour ceux qui lisent le site en wolof.</p>}
@@ -72,7 +73,7 @@ function Preparer({ actuelle, fermer }: { actuelle: FeteEspace | null; fermer: (
             <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : f.debut > jourDakar() ? 'Enregistrer la fête' : 'Mettre sur le site'}</button>
           </>
         )}
-      </form>
+      </Formulaire>
     </Tiroir>
   );
 }

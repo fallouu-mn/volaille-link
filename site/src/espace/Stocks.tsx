@@ -1,14 +1,16 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { etatOffre } from '../../../partage/metier.ts';
-import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace } from '../../../partage/modeles.ts';
+import type { ChangementOffre, Fait, NouvelleOffre, OffreEspace, SaisieEleveur, TypePoulet } from '../../../partage/modeles.ts';
 import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { appeler } from './api.ts';
 import { APrevenir, attendent } from './APrevenir.tsx';
 import { Arrivee, Reservations } from './Arrivage.tsx';
+import { Formulaire } from './Brouillon.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi } from './Donnees.tsx';
 import { accord, arrives, demain, enDate, entier, francs, useAOuvrir } from './mots.ts';
 import { Chiffre } from './Gestes.tsx';
+import { ChampsPoulet, lirePoulet } from './MesPoulets.tsx';
 import { PartagerOffre } from './Partage.tsx';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
 import { DeuxiemeAppui, Supprimer } from './Supprimer.tsx';
@@ -16,7 +18,7 @@ import { Tiroir } from './Tiroir.tsx';
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
 
-type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes' | 'partager';
+type Panneau = 'modifier' | 'arrivee' | 'reservations' | 'prevenir' | 'attentes' | 'partager' | 'ajoute';
 type Ouvert = { quoi: 'ajout' } | { quoi: Panneau; offre: OffreEspace } | null;
 
 export function Stocks() {
@@ -47,7 +49,8 @@ export function Stocks() {
           <div className="bloc stocks">{lignes(par(true))}{!par(true).length && <p className="vide-e">Aucun arrivage prévu.</p>}</div>
         </>
       )}
-      {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} />}
+      {ouvert?.quoi === 'ajout' && <Ajout fermer={fermer} fini={(offre) => setOuvert({ quoi: 'ajoute', offre })} />}
+      {ouvert?.quoi === 'ajoute' && <Ajoute id={ouvert.offre.id} fermer={fermer} />}
       {ouvert?.quoi === 'modifier' && <Modifier offre={ouvert.offre} fermer={fermer} prevenir={() => setOuvert({ quoi: 'prevenir', offre: ouvert.offre })} />}
       {ouvert?.quoi === 'arrivee' && <Arrivee offre={ouvert.offre} fermer={fermer} regler={() => setOuvert({ quoi: 'reservations', offre: ouvert.offre })} changerDate={() => setOuvert({ quoi: 'modifier', offre: ouvert.offre })} />}
       {ouvert?.quoi === 'partager' && <PartagerOffre offre={ouvert.offre} fermer={fermer} />}
@@ -57,12 +60,18 @@ export function Stocks() {
   );
 }
 
-export const Vignette = ({ offre: o }: { offre: OffreEspace }) => (
-  <span className="vig" style={{ background: fondPoulet(o.typeId, o.stock) }}>{o.photoUrl ? <img src={o.photoUrl} alt="" loading="lazy" /> : <Poulet typeId={o.typeId} />}</span>
-);
+/** Comme sur le site : la photo du lot, sinon celle du poulet, sinon le dessin. */
+export function Vignette({ offre: o }: { offre: OffreEspace }) {
+  const photo = o.photoUrl ?? useDonnees().donnees?.types.find((t) => t.id === o.typeId)?.photoUrl;
+  return <span className="vig" style={{ background: fondPoulet(o.typeId, o.stock) }}>{photo ? <img src={photo} alt="" loading="lazy" /> : <Poulet typeId={o.typeId} />}</span>;
+}
+/** Pourquoi le client ne voit pas ces poulets, dans l'ordre où Babacar doit le corriger. null : il les voit. */
+const pourquoi = (o: OffreEspace, types: readonly TypePoulet[]): 'exemple' | 'eleveur' | 'type' | 'offre' | null =>
+  o.exemple ? 'exemple' : !o.eleveurActif ? 'eleveur' : types.find((t) => t.id === o.typeId)?.masque ? 'type' : !o.visible ? 'offre' : null;
+const CACHE = { exemple: 'Exemple, jamais sur le site', eleveur: 'Caché du site : cet éleveur est caché', type: 'Caché du site : ce poulet est caché dans « Mes poulets »', offre: 'Caché du site' } as const;
 
 function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Panneau) => void }) {
-  const { varier, fixer, faire, dire } = useDonnees();
+  const { donnees, varier, fixer, faire, dire } = useDonnees(), cache = pourquoi(o, donnees?.types ?? []);
   const { etat, joursSansVerifier } = etatOffre(o.disponibleLe, o.stockVerifieLe);
   const nom = `${o.nomType}, ${o.nomEleveur}`, gain = o.prixVente - o.prixEleveur, part = o.stock / o.stockReference;
   const changer = (c: ChangementOffre) => faire('Prix changé, les clients ne le voient pas', () => appeler<Fait>(`/espace/offres/${o.id}`, 'PATCH', c));
@@ -77,8 +86,7 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
         {o.disponibleLe && !o.compteLe && <small className="demandes">{o.gardes} {accord(o.gardes, 'réservé')} sur {o.stock}</small>}
         {o.disponibleLe && !o.compteLe && o.demandes > 0 && <small className={o.gardes + o.demandes > o.stock ? 'alerte' : 'demandes'}>{o.demandes} {o.demandes > 1 ? 'demandés' : 'demandé'}, pas encore accepté{o.demandes > 1 && 's'}{o.gardes + o.demandes > o.stock && ` : il en manque ${o.gardes + o.demandes - o.stock}`}</small>}
         {o.attentes > 0 && !o.enVente && <small className="demandes">{attendent(o.attentes)} ces poulets</small>}
-        {o.exemple && <small className="alerte">Exemple, jamais sur le site</small>}
-        {!o.exemple && (!o.visible || !o.eleveurActif) && <small className="alerte">Caché du site</small>}
+        {cache && <small className="alerte">{CACHE[cache]}</small>}
         {etat === 'A_VERIFIER' && joursSansVerifier >= 3 && <small className="alerte">Pas vérifié depuis {joursSansVerifier} jours</small>}
         <span className={part < 0.3 ? 'jauge bas-stock' : 'jauge'}><i style={{ transform: `scaleX(${part})` }} /></span>
       </div>
@@ -106,60 +114,90 @@ function Ligne({ offre: o, ouvrir }: { offre: OffreEspace; ouvrir: (quoi: Pannea
   );
 }
 
-function Ajout({ fermer }: { fermer: () => void }) {
+/** Après l'ajout : c'est sur le site, ou voici pourquoi ce n'y est pas et comment le corriger. */
+function Ajoute({ id, fermer }: { id: number; fermer: () => void }) {
+  const { donnees, faire, dire } = useDonnees();
+  const o = donnees?.offres.find((x) => x.id === id);
+  if (!donnees || !o) return <Tiroir garderBandeau titre="C’est annulé" fermer={fermer}><p className="note">Ces poulets ne sont plus dans votre stock.</p><button type="button" className="btn" onClick={fermer}>Fermer</button></Tiroir>;
+  const quoi = pourquoi(o, donnees.types), eleveur = donnees.eleveurs.find((e) => e.id === o.eleveurId);
+  const montrer = (phrase: string, chemin: string, methode: 'PUT' | 'PATCH', corps: object) => { faire(phrase, () => appeler<Fait>(chemin, methode, corps)).catch((e: unknown) => dire(phraseErreur(e))); };
+  return (
+    <Tiroir garderBandeau titre={quoi ? 'Pas encore sur le site' : 'C’est sur le site'} fermer={fermer}>
+      <div className="part"><Vignette offre={o} /><span className="m"><b>{o.stock} × {o.nomType}</b><small>{o.zone}{o.disponibleLe && `, prêts le ${enDate(o.disponibleLe)}`}</small></span></div>
+      {!quoi && <>
+        <p className="note">Les clients les voient déjà. Une page ouverte sur leur téléphone se met à jour toute seule.</p>
+        <a className="btn or" href={`/offre/${o.id}`} target="_blank" rel="noopener">Voir comme un client</a>
+      </>}
+      {quoi === 'eleveur' && eleveur && <>
+        <p className="avertit">Les poulets de {o.nomEleveur} sont cachés : vous avez décoché « Montrer ses poulets sur le site ».</p>
+        <button type="button" className="btn or" onClick={() => montrer(`Les poulets de ${eleveur.nom} sont sur le site`, `/espace/eleveurs/${eleveur.id}`, 'PUT', { nom: eleveur.nom, zone: eleveur.zone, telephone: eleveur.telephone, adresse: eleveur.adresse, notes: eleveur.notes, actif: true } satisfies SaisieEleveur)}>Montrer ses poulets</button>
+      </>}
+      {quoi === 'type' && <>
+        <p className="avertit">{o.nomType} est caché dans « Mes poulets ».</p>
+        <button type="button" className="btn or" onClick={() => montrer(`${o.nomType} est sur le site`, `/espace/types/${o.typeId}`, 'PATCH', { masque: false })}>Montrer ce poulet</button>
+      </>}
+      {quoi === 'offre' && <button type="button" className="btn or" onClick={() => montrer('Ces poulets sont sur le site', `/espace/offres/${o.id}`, 'PATCH', { visible: true })}>Montrer sur le site</button>}
+      {quoi === 'exemple' && <p className="avertit">{o.nomEleveur} est un éleveur d’exemple : ses poulets ne vont jamais sur le site. Choisissez un vrai éleveur.</p>}
+      <button type="button" className="link" onClick={fermer}>Fermer</button>
+    </Tiroir>
+  );
+}
+
+function Ajout({ fermer, fini }: { fermer: () => void; fini: (offre: OffreEspace) => void }) {
   const { donnees, faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(fermer);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {}, 'poulets');
   const [type, setType] = useState('');
   const [prix, setPrix] = useState({ eleveur: '', vente: '' });
   const [prets, setPrets] = useState(true);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null); // déjà envoyée : un deuxième essai ne la renvoie pas
   if (!donnees) return null;
-  const { eleveurs, types } = donnees;
+  const { eleveurs, types } = donnees, choix = type || String(types[0]?.id ?? '+');
   const pa = entier(prix.eleveur), pv = entier(prix.vente);
 
   const valider = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), v = (n: string) => String(f.get(n) ?? '').trim(), stock = entier(v('stock'));
-    const probleme = !stock ? 'Indiquez le nombre de poulets.' : !pa || !pv ? 'Indiquez les deux prix.' : pv <= pa ? PRIX : type === '+' && !v('nomType') ? 'Donnez un nom au type.'
+    const probleme = !stock ? 'Indiquez le nombre de poulets.' : !pa || !pv ? 'Indiquez les deux prix.' : pv <= pa ? PRIX : choix === '+' && !v('typeNom') ? 'Donnez un nom à ce poulet.'
       : !prets && !v('date') ? 'Choisissez le jour où ils seront prêts.' : !prets && v('date') < demain() ? 'Choisissez une date à partir de demain.' : '';
     if (probleme || !stock || !pa || !pv) { setErreur(probleme); return; }
     void envoyer(async () => {
       let url = photoUrl;
       if (photo && !url) { url = await envoyerPhoto(photo); setPhotoUrl(url); }
-      const typeId = type === '+' ? (await appeler<{ id: number }>('/espace/types', 'POST', { nomFr: v('nomType') })).id : Number(type || types[0]!.id);
+      // La photo du lot sert aussi au nouveau poulet.
+      const typeId = choix === '+' ? (await appeler<{ id: number }>('/espace/types', 'POST', { ...lirePoulet(f), photoUrl: url })).id : Number(choix);
       const offre: NouvelleOffre = { typeId, eleveurId: Number(v('eleveur')), stock, prixEleveur: pa, prixVente: pv, poids: v('poids') || null, disponibleLe: prets ? null : v('date'), photoUrl: url, photoIllustration: f.has('illustration') };
-      await faire(offre.disponibleLe ? 'Arrivage ajouté sur le site' : `${stock} poulets ajoutés sur le site`, () => appeler<Fait>('/espace/offres', 'POST', offre));
+      fini((await faire(offre.disponibleLe ? 'Arrivage ajouté' : `${stock} ${accord(stock, 'poulet')} ${accord(stock, 'ajouté')}`, () => appeler<Fait & { offre: OffreEspace }>('/espace/offres', 'POST', offre))).offre);
     });
   };
   if (!eleveurs.length) return <Tiroir titre="Ajouter des poulets" fermer={fermer}><p className="note">Ajoutez d’abord un éleveur : ses poulets seront rangés sous son nom, pour vous seul.</p><Link className="btn or" to="/espace/eleveurs">Aller aux éleveurs</Link></Tiroir>;
   return (
     <Tiroir titre="Ajouter des poulets" fermer={fermer}>
-      <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
+      <Formulaire cle="poulets" onSubmit={valider} onInput={() => setErreur('')}>
         <ChampPhoto choisir={(b) => { setPhoto(b); setPhotoUrl(null); }} refuser={setErreur} />
         {photo && <Illustration />}
         <div className="deux">
-          <label>Type<select value={type || String(types[0]?.id)} onChange={(e) => setType(e.target.value)}>{types.map((t) => <option key={t.id} value={t.id}>{t.nomFr}</option>)}<option value="+">Autre type</option></select></label>
+          <label>Type<select name="type" value={choix} onChange={(e) => setType(e.target.value)}>{types.map((t) => <option key={t.id} value={t.id}>{t.nomFr}{t.masque && ' (caché)'}</option>)}<option value="+">+ Créer un nouveau poulet</option></select></label>
           <label>Éleveur<select name="eleveur">{eleveurs.map((x) => <option key={x.id} value={x.id}>{x.nom}, {x.zone}</option>)}</select></label>
         </div>
-        {type === '+' && <label>Nom du type<input name="nomType" maxLength={60} autoComplete="off" autoFocus /></label>}
+        {choix === '+' && <div className="nouveau"><ChampsPoulet /></div>}
         <div className="deux">
           <label>Combien de poulets<input name="stock" inputMode="numeric" maxLength={6} autoComplete="off" /></label>
           <label>Poids<input name="poids" maxLength={40} placeholder="1,5 à 1,8 kg" autoComplete="off" /></label>
         </div>
         <div className="deux">
-          <label>Prix de l’éleveur<input inputMode="numeric" maxLength={8} autoComplete="off" value={prix.eleveur} onChange={(e) => setPrix({ ...prix, eleveur: e.target.value })} /></label>
-          <label>Votre prix<input inputMode="numeric" maxLength={8} autoComplete="off" value={prix.vente} onChange={(e) => setPrix({ ...prix, vente: e.target.value })} /></label>
+          <label>Prix de l’éleveur<input name="prixEleveur" inputMode="numeric" maxLength={8} autoComplete="off" value={prix.eleveur} onChange={(e) => setPrix({ ...prix, eleveur: e.target.value })} /></label>
+          <label>Votre prix<input name="prixVente" inputMode="numeric" maxLength={8} autoComplete="off" value={prix.vente} onChange={(e) => setPrix({ ...prix, vente: e.target.value })} /></label>
         </div>
         {pa !== null && pv !== null && <p className={pv > pa ? 'somme' : 'somme non'}>{pv > pa ? `Vous gagnez ${francs(pv - pa)} par poulet` : PRIX}</p>}
         <fieldset className="choix"><legend>{'Ces poulets sont\u00a0:'}</legend>
-          <label><input type="radio" name="prets" checked={prets} onChange={() => setPrets(true)} /><span>Déjà disponibles</span></label>
-          <label><input type="radio" name="prets" checked={!prets} onChange={() => setPrets(false)} /><span>Pas encore prêts</span></label>
+          <label><input type="radio" name="prets" value="oui" checked={prets} onChange={() => setPrets(true)} /><span>Déjà disponibles</span></label>
+          <label><input type="radio" name="prets" value="non" checked={!prets} onChange={() => setPrets(false)} /><span>Pas encore prêts</span></label>
         </fieldset>
         {!prets && <div><label>{'Ils seront prêts le\u00a0:'}<input name="date" type="date" min={demain()} required /></label><p className="note">Les clients pourront les réserver.</p></div>}
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? (photo && !photoUrl ? 'Envoi de la photo…' : 'Un instant…') : 'Mettre sur le site'}</button>
-      </form>
+      </Formulaire>
     </Tiroir>
   );
 }
@@ -168,7 +206,7 @@ const Illustration = ({ coche = false }: { coche?: boolean }) => <label classNam
 
 function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: () => void; prevenir: () => void }) {
   const { faire } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {});
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {}, `poulet-${o.id}`);
   // Une fois les poulets comptés, la date se change dans « Régler ».
   const attendu = o.disponibleLe !== null && o.compteLe === null;
   const [photo, setPhoto] = useState<Blob | null>(null);
@@ -192,7 +230,7 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
   return (
     <Tiroir titre={o.nomType} fermer={fermer}>
       <p className="note">{o.nomEleveur}, {o.zone}</p>
-      <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
+      <Formulaire cle={`poulet-${o.id}`} onSubmit={valider} onInput={() => setErreur('')}>
         <ChampPhoto actuelle={o.photoUrl} choisir={(b) => { setPhoto(b); setPhotoUrl(null); }} refuser={setErreur} />
         {(photo || o.photoUrl) && <Illustration coche={o.photoIllustration} />}
         {attendu && <label>Date d’arrivée<input name="date" type="date" min={demain()} defaultValue={o.disponibleLe!} /></label>}
@@ -200,7 +238,7 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
         <label className="co"><input className="int" type="checkbox" name="visible" defaultChecked={o.visible} />Montrer sur le site</label>
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Enregistrer'}</button>
-      </form>
+      </Formulaire>
       {o.photoUrl && !photo && (sansPhoto ? <DeuxiemeAppui question="Supprimer cette photo ?" phrase="Le site montrera un dessin à la place." retour={() => setSansPhoto(false)}
         faire={() => { void envoyer(async () => { await faire('Photo supprimée', () => appeler<Fait>(`/espace/offres/${o.id}`, 'PATCH', { photoUrl: null } satisfies ChangementOffre)); fermer(); }); }} />
         : <div className="sec"><button type="button" className="non" onClick={() => setSansPhoto(true)}>Supprimer la photo</button></div>)}

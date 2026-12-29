@@ -11,15 +11,15 @@ const NOUVEAU = corps(['commandeId', 'genre', 'zone', 'nom', 'texte', 'accord', 
   commandeId: { type: ['integer', 'null'], minimum: 1, maximum: Number.MAX_SAFE_INTEGER }, genre: { enum: ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'] },
   zone: texte(80), nom: { type: ['string', 'null'], maxLength: 120 }, texte: texte(600), accord: { type: 'boolean' }, accordNom: { type: 'boolean' } });
 const SANS_NOM = 'Écrivez le nom à montrer, ou décochez cette case.', SANS_ACCORD = 'Il faut l’accord du client pour afficher son avis.';
-// Ce qui se change, et ce qu'« Annuler » remet. Ni le nom ni les mots.
-const ETAT = `SELECT to_jsonb(x) AS etat, x.nom IS NOT NULL AS avec_nom FROM (SELECT * FROM avis WHERE id = $1 FOR UPDATE) x`;
-interface Etat extends Record<string, unknown> { publie: boolean; accord: boolean; accord_le: string | null; accord_nom: boolean; accord_nom_le: string | null }
-const garder = ({ publie, accord, accord_le, accord_nom, accord_nom_le }: Etat): Etat => ({ publie, accord, accord_le, accord_nom, accord_nom_le });
+// Ce qui se change, et ce qu'« Annuler » remet. Le nom et les mots y restent un jour au plus, ou jusqu'à ce que le client soit effacé.
+const ETAT = `SELECT to_jsonb(x) AS etat FROM (SELECT * FROM avis WHERE id = $1 FOR UPDATE) x`;
+interface Etat extends Record<string, unknown> { publie: boolean; accord: boolean; accord_le: string | null; accord_nom: boolean; accord_nom_le: string | null; texte: string; texte_premier: string | null; modifie_le: string | null; genre: string | null; zone: string | null; nom: string | null }
+const garder = ({ publie, accord, accord_le, accord_nom, accord_nom_le, texte, texte_premier, modifie_le, genre, zone, nom }: Etat): Etat => ({ publie, accord, accord_le, accord_nom, accord_nom_le, texte, texte_premier, modifie_le, genre, zone, nom });
 
 export const routesAvis: FastifyPluginAsync<{ base: Base }> = async (app, { base }) => {
   app.get('/avis', async (): Promise<LesAvis> => {
     const [avis, livrees] = await Promise.all([
-      base.query<AvisEspace>(`SELECT a.id, a.commande_id AS "commandeId", c.reference, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, a.nom, coalesce(c.nom_donne, cl.nom) AS "nomClient", a.publie, a.accord, a.accord_le AS "accordLe", a.accord_nom AS "accordNom", a.accord_nom_le AS "accordNomLe", a.recu_le AS "recuLe"
+      base.query<AvisEspace>(`SELECT a.id, a.commande_id AS "commandeId", c.reference, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, a.nom, coalesce(c.nom_donne, cl.nom) AS "nomClient", a.publie, a.accord, a.accord_le AS "accordLe", a.accord_nom AS "accordNom", a.accord_nom_le AS "accordNomLe", a.recu_le AS "recuLe", CASE WHEN a.texte_premier <> a.texte THEN a.texte_premier END AS "textePremier", a.modifie_le AS "modifieLe"
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id ORDER BY a.recu_le DESC, a.id DESC`),
       // Livrées depuis moins de deux mois, sans avis reçu. Un client effacé n'a plus de numéro : on ne lui demande rien.
       base.query<Omit<AvisADemander, 'message'> & { langue: 'fr' | 'wo' }>(`SELECT c.id AS "commandeId", c.reference, coalesce(c.nom_donne, cl.nom) AS nom, coalesce(c.genre_donne, cl.genre) AS genre, cl.telephone, c.quantite, c.region, c.langue, c.livree_le AS "livreeLe", c.avis_demande_le AS "demandeLe"
@@ -55,21 +55,32 @@ export const routesAvis: FastifyPluginAsync<{ base: Base }> = async (app, { base
     }));
   });
 
-  // Les mots du client ne se changent pas : seulement ses accords, et montrer l'avis ou non. Un accord retiré cache l'avis aussitôt.
-  app.patch<ParId & { Body: ChangementAvis }>('/avis/:id', { schema: { params: parId, body: { ...corps([], { accord: { type: 'boolean' }, publie: { type: 'boolean' }, accordNom: { type: 'boolean' } }), minProperties: 1 } } }, async (req): Promise<Fait> => unParUn(base, async (c) => {
-    const id = Number(req.params.id), lire = async () => (await c.query<{ etat: Etat; avec_nom: boolean }>(ETAT, [id])).rows[0], l = await lire();
+  // Corriger une faute de frappe, pas changer ce que le client a dit : ses premiers mots restent, et un nouveau texte redemande son accord. Un accord retiré cache l'avis aussitôt.
+  app.patch<ParId & { Body: ChangementAvis }>('/avis/:id', { schema: { params: parId, body: { ...corps([], { accord: { type: 'boolean' }, publie: { type: 'boolean' }, accordNom: { type: 'boolean' }, accordTexte: { type: 'boolean' },
+    texte: texte(600), genre: { enum: ['PARTICULIER', 'RESTAURANT', 'HOTEL', 'TRAITEUR'] }, zone: texte(80), nom: { type: ['string', 'null'], maxLength: 120 } }), minProperties: 1 } } }, async (req): Promise<Fait> => unParUn(base, async (c) => {
+    const id = Number(req.params.id), b = req.body, lire = async () => (await c.query<{ etat: Etat }>(ETAT, [id])).rows[0], l = await lire();
     if (!l) throw new Refus(404, 'Cet avis n’existe plus.');
-    const avant = garder(l.etat), { accord = avant.accord } = req.body, { publie = avant.publie && accord, accordNom = avant.accord_nom && accord } = req.body;
+    const avant = garder(l.etat), mots = b.texte?.trim() ?? avant.texte, corrige = mots !== avant.texte;
+    if (corrige && b.accordTexte === undefined) throw new Refus(400, 'Le client est d’accord avec ce texte ? Répondez d’abord.');
+    const nom = b.nom === undefined ? avant.nom : b.nom?.trim() || null, sansSuite = corrige && !b.accordTexte;
+    const accord = sansSuite ? false : b.accord ?? avant.accord, publie = sansSuite ? false : b.publie ?? (avant.publie && accord), accordNom = sansSuite ? false : b.accordNom ?? (avant.accord_nom && accord && nom !== null);
     if ((publie || accordNom) && !accord) throw new Refus(409, SANS_ACCORD);
-    if (accordNom && !l.avec_nom) throw new Refus(409, 'Aucun nom n’est noté pour cet avis.');
-    if (accord === avant.accord && publie === avant.publie && accordNom === avant.accord_nom) return { action: null };
-    // La date est celle du jour où Babacar note l'accord. Elle ne bouge plus ensuite.
-    await c.query(`UPDATE avis SET publie = $2, accord = $3, accord_le = CASE WHEN $3 THEN coalesce(accord_le, now()) END, accord_nom = $4, accord_nom_le = CASE WHEN $4 THEN coalesce(accord_nom_le, now()) END WHERE id = $1`, [id, publie, accord, accordNom]);
-    return { action: await noter(c, 'AVIS', id, avant, garder((await lire())!.etat)) };
+    if (accordNom && !nom) throw new Refus(409, 'Aucun nom n’est noté pour cet avis.');
+    const genre = b.genre ?? avant.genre, zone = b.zone?.trim() ?? avant.zone;
+    if (!corrige && accord === avant.accord && publie === avant.publie && accordNom === avant.accord_nom && genre === avant.genre && zone === avant.zone && nom === avant.nom) return { action: null };
+    // La date est celle du jour où Babacar note l'accord. Elle change seulement avec un nouveau texte accepté.
+    await c.query(`UPDATE avis SET publie = $2, accord = $3, accord_le = CASE WHEN $3 THEN CASE WHEN $9 THEN now() ELSE coalesce(accord_le, now()) END END, accord_nom = $4, accord_nom_le = CASE WHEN $4 THEN coalesce(accord_nom_le, now()) END,
+      texte = $5, genre = $6, zone = $7, nom = $8, texte_premier = CASE WHEN $9 THEN coalesce(texte_premier, texte) ELSE texte_premier END, modifie_le = CASE WHEN $9 THEN now() ELSE modifie_le END WHERE id = $1`, [id, publie, accord, accordNom, mots, genre, zone, nom, corrige]);
+    // Les mots, le nom et la zone n'entrent dans « Annuler » que s'ils viennent de changer.
+    const apres = garder((await lire())!.etat), a = { ...avant } as Record<string, unknown>, b2 = { ...apres } as Record<string, unknown>;
+    for (const k of ['texte', 'texte_premier', 'modifie_le', 'genre', 'zone', 'nom']) if (a[k] === b2[k]) { delete a[k]; delete b2[k]; }
+    return { action: await noter(c, 'AVIS', id, a, b2) };
   }));
 
   app.post<ParId>('/avis/:id/supprimer', { schema: { params: parId } }, async (req): Promise<Fait> => unParUn(base, async (c) => {
     if (!(await c.query('DELETE FROM avis WHERE id = $1', [req.params.id])).rowCount) throw new Refus(404, 'Cet avis n’existe plus.');
+    // « Annuler » gardait ses mots et son nom.
+    await c.query(`DELETE FROM action_annulable WHERE genre = 'AVIS' AND cible_id = $1`, [req.params.id]);
     return { action: null };
   }));
 };

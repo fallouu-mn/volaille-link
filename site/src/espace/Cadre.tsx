@@ -7,6 +7,7 @@ import { FournisseurDonnees, useDonnees } from './Donnees.tsx';
 import { Eleveurs } from './Eleveurs.tsx';
 import { quandOuvrir, rappelerAbonnement } from './notifications.ts';
 import { Avis } from './Avis.tsx';
+import { MesPoulets } from './MesPoulets.tsx';
 import { Reglages } from './Reglages.tsx';
 import { Recherche } from './Recherche.tsx';
 import { Stocks } from './Stocks.tsx';
@@ -97,6 +98,7 @@ export function Cadre({ sortir, erreur }: { sortir: () => void; erreur: string }
         <p className="err" role="alert">{erreur}</p>
         <Routes>
           {ECRANS.map(([e, t]) => <Route key={e} path={e === 'jour' ? '/' : e} element={PRETS[e] ?? <Vide titre={t} />} />)}
+          <Route path="mes-poulets" element={<MesPoulets />} />
           <Route path="plus" element={
             <><div className="tt"><h1>Plus</h1></div><div className="bloc">
               {ECRANS.slice(4).map(([e, t]) => <Link key={e} className="rg" to={adresse(e)}><Icone nom={e} /><b className="m">{t}</b></Link>)}

@@ -144,6 +144,9 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .faits dd { font-weight: 700; font-size: 19px; line-height: 1.3; }
   .stk { font-size: clamp(52px, 7vw, 100px); font-weight: 800; line-height: .95; }
   .stk small { font: 600 17px 'Figtree Variable', 'Figtree Plus', sans-serif; letter-spacing: 0; }
+  .rare { display: inline-block; background: var(--mais); color: var(--nuit); border-radius: 99px; padding: 4px 14px; font-weight: 700; font-size: 15px; line-height: 1.4; margin-bottom: 8px; }
+  .jour + .rare { margin-left: 6px; }
+  .mots-t { font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; margin-bottom: 12px; }
   .maj { font-weight: 600; margin-top: 8px; }
   .maj::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #2fa35f; margin-right: 9px; }
   .arrive { font-weight: 700; background: var(--mais2); border-radius: 16px; padding: 10px 16px; margin-top: 14px; }
@@ -173,7 +176,7 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .vite { display: flex; gap: 8px; flex-wrap: wrap; }
   form .vite { margin-top: 14px; }
   .reunir { margin-top: 14px; font-weight: 600; }
-  .vite button { min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--brume); font-weight: 700; }
+  .vite button { min-width: 48px; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--brume); font-weight: 700; }
   .avance { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--ease), visibility .4s; }
   .avance.on { grid-template-rows: 1fr; visibility: visible; }
   .avance > div { overflow: hidden; }
@@ -259,6 +262,11 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
   form [aria-invalid=true] { border-color: #b3201a; }
   .recap { background: var(--brume); border-radius: 20px; padding: 14px 18px; font-weight: 600; margin-top: 16px; }
+  .deja { background: var(--mais2); border-radius: 20px; padding: 14px 18px; margin-top: 16px; }
+  .deja p { font-weight: 600; }
+  .deja div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .deja button { min-height: 44px; border-radius: 99px; padding: 0 18px; font-weight: 700; background: #fff; color: var(--nuit); }
+  .deja .oui { background: var(--vert); color: #fff; }
   .choisi { display: grid; grid-template-columns: 82px 1fr auto; gap: 0 16px; align-items: center; padding: 14px 0; margin-top: 8px; border-bottom: 2px solid var(--brume); }
   .choisi .img { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; }
   .choisi .img > svg { position: absolute; width: 88%; height: 92%; left: 6%; bottom: 3%; }

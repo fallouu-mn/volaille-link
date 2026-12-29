@@ -3,8 +3,8 @@ import { phraseErreur, useDonnees } from './Donnees.tsx';
 import { entier } from './mots.ts';
 
 /** Un nombre entier à taper. Vide se dit `null`. */
-export function Nombre({ valeur, nom, changer, max }: { valeur: number | null; nom: string; changer: (n: number | null) => void; max?: number }) {
-  return <input className={max !== undefined && (valeur ?? 0) > max ? 'nu trop' : 'nu'} type="text" inputMode="numeric" autoComplete="off" maxLength={8} aria-label={nom} value={valeur ?? ''} placeholder="0" onFocus={(e) => e.target.select()}
+export function Nombre({ valeur, nom, cle, changer, max }: { valeur: number | null; nom: string; /** Son nom dans le brouillon. */ cle?: string; changer: (n: number | null) => void; max?: number }) {
+  return <input className={max !== undefined && (valeur ?? 0) > max ? 'nu trop' : 'nu'} name={cle} type="text" inputMode="numeric" autoComplete="off" maxLength={8} aria-label={nom} value={valeur ?? ''} placeholder="0" onFocus={(e) => e.target.select()}
     onChange={(e) => { const t = e.target.value.replace(/\s/g, ''); if (!t) changer(null); else { const n = entier(t); if (n !== null) changer(n); } }} />;
 }
 

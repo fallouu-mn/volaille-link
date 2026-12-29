@@ -19,6 +19,7 @@ export async function faireLeMenage(base: Base, cloudinary: Cloudinary): Promise
   const partis = await unParUn(base, async (c) => {
     await c.query(`UPDATE fichier f SET condamne_le = now() WHERE condamne_le IS NULL AND (utilise_le IS NOT NULL OR envoye_le < now() - interval '2 hours')
       AND NOT EXISTS (SELECT 1 FROM offre o WHERE position(f.nom IN o.photo_url) > 0)
+      AND NOT EXISTS (SELECT 1 FROM type_poulet t WHERE position(f.nom IN t.photo_url) > 0)
       AND NOT EXISTS (SELECT 1 FROM reglage r WHERE position(f.nom IN concat_ws(' ', r.babacar_photo_url, r.babacar_travail_url, r.babacar_livraison_url, r.vocal_url)) > 0)
       AND NOT EXISTS (SELECT 1 FROM action_annulable a WHERE a.annulee_le IS NULL AND a.faite_le > now() - interval '1 minute' AND position(f.nom IN a.avant::text || a.apres::text) > 0)`);
     return (await c.query<{ nom: string; genre: GenreFichier }>('SELECT nom, genre FROM fichier WHERE condamne_le IS NOT NULL ORDER BY condamne_le LIMIT 50')).rows;

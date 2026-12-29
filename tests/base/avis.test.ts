@@ -98,9 +98,39 @@ test('un ancien client sans commande : genre et zone demandés, retiré à tout 
   assert.deepEqual((await surLAccueil()).map((x) => x.texte), ['Avis 3', 'Avis 2', 'Avis 1']);
   await annuler(retire.action);
   assert.equal((await surLAccueil())[0]!.texte, 'Avis 4');
-  // Les mots du client ne se changent pas.
+  // Un nouveau texte ne passe pas sans dire si le client est d'accord.
   await demander('PATCH', `/avis/${vus[0]!.id}`, { texte: 'Autre chose' }, 400);
   await demander('POST', `/avis/${vus[0]!.id}/supprimer`);
   await demander('POST', `/avis/${vus[0]!.id}/supprimer`, undefined, 404);
   for (const [m, url] of [['GET', '/avis'], ['POST', '/avis'], ['PATCH', '/avis/1'], ['POST', '/avis/1/supprimer']] as const) assert.equal((await app.inject({ method: m, url: `/api/espace${url}`, headers: { origin: 'http://localhost:5173' } })).statusCode, 401, url);
+});
+
+test('modifier un avis : les premiers mots restent, un texte refusé quitte le site, « Annuler » remet tout', async () => {
+  await demander('POST', '/avis', avis({ texte: 'Tres bon poulets.', nom: 'Awa', accordNom: true }), 201);
+  const lire = async () => (await lus()).avis[0]!, depart = await lire(), id = depart.id;
+  await base.query(`UPDATE avis SET accord_le = accord_le - interval '3 days' WHERE id = $1`, [id]);
+  const vieux = (await lire()).accordLe!;
+  assert.match((await demander('PATCH', `/avis/${id}`, { texte: 'Très bons poulets.' }, 400)).message, /d’accord avec ce texte/);
+  // Oui : il reste sur le site, avec un accord daté d'aujourd'hui.
+  const oui = await demander('PATCH', `/avis/${id}`, { texte: 'Très bons poulets.', accordTexte: true, genre: 'PARTICULIER', zone: 'Mermoz' });
+  let a = await lire();
+  assert.deepEqual([a.texte, a.textePremier, a.publie, a.genre, a.zone, a.nom, a.accordNom], ['Très bons poulets.', 'Tres bon poulets.', true, 'PARTICULIER', 'Mermoz', 'Awa', true]);
+  assert.ok(a.modifieLe && a.accordLe! > vieux);
+  assert.equal((await surLAccueil())[0]!.texte, 'Très bons poulets.');
+  assert.doesNotMatch((await app.inject('/api/public/accueil')).body, /Tres bon|premier|modifie/i, 'la première version ne sort jamais');
+  await annuler(oui.action);
+  a = await lire();
+  assert.deepEqual([a.texte, a.textePremier, a.modifieLe, a.genre, a.zone, a.accordLe], ['Tres bon poulets.', null, null, 'HOTEL', 'Saly', vieux]);
+  // Pas encore : gardé pour Babacar, même s'il demande de le publier.
+  await demander('PATCH', `/avis/${id}`, { texte: 'Très bons poulets', accordTexte: false, publie: true, accord: true });
+  a = await lire();
+  assert.deepEqual([a.accord, a.accordLe, a.accordNom, a.publie, a.textePremier, (await surLAccueil()).some((x) => x.id === id)], [false, null, false, false, 'Tres bon poulets.', false]);
+  // Une deuxième correction garde la toute première version. Le nom seul se change sans redemander le texte.
+  await demander('PATCH', `/avis/${id}`, { texte: 'Très bons poulets !', accordTexte: true, accord: true, publie: true, nom: 'NOM-CORRIGE' });
+  a = await lire();
+  assert.deepEqual([a.textePremier, a.nom, a.publie, (await surLAccueil())[0]!.nom], ['Tres bon poulets.', 'NOM-CORRIGE', true, null]);
+  await demander('PATCH', `/avis/${id}`, { texte: ' ', accordTexte: true }, 400);
+  // Supprimé : ses mots et son nom quittent aussi « Annuler ».
+  await demander('POST', `/avis/${id}/supprimer`);
+  assert.equal((await base.query(`SELECT 1 FROM action_annulable WHERE (avant::text || apres::text) ~ 'NOM-CORRIGE|bons? poulets'`)).rowCount, 0);
 });

@@ -10,12 +10,26 @@ import { useContenu } from './Donnees.tsx';
 import type { Chemin } from './Feuille.tsx';
 import { enDate, enPoids, nombre, nomType } from './mots.ts';
 
+/** Ce que Babacar dit d'un poulet dans « Mes poulets ». Sans description en wolof, le client lit la française. */
+export function useType(typeId: number | null | undefined) {
+  const { langue } = useLangue(), type = useContenu().contenu?.accueil.types.find((x) => x.id === typeId);
+  return type && { rare: type.rare, photoUrl: type.photoUrl, mots: (langue === 'wo' && type.descriptionWo) || type.descriptionFr };
+}
+/** La photo du lot, sinon celle du poulet : ce ne sont alors pas ces poulets-là, et le site le dit. */
+function usePhoto(o: OffrePublique): { url: string; illustration: boolean } | null {
+  const type = useType(o.typeId);
+  return o.photoUrl ? { url: o.photoUrl, illustration: o.photoIllustration } : type?.photoUrl ? { url: type.photoUrl, illustration: true } : null;
+}
 /** La vraie photo passe toujours avant le dessin. Le poulet dessiné la remplace seulement si elle manque ou ne s'ouvre pas. */
 export function Image({ offre: o, mention = true }: { offre: OffrePublique; mention?: boolean }) {
-  const { t } = useLangue();
+  const { t } = useLangue(), photo = usePhoto(o);
   const [ratee, setRatee] = useState<string | null>(null);
-  if (!o.photoUrl || ratee === o.photoUrl) return <Poulet typeId={o.typeId} ombre />;
-  return <><img className="ph" src={o.photoUrl} alt="" loading="lazy" onError={() => setRatee(o.photoUrl)} />{mention && o.photoIllustration && <small className="illu">{t('illu')}</small>}</>;
+  if (!photo || ratee === photo.url) return <Poulet typeId={o.typeId} ombre />;
+  return <><img className="ph" src={photo.url} alt="" loading="lazy" onError={() => setRatee(photo.url)} />{mention && photo.illustration && <small className="illu">{t('illu')}</small>}</>;
+}
+export function Rare({ typeId }: { typeId: number }) {
+  const { t } = useLangue();
+  return useType(typeId)?.rare ? <span className="rare">{t('rare')}</span> : null;
 }
 
 /** Il reste quelque chose à choisir dans la liste : des poulets, ou un arrivage à réserver. Sinon, les boutons ouvrent « Votre demande ». */
@@ -32,17 +46,18 @@ export const Jauge = ({ offre: o }: { offre: OffrePublique }) => presqueFini(o) 
  * `chemin` : le nombre et l'occasion déjà choisis, pour que la fiche commence avec eux.
  * Le bouton montre l'action sur ordinateur ; sur téléphone, une petite flèche suffit. */
 export function Ligne({ offre: o, chemin }: { offre: OffrePublique; chemin: Chemin }) {
-  const { langue, t } = useLangue();
+  const { langue, t } = useLangue(), photo = usePhoto(o);
   return (
     <Link className={o.stock ? 'offre ligne' : 'offre ligne fini'} to={`/offre/${o.id}`} state={chemin}>
       <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} mention={false} /></span>
       <span className="quoi">
         {o.disponibleLe && <span className="jour">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}
+        <Rare typeId={o.typeId} />
         <h3>{nomType(o, langue)}</h3>
         <span className="z">{o.zone}</span>
         {o.poids && <span className="z">{enPoids(o.poids)}</span>}
         {/* L'image est trop petite pour porter la mention : elle s'écrit à côté. */}
-        {o.photoUrl && o.photoIllustration && <small className="photo">{t('illu')}</small>}
+        {photo?.illustration && <small className="photo">{t('illu')}</small>}
       </span>
       {o.stock > 0
         ? <span className="combien"><span className="num">{nombre(o.stock)}</span><span>{t(o.stock > 1 ? 'poulets' : 'poulet')}</span>{!o.disponibleLe && presqueFini(o) && <b>{t('reste')}</b>}</span>

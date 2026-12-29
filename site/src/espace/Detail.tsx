@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { calculer, estFixe, jourDakar, lienWhatsApp, manquePourPrix, messagePrix, resteAReserver } from '../../../partage/metier.ts';
 import type { ChangementCommande, CommandeChangee, CommandeEspace, DetailCommande, Moyen, Somme } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { Formulaire, oublierBrouillon } from './Brouillon.tsx';
 import { DemanderAvis } from './Avis.tsx';
 import { Corriger, Etiquette } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useLecture } from './Donnees.tsx';
@@ -180,7 +181,7 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
 
       {attend && c.avanceManquante > 0 && <>
         {c.recu > 0 && <p className="somme">Déjà reçu : {francs(c.recu)}. Il manque {francs(c.avanceManquante)} pour l’avance.</p>}
-        <Encaisser texte={`J’ai reçu l’avance : ${francs(c.avanceManquante)}`} propose={c.avanceManquante} max={c.reste} occupe={occupe} noter={encaisser((x) => (x.statut === 'CONFIRMEE' ? 'Avance reçue, stock mis à jour' : x.statut === 'RESERVEE' ? 'Avance reçue, ses poulets sont réservés' : 'Somme notée'))} />
+        <Encaisser id={c.id} texte={`J’ai reçu l’avance : ${francs(c.avanceManquante)}`} propose={c.avanceManquante} max={c.reste} occupe={occupe} noter={encaisser((x) => (x.statut === 'CONFIRMEE' ? 'Avance reçue, stock mis à jour' : x.statut === 'RESERVEE' ? 'Avance reçue, ses poulets sont réservés' : 'Somme notée'))} />
       </>}
       {c.reserveeSurId !== null && arrivage && <Reservation commande={c} arrivage={arrivage} offres={offres} occupe={occupe} agir={agir} />}
       {attend && !c.avanceManquante && <>
@@ -188,10 +189,10 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
         <Volontaire texte="Confirmer la commande" libre={complet && !trop && !occupe} question={`Confirmer ${poulets(c.quantite)} ?`} note="Ils seront retirés du stock." oui={`Oui, confirmer ${poulets(c.quantite)}`} faire={() => void agir('confirmer', 'Commande confirmée, stock mis à jour')} />
       </>}
       {c.statut === 'CONFIRMEE' && <button type="button" className="btn or" disabled={occupe} onClick={() => void agir('livrer', (x) => (x.statut === 'TERMINEE' ? 'Livrée et payée' : 'Livraison notée'))}>C’est livré</button>}
-      {(c.statut === 'CONFIRMEE' || c.statut === 'RESERVEE') && c.reste > 0 && <Encaisser discret texte="J’ai reçu une somme" propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser('Somme notée')} />}
+      {(c.statut === 'CONFIRMEE' || c.statut === 'RESERVEE') && c.reste > 0 && <Encaisser id={c.id} discret texte="J’ai reçu une somme" propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser('Somme notée')} />}
       {c.statut === 'LIVREE' && <>
         {c.recu > 0 && <p className="somme">Déjà reçu : {francs(c.recu)}</p>}
-        <Encaisser texte={`J’ai reçu le reste : ${francs(c.reste)}`} propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser((x) => (x.statut === 'TERMINEE' ? 'Tout est payé' : 'Somme notée'))} />
+        <Encaisser id={c.id} texte={`J’ai reçu le reste : ${francs(c.reste)}`} propose={c.reste} max={c.reste} occupe={occupe} noter={encaisser((x) => (x.statut === 'TERMINEE' ? 'Tout est payé' : 'Somme notée'))} />
       </>}
 
       {(c.statut === 'LIVREE' || c.statut === 'TERMINEE') && <DemanderAvis commandeId={c.id} />}
@@ -220,7 +221,7 @@ function Envoyer({ commande: c, message, avant }: { commande: CommandeEspace; me
   );
 }
 
-function Encaisser({ texte, propose, max, occupe, discret = false, noter }: { texte: string; propose: number; max: number; occupe: boolean; discret?: boolean; noter: (montant: number, moyen: Moyen, jour: string) => Promise<boolean> }) {
+function Encaisser({ id, texte, propose, max, occupe, discret = false, noter }: { id: number; texte: string; propose: number; max: number; occupe: boolean; discret?: boolean; noter: (montant: number, moyen: Moyen, jour: string) => Promise<boolean> }) {
   const { ouvert, setOuvert, pret } = useDeuxAppuis();
   const [montant, setMontant] = useState<number | null>(propose);
   const [moyen, setMoyen] = useState<Moyen | null>(null);
@@ -231,16 +232,18 @@ function Encaisser({ texte, propose, max, occupe, discret = false, noter }: { te
     const ouvrir = () => { setMontant(propose); setMoyen(null); setJour(jourDakar()); setOuvert(true); };
     return discret ? <div className="sec"><button type="button" onClick={ouvrir}>{texte}</button></div> : <button type="button" className="btn or" disabled={occupe} onClick={ouvrir}>{texte}</button>;
   }
-  const trop = (montant ?? 0) > max, futur = jour > jourDakar();
+  const cle = `argent-${id}`, trop = (montant ?? 0) > max, futur = jour > jourDakar();
   return (
     <Sur>
-      <div className="calc"><div><span>Somme reçue, en F</span><Nombre valeur={montant} nom="Somme reçue" changer={setMontant} max={max} /></div></div>
-      <fieldset className="choix"><legend>Comment ?</legend>{MOYENS.filter(([m]) => !acceptes || acceptes.includes(m)).map(([m, t]) => <label key={m}><input type="radio" name="moyen" checked={m === moyen} onChange={() => setMoyen(m)} /><span>{t}</span></label>)}</fieldset>
-      <label className="quand">Reçue quel jour ?<input type="date" max={jourDakar()} value={jour} onChange={(e) => setJour(e.target.value)} /></label>
+      <Formulaire cle={cle} onSubmit={(e) => e.preventDefault()}>
+      <div className="calc"><div><span>Somme reçue, en F</span><Nombre cle="montant" valeur={montant} nom="Somme reçue" changer={setMontant} max={max} /></div></div>
+      <fieldset className="choix"><legend>Comment ?</legend>{MOYENS.filter(([m]) => !acceptes || acceptes.includes(m)).map(([m, t]) => <label key={m}><input type="radio" name="moyen" value={m} checked={m === moyen} onChange={() => setMoyen(m)} /><span>{t}</span></label>)}</fieldset>
+      <label className="quand">Reçue quel jour ?<input name="jour" type="date" max={jourDakar()} value={jour} onChange={(e) => setJour(e.target.value)} /></label>
       {futur && <p className="somme non">Cette date n’est pas encore arrivée.</p>}
       {trop && <p className="somme non">C’est trop : il reste {francs(max)} à payer.</p>}
-      <button type="button" className="btn or" disabled={!pret || occupe || !montant || !moyen || !jour || trop || futur} onClick={() => { void noter(montant!, moyen!, jour).then((ok) => { if (ok) setOuvert(false); }); }}>
+      <button type="button" className="btn or" disabled={!pret || occupe || !montant || !moyen || !jour || trop || futur} onClick={() => { void noter(montant!, moyen!, jour).then((ok) => { if (ok) { oublierBrouillon(cle); setOuvert(false); } }); }}>
         {montant && moyen ? `Noter ${francs(montant)} reçus ${parMoyen(moyen)}` : montant ? 'Choisissez le moyen de paiement' : 'Écrivez la somme'}</button>
+      </Formulaire>
       <button type="button" className="link" onClick={() => setOuvert(false)}>Pas encore</button>
     </Sur>
   );
@@ -253,7 +256,7 @@ function Sommes({ commande: c, occupe, barrer }: { commande: CommandeEspace; occ
     e.preventDefault();
     const raison = String(new FormData(e.currentTarget).get('raison') ?? '').trim();
     if (!raison) { setErreur('Écrivez la raison en quelques mots.'); return; }
-    void barrer(s.id, raison).then((ok) => { if (ok) setChoisie(null); });
+    void barrer(s.id, raison).then((ok) => { if (ok) { oublierBrouillon(`barrer-${s.id}`); setChoisie(null); } });
   };
   return (
     <>
@@ -263,13 +266,13 @@ function Sommes({ commande: c, occupe, barrer }: { commande: CommandeEspace; occ
           <div className="part"><span>{s.barreeLe ? <s><b>{francs(s.montant)}</b></s> : <b>{francs(s.montant)}</b>}<small>{s.nature === 'AVANCE' ? 'Avance' : 'Reste'} {parMoyen(s.moyen)}, le {leJour(s.recuLe)}{s.barreeLe && <><br />Barrée le {leJour(s.barreeLe)} : {s.raison}</>}</small></span>
             {!s.barreeLe && !(c.statut === 'ANNULEE' && c.reglements.length) && choisie !== s.id && <button type="button" className="link" aria-label={`Barrer ${francs(s.montant)}`} onClick={() => { setErreur(''); setChoisie(s.id); }}>Erreur ?</button>}</div>
           {choisie === s.id && !s.barreeLe && (
-            <form className="sur" noValidate onSubmit={(e) => valider(e, s)} onInput={() => setErreur('')}>
+            <Formulaire cle={`barrer-${s.id}`} className="sur" onSubmit={(e) => valider(e, s)} onInput={() => setErreur('')}>
               <label>Pourquoi barrer {francs(s.montant)} ?<input name="raison" maxLength={120} placeholder="Chèque refusé" autoComplete="off" autoFocus /></label>
               <p className="note">La somme reste visible, barrée. Le stock ne bouge pas.</p>
               <p className="err" role="alert">{erreur}</p>
               <button className="btn" disabled={occupe}>Barrer cette somme</button>
               <button type="button" className="link" onClick={() => setChoisie(null)}>Garder cette somme</button>
-            </form>
+            </Formulaire>
           )}
         </div>
       ))}

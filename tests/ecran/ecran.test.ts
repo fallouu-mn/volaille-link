@@ -15,7 +15,7 @@ const HIER = new Date(Date.now() - 864e5).toISOString();
 const offre = (id: number, typeId: number, nomFr: string, nomWo: string, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId, nomFr, nomWo, zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600, photoUrl: null, photoIllustration: false, disponibleLe: null, stockVerifieLe: HIER, ...plus });
 const OFFRES = [offre(1, 1, 'Poulet de chair', 'Ginaaru yàpp', { stock: 1250, stockReference: 1300 }), offre(2, 2, 'Poulet du pays', 'Ginaaru réew mi', { stock: 45, photoUrl: '/images/vivant.webp', photoIllustration: true }), offre(3, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 0 }),
   offre(4, 4, 'Coquelet', 'Ginaar gu ndaw', { disponibleLe: '2027-09-10', stock: 300, stockReference: 300 }), offre(5, 1, 'Poulet de chair', 'Ginaaru yàpp', { disponibleLe: '2027-09-12', stock: 0 }), offre(6, 3, 'Poulet fermier', 'Ginaaru tool', { stock: 260 })];
-const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp' }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi' }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
+const NU: Accueil = { disponibles: 1555, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi', descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false }], fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [] };
 const PLEIN: Accueil = { ...NU, fete: { titreFr: 'La Korité approche', titreWo: 'Kori gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.' }, vocalUrl: '/essai.mp3', vocalTexteFr: 'Bonjour, c’est Babacar. Choisissez vos poulets, puis écrivez-moi sur WhatsApp.', vocalTexteWo: 'Salaamaalekum, Babacar laa. Tànnal sa ginaar yi, bind ma ci WhatsApp.', experience: 6, photoUrl: '/images/pret.webp', visageUrl: '/images/pret.webp', photoTravailUrl: '/images/pret.webp', photoLivraisonUrl: '/images/vivant.webp', avis: [{ id: 3, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Restaurant Chez Mame Diarra' }, { id: 2, texte: 'Ginaar yu neex lool, yóbbu nañu leen ci waxtu wi. '.repeat(5).trim(), genre: 'PARTICULIER', zone: 'Keur Massar', nom: null }, { id: 1, texte: 'Jërëjëf Babacar.', genre: 'TRAITEUR', zone: null, nom: null }] };
 
 const demande = (d: object, fait?: unknown) => ({ demande: d, fait });
@@ -150,7 +150,7 @@ test('le message se remplit à chaque choix, mot pour mot, sans déplacer un cha
     const message = () => o.lire<string>(`document.querySelector('.lettre .bulle').textContent`), bouton = () => o.lire<number>(`(()=>{const b=document.querySelector('.envoyer'),c=b.closest('.corps');return Math.round(b.getBoundingClientRect().top+c.scrollTop)})()`);
     const ecrire = (nom: string, valeur: string) => o.lire(`(()=>{const c=document.querySelector('form [name=${nom}]');Object.getOwnPropertyDescriptor(c.constructor.prototype,'value').set.call(c,${JSON.stringify(valeur)});c.dispatchEvent(new Event(c.tagName==='SELECT'?'change':'input',{bubbles:true}))})()`);
     const vide = await message(), depart = await bouton();
-    assert.match(vide, wo ? /Tur : bindal fii \(nit\)/ : /Nom : à remplir \(particulier\)/);
+    assert.match(vide, wo ? /Tur : bindal fii \(ngir kër gi\)/ : /Nom : à remplir \(pour la maison\)/);
     assert.doesNotMatch(vide, /gratuite|payante|amul fay|dañuy fay/, 'aucun prix de livraison avant de connaître le lieu');
     await ecrire('nom', '  Awa Ndiaye '); await ecrire('telephone', '77 000 11 22'); await ecrire('genre', 'RESTAURANT'); await o.attendre(80);
     assert.equal(await bouton(), depart, 'le bouton a bougé pendant la frappe');
@@ -241,7 +241,7 @@ test('« Votre demande » : 1, 2, 49, 50 et 300 poulets, avec et sans stock', { 
       await o.jusqua(`document.querySelector('dialog[open] #f-q')`);
       const voir = () => o.lire<Record<string, unknown>>(`(()=>{const q=s=>document.querySelector('dialog[open] '+s);return{titre:q('.ft h2').textContent,n:q('#f-q').value,vide:q('.recap')?.textContent??null,reunir:Boolean(q('.reunir')),avance:Boolean(q('.moitie')),types:q('.types')?.children.length??0,choix:q('.choix').children.length,vite:[...q('.vite').children].map(b=>b.textContent).join()}})()`);
       const depart = await voir();
-      assert.deepEqual([depart.titre, depart.n, depart.vide, depart.types, depart.choix, depart.vite], ['Votre demande', s === sans ? '2' : '1260', s === sans ? 'Pas de stock affiché en ce moment. Envoyez votre demande, Babacar vous dira ce qu’il peut trouver.' : null, 3, 2, '2,5,10,50,100'], dire);
+      assert.deepEqual([depart.titre, depart.n, depart.vide, depart.types, depart.choix, depart.vite], ['Votre demande', s === sans ? '2' : '1260', s === sans ? 'Pas de stock affiché en ce moment. Envoyez votre demande, Babacar vous dira ce qu’il peut trouver.' : null, 3, 2, '1,2,5,10,20'], dire);
       for (const n of [1, 2, 49, 50, 300, 4000]) {
         await o.lire(`(()=>{const c=document.querySelector('#f-q');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,'${n}');c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('focusout',{bubbles:true}))})()`); await o.attendre(60);
         const v = await voir();
@@ -250,7 +250,7 @@ test('« Votre demande » : 1, 2, 49, 50 et 300 poulets, avec et sans stock', { 
         if (n === 2 || n === 300) assert.deepEqual(await controler(o), [], `${dire}, ${n} poulets`);
       }
       // Les raccourcis, en un seul appui, assez grands pour le doigt.
-      for (const [i, n] of [2, 5, 10, 50, 100].entries()) { await toucher(`dialog[open] .vite button:nth-child(${i + 1})`); await o.attendre(40); assert.equal((await voir()).n, String(n)); }
+      for (const [i, n] of [1, 2, 5, 10, 20].entries()) { await toucher(`dialog[open] .vite button:nth-child(${i + 1})`); await o.attendre(40); assert.equal((await voir()).n, String(n)); }
       assert.ok(await o.lire(`[...document.querySelectorAll('dialog[open] .vite button')].every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.width>=44&&r.left>=0&&r.right<=innerWidth})`), dire);
       if (s === sans) {
         // Sans stock, l'occasion et la liste mènent aussi à « Votre demande », même pour 2 poulets.

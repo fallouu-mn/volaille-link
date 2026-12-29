@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { normaliserNumero } from '../partage/metier.ts';
-import type { Eleveur, SaisieEleveur, TypePoulet } from '../partage/modeles.ts';
+import type { Eleveur, SaisieEleveur } from '../partage/modeles.ts';
 import { noter } from './actions.ts';
 import { transaction, type Base } from './base.ts';
 import { parId, Refus, type ParId } from './refus.ts';
@@ -40,19 +40,4 @@ export const routesEleveurs: FastifyPluginAsync<{ base: Base }> = async (app, { 
       return { id, action: await noter(c, 'ELEVEUR', id, avant, apres) };
     });
   });
-
-  app.get('/types', async () => (await base.query<TypePoulet>('SELECT id, nom_fr AS "nomFr", nom_wo AS "nomWo" FROM type_poulet WHERE retire_le IS NULL ORDER BY ordre, id')).rows);
-
-  app.post<{ Body: { nomFr: string; nomWo?: string | null } }>('/types', { schema: { body: { type: 'object', additionalProperties: false, required: ['nomFr'],
-    properties: { nomFr: { type: 'string', maxLength: 60, pattern: '\\S' }, nomWo: texte(60) } } } }, async (req, rep) => transaction(base, async (c) => {
-    const nom = req.body.nomFr.trim().replace(/\s+/g, ' ');
-    // Le même nom deux fois redonne le même type : un formulaire renvoyé ne crée pas de doublon.
-    await c.query('SELECT pg_advisory_xact_lock(774837)');
-    // Un type supprimé puis recréé revient, avec ses anciennes commandes.
-    const connu = (await c.query<{ id: number }>('UPDATE type_poulet SET retire_le = NULL WHERE lower(nom_fr) = lower($1) RETURNING id', [nom])).rows[0];
-    if (connu) return { id: connu.id, action: null };
-    const id = (await c.query<{ id: number }>('INSERT INTO type_poulet (nom_fr, nom_wo, ordre) SELECT $1, $2, coalesce(max(ordre), 0) + 1 FROM type_poulet RETURNING id', [nom, req.body.nomWo?.trim() || null])).rows[0]!.id;
-    void rep.code(201);
-    return { id, action: await noter(c, 'AJOUT_TYPE', id) };
-  }));
 };

@@ -113,7 +113,7 @@ test('un numéro déjà connu : le message garde ce que le client vient d’écr
   const type = await nouveauType(), id = await offre(type, 40), premier = envoi(id, 2, { genre: 'HOTEL', nom: 'Hôtel Ancien' });
   await surLeSite('/commandes', premier);
   const { message } = (await surLeSite('/commandes', envoi(id, 3, { telephone: premier.telephone, genre: 'PARTICULIER', nom: 'Awa' }))).json();
-  assert.match(message, /Nom : Awa \(particulier\)/);
+  assert.match(message, /Nom : Awa \(pour la maison\)/);
   assert.doesNotMatch(message, /hôtel/i);
 });
 

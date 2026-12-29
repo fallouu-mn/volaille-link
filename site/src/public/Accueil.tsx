@@ -151,7 +151,7 @@ function Livraison() {
         <dl>
           <div><dt>Dakar</dt><dd className="r">{t('gratuite')}</dd><dd className="x">{t('dk_p')}</dd></div>
           <div><dt>{t('regions')}</dt><dd className="r p">{t('payante')}</dd><dd className="x">{t('reg_p')}</dd></div>
-          {a && <div><dt>{t('paiement')}</dt><dd className="x">{a.moyensPaiement.length > 0 && `${remplir(t('pay_apres'), { moyens: listeMoyens(a.moyensPaiement, langue) })} `}{remplir(t('pay_avance'), { seuil: a.seuilAvance })}</dd></div>}
+          {a && a.moyensPaiement.length > 0 && <div><dt>{t('paiement')}</dt><dd className="x">{remplir(t('pay_apres'), { moyens: listeMoyens(a.moyensPaiement, langue) })}</dd></div>}
         </dl>
       </div>
     </div></div>

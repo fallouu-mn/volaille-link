@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { estFixe, etatOffre, lienWhatsApp, messageNouvelleDate } from '../../../partage/metier.ts';
 import type { Arrivee as Arrive, CommandeChangee, CommandeEspace, Fait, OffreEspace, ReservationsArrivage } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
+import { Formulaire } from './Brouillon.tsx';
 import { Etiquette, LigneCommande } from './Commandes.tsx';
 import { Attente, phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
 import { accord, arrives, demain, enDate, entier, francs, poulets } from './mots.ts';
@@ -19,7 +20,7 @@ const direArrivee = (r: Arrive): string => {
 export function Arrivee({ offre: o, fermer, regler, changerDate }: { offre: OffreEspace; fermer: () => void; regler: () => void; changerDate: () => void }) {
   const { faire } = useDonnees();
   const [reste, setReste] = useState(false); // il reste quelque chose à décider : la suite s'ouvre toute seule
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {});
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(() => {}, `arrivee-${o.id}`);
   const [nombre, setNombre] = useState(String(o.stock));
   useEffect(() => { document.querySelector<HTMLInputElement>('#nombre-arrives')?.select(); }, []);
   useEffect(() => { if (reste) regler(); }, [regler, reste]);
@@ -36,13 +37,13 @@ export function Arrivee({ offre: o, fermer, regler, changerDate }: { offre: Offr
     <Tiroir titre={enAvance ? 'Déjà arrivés ?' : 'Ils sont arrivés'} fermer={fermer}>
       {enAvance && <p className="avertit">Cet arrivage est prévu le {enDate(o.disponibleLe!)}. Comptez seulement si les poulets sont déjà là.</p>}
       <p className="note">{o.nomType}, {o.nomEleveur} : {poulets(o.stock)} {accord(o.stock, 'annoncé')}{o.gardes > 0 && `, ${o.gardes} ${accord(o.gardes, 'réservé')} pour ${commandes(o.reservations)}`}{o.demandes > 0 && `, ${o.demandes} demandés mais pas encore acceptés`}.</p>
-      <form noValidate onSubmit={valider} onInput={() => setErreur('')}>
-        <label>Combien sont arrivés ?<input id="nombre-arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
+      <Formulaire cle={`arrivee-${o.id}`} onSubmit={valider} onInput={() => setErreur('')}>
+        <label>Combien sont arrivés ?<input id="nombre-arrives" name="arrives" inputMode="numeric" maxLength={6} autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
         {n !== null && o.gardes > 0 && <p className={n < o.gardes ? 'avertit' : 'note'} role="status">{n < o.gardes ? `Il en manque ${o.gardes - n} pour les réservations. Personne ne sera servi tout seul : vous choisirez pour chaque client.` : 'Les réservations payées seront confirmées tout de suite. Vous choisirez pour les autres.'}</p>}
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : n === 0 ? 'Aucun poulet n’est arrivé' : 'Confirmer ce nombre'}</button>
         <button type="button" className="link" onClick={changerDate}>{enAvance ? 'Changer la date prévue' : 'Pas encore : changer la date'}</button>
-      </form>
+      </Formulaire>
     </Tiroir>
   );
 }
@@ -86,7 +87,7 @@ function Prevenir({ commande: c, date }: { commande: CommandeEspace; date: strin
 /** Les poulets sont comptés et il reste des choix à faire. Rien n'est en vente avant le dernier. */
 function Regler({ offre: o, reservations, fermer, suite }: { offre: OffreEspace; reservations: CommandeEspace[]; fermer: () => void; suite: () => void }) {
   const { faire, dire, ouvrir } = useDonnees();
-  const { erreur, setErreur, envoi, envoyer } = useEnvoi(suite);
+  const { erreur, setErreur, envoi, envoyer } = useEnvoi(suite, `date-${o.id}`);
   const [occupe, setOccupe] = useState(false);
   const manque = o.gardes - o.stock;
   const servir = async (c: CommandeEspace) => {
@@ -105,12 +106,12 @@ function Regler({ offre: o, reservations, fermer, suite }: { offre: OffreEspace;
       <p className="note">{o.nomType}, {o.nomEleveur} : {arrives(o.arrives!)} sur {o.prevus} {accord(o.prevus ?? 0, 'annoncé')}.</p>
       {o.gardes > 0 && <p className={manque > 0 ? 'avertit' : 'somme'} role="status">{o.stock === o.arrives ? arrives(o.arrives) : `Il reste ${poulets(o.stock)}`}, {o.gardes} {accord(o.gardes, 'réservé')}, {manque > 0 ? `il en manque ${manque}` : 'il y en a assez'}</p>}
       {!o.arrives && (
-        <form noValidate onSubmit={nouvelleDate} onInput={() => setErreur('')}>
+        <Formulaire cle={`date-${o.id}`} onSubmit={nouvelleDate} onInput={() => setErreur('')}>
           <label>Ils arriveront un autre jour ? Mettez la date<input name="date" type="date" min={demain()} /></label>
           <p className="err" role="alert">{erreur}</p>
           <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Changer la date'}</button>
           {o.gardes > 0 && <p className="note">Les réservations restent. Vous verrez ensuite les clients à prévenir.</p>}
-        </form>
+        </Formulaire>
       )}
       {reservations.length > 0 && <h3>{o.arrives ? 'Choisissez pour chaque client' : 'Ou réglez chaque réservation'}</h3>}
       {reservations.map((c) => (

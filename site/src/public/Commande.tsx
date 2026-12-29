@@ -6,15 +6,15 @@ import { GENRES, nomGenre, nomOccasion, remplir, type CleTexte } from '../../../
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
 import { Icone, Relie } from './Dessins.tsx';
-import { Image, resteDesPoulets } from './Carte.tsx';
+import { Image, Rare, resteDesPoulets, useType } from './Carte.tsx';
 import { useContenu } from './Donnees.tsx';
 import { Ecrire } from './Ecrire.tsx';
 import { useFeuille, type Demande } from './Feuille.tsx';
 import { FilFormulaire } from './Fil.tsx';
 import { Heure } from './Heure.tsx';
 import { Lettre, TROU, TROU_LIEU, TROU_NUMERO } from './Lettre.tsx';
-import { garder, lire, type Client } from './memoire.ts';
-import { enDate, enEtat, nombre, nomType } from './mots.ts';
+import { garder, lire, oublierEncours, type Client, type Encours } from './memoire.ts';
+import { enDate, enEtat, nombre, nomType, nPoulets } from './mots.ts';
 import { Choix, GRAND, Quantite, Raccourcis } from './Quantite.tsx';
 import { appeler, code } from './reseau.ts';
 
@@ -27,7 +27,7 @@ type Erreur = Extract<CleTexte, `err${string}`>;
 const LIEUX = ['Almadies, Dakar', 'Plateau, Dakar', 'Mermoz, Dakar', 'Sacré-Cœur, Dakar', 'Médina, Dakar', 'Yoff, Dakar', 'Pikine', 'Guédiawaye', 'Rufisque', 'Keur Massar'];
 
 /** Pour une demande sans offre choisie. Le champ accepte tous les nombres. */
-const RACCOURCIS = [2, 5, 10, 50, 100];
+const RACCOURCIS = [1, 2, 5, 10, 20];
 
 export function Commande() {
   const { demande } = useFeuille();
@@ -93,6 +93,13 @@ function Formulaire({ demande }: { demande: Demande }) {
   // Ce qu'il reste à réserver, quand le serveur a refusé un nombre trop grand. 0 : l'arrivage est complet.
   const [reste, setReste] = useState<number | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  // La même demande, commencée puis fermée avant l'envoi : on la propose, le client décide.
+  const cible = 'offreId' in demande ? demande.offreId : 0;
+  const [deja, setDeja] = useState<Encours | null>(() => { const e = lire('encours') as Encours | null; return !prevenir && e?.cible === cible && Number.isInteger(e.quantite) && e.quantite > 0 && (e.quantite !== quantite || e.typeId !== typeId || e.pret !== pret || e.occasion !== occasion) ? e : null; });
+  const motsDuType = useType(libre ? typeId : null)?.mots;
+  const touche = useRef(false);
+  useEffect(() => { if (touche.current && !prevenir) garder('encours', { cible, quantite, typeId, pret, occasion }); }, [prevenir, cible, quantite, typeId, pret, occasion]);
+  const noter = () => { touche.current = true; setDeja(null); };
   const formulaire = useRef<HTMLFormElement>(null), piege = useRef<HTMLInputElement>(null);
   const dernier = useRef({ corps: '', cle: '' });
 
@@ -106,7 +113,7 @@ function Formulaire({ demande }: { demande: Demande }) {
   const limite = !prevenir && offre?.disponibleLe ? reste ?? offre.stock : null, complet = limite === 0, trop = limite !== null && !complet && quantite > limite;
   // Refusé : le nombre se change juste au-dessus du message, là où le client regarde.
   const refait = !complet && (trop || reste !== null);
-  const compter = (n: number) => { setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); };
+  const compter = (n: number) => { noter(); setQuantite(n); setErreur(null); if (limite !== null) setReste(limite); };
   const nombreVoulu = <div><label className="lab" htmlFor="f-q">{t('combien')}</label><Quantite id="f-q" valeur={quantite} changer={compter} grand={libre} {...(limite && { max: limite })} />{libre && <Raccourcis nombres={RACCOURCIS} choisir={compter} />}{libre && quantite >= GRAND && <p className="reunir">{t('dem_50')}</p>}</div>;
   const aDire = complet ? 'err_complet' : erreur ?? (trop ? 'err_reste' : null);
 
@@ -114,7 +121,9 @@ function Formulaire({ demande }: { demande: Demande }) {
   const message = !prevenir && !complet && messageClient({ reference: TROU_NUMERO, quantite, type: type ? nomType(type, langue) : null, libre, pretACuire: pret, occasion: occasion && nomOccasion(occasion, langue), zone: offre?.zone ?? null, arrivage: offre?.disponibleLe ?? null,
     nom: client.nom.trim() || TROU, genre: nomGenre(client.genre, langue), telephone: normaliserNumeroClient(client.telephone) ?? (client.telephone.trim() || TROU), lieu: client.lieu.trim() || TROU_LIEU, region: devinerRegion(client.lieu), date: client.date || null, avance: quantite >= seuil }, langue);
 
-  const changer = (c: Partial<Client>) => { const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
+  const reprendre = (e: Encours) => { noter(); setQuantite(e.quantite); setTypeId(e.typeId); setPret(e.pret); setOccasion(e.occasion); };
+  const typeCommence = deja && (offre ?? contenu.accueil.types.find((x) => x.id === deja.typeId));
+  const changer = (c: Partial<Client>) => { if (!deja && !prevenir) garder('encours', { cible, quantite, typeId, pret, occasion }); const n = { ...client, ...c }; setClient(n); garder('client', n); setErreur(null); };
   const refuser = (e: Erreur, champ: Champ) => { setErreur(e); (formulaire.current?.elements.namedItem(champ) as HTMLElement | null)?.focus(); };
 
   const envoyer = async (e: FormEvent) => {
@@ -147,6 +156,7 @@ function Formulaire({ demande }: { demande: Demande }) {
         return;
       }
       const fait: Fait = prevenir ? 'prevenu' : await r.json() as CommandeCreee;
+      if (!prevenir) oublierEncours();
       if (!prevenir) garder('derniere', { offreId: offre?.id ?? null, typeId: offre ? offre.typeId : type ? typeId : null, nomFr: type?.nomFr ?? '', nomWo: type?.nomWo ?? '', zone: offre?.zone ?? '', quantite, pretACuire: pret });
       void aller(pathname, { replace: true, state: { demande, fait } });
       // Beaucoup de téléphones refusent cette ouverture automatique : le grand bouton reste affiché.
@@ -159,12 +169,13 @@ function Formulaire({ demande }: { demande: Demande }) {
     <div className={prevenir ? undefined : 'cote'}>
       <div className="rempli">
         {libre ? !resteDesPoulets(contenu.offres) && <p className="recap">{t('dem_vide')}</p> : prevenir ? <><p className="recap">{t('prev_p')}</p><Recap offre={offre!} /></> : <Recap offre={offre!} quantite={quantite} pret={pret} />}
+        {deja && <div className="deja"><p>{t('deja_h')} {typeCommence ? `${deja.quantite} × ${nomType(typeCommence, langue)}` : nPoulets(deja.quantite, langue)}, {enEtat(deja.quantite, deja.pret, langue).toLowerCase()}.</p><div><button type="button" className="oui" onClick={() => reprendre(deja)}>{t('deja_oui')}</button><button type="button" onClick={() => { oublierEncours(); setDeja(null); }}>{t('deja_non')}</button></div></div>}
         <form noValidate ref={formulaire} onSubmit={(e) => void envoyer(e)}>
-          {libre && <div><span className="lab">{t('quel')}</span><div className="types" role="group" aria-label={t('quel')}><button type="button" aria-pressed={!type} onClick={() => setTypeId(null)}>{t('conseil')}</button>{contenu.accueil.types.map((x) => <button type="button" key={x.id} aria-pressed={type === x} onClick={() => setTypeId(x.id)}>{nomType(x, langue)}</button>)}</div></div>}
-          {libre && <div><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={setPret} /></div>}
+          {libre && <div><span className="lab">{t('quel')}</span><div className="types" role="group" aria-label={t('quel')}><button type="button" aria-pressed={!type} onClick={() => { noter(); setTypeId(null); }}>{t('conseil')}</button>{contenu.accueil.types.map((x) => <button type="button" key={x.id} aria-pressed={type === x} onClick={() => { noter(); setTypeId(x.id); }}>{nomType(x, langue)}</button>)}</div>{motsDuType && <p className="mots-t">{motsDuType}</p>}</div>}
+          {libre && <div><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={(p) => { noter(); setPret(p); }} /></div>}
           {(libre || (demande.quoi === 'offre' && demande.encore)) && !refait && nombreVoulu}
           {/* Choisie sur l'accueil. Facultative : une croix l'enlève. */}
-          {occasion && <p className="occasion">{remplir(t('occ_f'), { occasion: nomOccasion(occasion, langue) })}<button type="button" aria-label={t('a_occ')} onClick={() => setOccasion(null)}><Icone nom="fermer" epaisseur={3} /></button></p>}
+          {occasion && <p className="occasion">{remplir(t('occ_f'), { occasion: nomOccasion(occasion, langue) })}<button type="button" aria-label={t('a_occ')} onClick={() => { noter(); setOccasion(null); }}><Icone nom="fermer" epaisseur={3} /></button></p>}
           <label><span>{t('nom')}</span><input name="nom" autoComplete="name" maxLength={120} value={client.nom} aria-invalid={faux('nom', 'err', 'err_nom')} onChange={(e) => changer({ nom: e.target.value })} /></label>
           <div className={prevenir ? undefined : 'deux'}>
             <label><span>{t('tel')}</span><input name="telephone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="77 000 00 00" value={client.telephone} aria-invalid={faux('telephone', 'err', 'err_nom', 'err_tel')} onChange={(e) => changer({ telephone: e.target.value })} /></label>
@@ -194,12 +205,13 @@ function Formulaire({ demande }: { demande: Demande }) {
 
 /** Ce que le client a choisi, comme une ligne de la liste : l'image, le type, le nombre en grand. Sans `quantite` : le poulet attendu. */
 function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite?: number; pret?: boolean }) {
-  const { langue, t } = useLangue();
+  const { langue, t } = useLangue(), mots = useType(o.typeId)?.mots;
   return (
     <div className="choisi">
       <span className="img" style={{ background: fondPoulet(o.typeId, 1) }}><Image offre={o} mention={false} /></span>
-      <p><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
+      <p><Rare typeId={o.typeId} /><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
       {quantite !== undefined && <p className="combien"><span className="num">{nombre(quantite)}</span><span>{t(quantite > 1 ? 'poulets' : 'poulet')}</span></p>}
+      {mots && <p className="mots-t">{mots}</p>}
     </div>
   );
 }

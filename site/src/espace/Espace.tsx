@@ -2,6 +2,7 @@ import './espace.css';
 import { useCallback, useEffect, useState } from 'react';
 import { premiereVisite, Rideau } from '../public/Rideau.tsx';
 import { appeler, ErreurApi, quandSessionFinie, reprendre } from './api.ts';
+import { oublierBrouillons } from './Brouillon.tsx';
 import { Cadre } from './Cadre.tsx';
 import { Connexion } from './Connexion.tsx';
 
@@ -36,8 +37,9 @@ export default function Espace() {
 
   const sortir = () => {
     setErreur('');
-    appeler('/deconnexion', 'POST').then(() => setEtat('dehors')).catch((e: unknown) => {
-      if (e instanceof ErreurApi && e.code === 401) setEtat('dehors');
+    const dehors = () => { oublierBrouillons(); setEtat('dehors'); };
+    appeler('/deconnexion', 'POST').then(dehors).catch((e: unknown) => {
+      if (e instanceof ErreurApi && e.code === 401) dehors();
       else setErreur('La déconnexion n’a pas marché. Réessayez.');
     });
   };
