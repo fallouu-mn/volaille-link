@@ -70,7 +70,7 @@ test('modifier : un ancien poids écrit à la main reste tant qu’on n’y touc
   const envoi = async () => { await toucher('Enregistrer'); await o.jusqua(`!document.querySelector('.tir')`); return JSON.parse(s.recus.filter((x) => x.methode === 'PATCH').at(-1)!.corps) as Record<string, unknown>; };
   const modifier = async (n: number) => { await o.lire(`[...document.querySelectorAll('main .stock')][${n}].querySelector('button[aria-label^="Modifier"],.act button').click()`); await o.jusqua(`document.querySelector('.tir [name=poidsDe]')`); };
   try {
-    await ouvrir(); assert.match(await texte('main'), /gros[\s\S]*Note : Paie le lundi/, 'les anciens poids se lisent toujours');
+    await ouvrir(); await o.jusqua(`document.querySelectorAll('main .stock').length===2`); assert.match(await texte('main'), /gros[\s\S]*Note : Paie le lundi/, 'les anciens poids se lisent toujours');
     await modifier(0); await propre(390); assert.deepEqual(await valeurs('poidsDe', 'poidsA'), ['', '']);
     assert.equal('poidsMin' in await envoi(), false, 'l’ancien poids n’est pas effacé');
     await modifier(0); await remplir({ poidsDe: '2,5', poidsA: '3', note: 'Lourds' });
