@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import { DEFAUT } from '../../partage/babacar.ts';
 import type { Accueil, OffrePublique } from '../../partage/modeles.ts';
 import { jourDakar, messageClient, plusJours } from '../../partage/metier.ts';
@@ -39,8 +39,12 @@ before(async () => {
 });
 after(async () => { for (const s of [nu, plein]) { s?.fr.fermer(); s?.wo.fermer(); } await nav?.fermer(); apercu?.enlever(); });
 
+// Chaque fenêtre laissée ouverte garde de la mémoire : le dernier essai tournait avec quarante pages derrière lui, et finissait parfois trop tard.
+const ouvertes: Onglet[] = [];
+afterEach(async () => { await Promise.all(ouvertes.splice(0).map((o) => o.fermer())); });
 const preparer = async (langue: 'fr' | 'wo', largeur: number, hauteur: number, calme = true): Promise<Onglet> => {
   const o = await nav.onglet(largeur, hauteur);
+  ouvertes.push(o);
   // Sans animations, tout est à sa place d'arrivée tout de suite.
   if (calme) await o.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await o.cmd('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage.setItem('vl-vu','1');localStorage.setItem('vl-langue','${langue}')` });
@@ -263,6 +267,28 @@ test('« Votre demande » : 1, 2, 49, 50 et 300 poulets, avec et sans stock', { 
       assert.deepEqual(o.erreurs, []);
       await o.fermer();
     })));
+  } finally { sans.fermer(); }
+});
+
+test('« Vous aviez commencé » s’en va dès qu’on change le nombre : le trait orange suit le bouton qui remonte', { skip: sauter }, async () => {
+  const sans = await servir({ '/api/public/accueil': { ...NU, disponibles: 0 }, '/api/public/offres': [] }, apercu.dossier);
+  try {
+    // L'un après l'autre : les fenêtres partagent la mémoire du téléphone.
+    for (const [l, h] of TAILLES) {
+      const o = await preparer('fr', l, h), dire = `${l} px`;
+      const ouvrir = async () => { await aller(o, sans.adresse, ECRANS[0]!); await o.lire(`document.querySelector('.dispo .btn').click()`); await o.jusqua(`document.querySelector('dialog[open] #f-q')`); };
+      const choisir = (n: number) => o.lire(`document.querySelector('dialog[open] .vite button:nth-child(${n})').click()`);
+      const image = `new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`;
+      const mesurer = () => o.lire<{ ecart: number; bouton: number }>(`${image}.then(()=>{const t=document.querySelector('dialog .fil .a'),p=t.getPointAtLength(t.getTotalLength()).matrixTransform(t.getScreenCTM()),b=document.querySelector('dialog .envoyer').getBoundingClientRect(),y=b.top+b.height/2;return{ecart:Math.abs(p.y-y),bouton:y}})`);
+      await ouvrir(); await choisir(3); await o.attendre(60);
+      await ouvrir(); await o.jusqua(`document.querySelector('dialog .deja')`);
+      const avant = await mesurer(); assert.ok(avant.ecart < 2, dire);
+      await choisir(1); await o.jusqua(`!document.querySelector('dialog .deja')`);
+      const apres = await mesurer();
+      assert.ok(avant.bouton - apres.bouton > 50, `${dire} : le bouton remonte`); assert.ok(apres.ecart < 2, `${dire} : le trait finit à ${Math.round(apres.ecart)} px du bouton`);
+      assert.deepEqual(await controler(o), [], dire);
+      await o.lire('localStorage.clear()'); await o.fermer();
+    }
   } finally { sans.fermer(); }
 });
 

@@ -3,6 +3,8 @@
  * un texte caché par autre chose ; un poulet coupé dans la troupe. Les dessins de fond (collines, ciel) et les noms sur la carte ne comptent pas.
  */
 export async function superpositions(): Promise<string[]> {
+  // On mesure ce qui est affiché : le trait orange se redessine juste avant chaque image, et un PC chargé peut la rendre en retard.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const pb = new Set<string>(), fenetre = document.querySelector('dialog[open] .corps');
   type Boite = { l: number; r: number; t: number; b: number };
   const boite = (e: Element): Boite => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
