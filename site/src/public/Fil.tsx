@@ -55,7 +55,8 @@ export function FilFormulaire({ formulaire, faits }: { formulaire: RefObject<HTM
     };
     tracer();
     const veille = new ResizeObserver(tracer);
-    veille.observe(f);
+    // Tout ce qui est au-dessus du bouton compte : le rappel « Vous aviez commencé » s'en va, et le formulaire remonte sans changer de taille.
+    for (const e of [f, s.parentElement!]) veille.observe(e);
     return () => veille.disconnect();
   }, [formulaire, manque]);
   return <svg className="fil marge" ref={svg} aria-hidden="true"><path /><path className="a" pathLength={1} /></svg>;

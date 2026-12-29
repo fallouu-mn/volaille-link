@@ -28,9 +28,16 @@ if(document.getAnimations().some(a=>!a.animationName&&!(a instanceof CSSTransiti
 const s=getComputedStyle(m);if(s.opacity!=='1'||s.transform!=='none')return 'page décalée ou transparente';
 const e=document.elementFromPoint(innerWidth/2,innerHeight/2);if(!e?.closest('main,footer'))return 'quelque chose couvre la page';
 const b=document.querySelector(innerWidth<760?'nav.bas a[href="/poulets"]':'header nav a[href="/poulets"]'),r=b.getBoundingClientRect();if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return 'le menu ne se touche pas';return ''})()`;
+/** La page n'a rien pu faire pendant un moment : ni minuterie, ni image. Mesuré sur un PC chargé : de 2 à 12 secondes d'un coup, puis l'écran juste aussitôt. */
+class Figee extends Error {}
+/** Un passage pendant lequel la page était figée ne prouve rien : on le refait, avec la même limite. Si c'est le site qui la fige, elle l'est à chaque fois et l'essai échoue. */
+async function passer(passage: () => Promise<void>): Promise<void> {
+  for (let fois = 1; ; fois++) try { return await passage(); } catch (e) { if (!(e instanceof Figee) || fois === 3) throw e; }
+}
 /** Attend l'écran juste. La limite du site est de 1,2 s après le dernier geste ; le reste est pour un PC chargé. */
 async function sain(o: Onglet, nom: string, vers?: Page, limite = 1200): Promise<void> {
-  const mal = await o.lire<string>(`new Promise(r=>{const t=performance.now(),f=()=>{const d=${DEFAUT};if(!d)r('');else if(performance.now()-t>${limite + 300})r(d);else setTimeout(f,25)};f()})`);
+  const [mal, figee] = await o.lire<[string, number]>(`new Promise(r=>{const t=performance.now();let avant=t,trou=0;const f=()=>{const m=performance.now();trou=Math.max(trou,m-avant);avant=m;const d=${DEFAUT};if(!d||m-t>${limite + 300})r([d,Math.round(trou)]);else setTimeout(f,25)};f()})`);
+  if (mal && figee > 300) throw new Figee(`${nom} : ${mal}, page figée ${figee} ms`);
   assert.equal(mal, '', nom);
   if (vers) assert.equal(await o.lire('location.pathname'), vers, nom);
   // L'image elle-même : une seule couleur partout, c'est un écran couvert ou vide, quoi que dise la page.
@@ -53,11 +60,13 @@ test('aucun passage ne laisse un écran bloqué, vide ou qu’on ne peut pas tou
   const comptes = await Promise.all(([[390, 844, 0], [390, 844, 1], [1280, 800, 0], [1280, 800, 1]] as const).map(async ([l, h, moitie]) => {
     const o = await nouvelOnglet(l, h), toutes = Object.keys(PAGES) as Page[], departs = moitie ? toutes.slice(2) : toutes.slice(0, 2), E = lien(l, '/babacar'), P = lien(l, '/poulets'), H = lien(l, '/');
     let n = 0;
-    const essai = async (nom: string, de: Page, gestes: (string | number)[], vers?: Page, limite?: number) => { await ouvrir(o, de); await faire(o, gestes); await sain(o, `${l} px, de ${de}, ${nom}`, vers, limite); n++; };
+    const essai = async (nom: string, de: Page, gestes: (string | number)[], vers?: Page, limite?: number) => { await passer(async () => { await ouvrir(o, de); await faire(o, gestes); await sain(o, `${l} px, de ${de}, ${nom}`, vers, limite); }); n++; };
     // Chaque page vers chaque autre, puis le retour.
     for (const de of departs) for (const vers of toutes) if (menes(de, vers)) {
-      await essai(`vers ${vers}`, de, [lien(l, vers)], vers);
-      await faire(o, ['retour']); await sain(o, `${l} px, retour de ${vers} vers ${de}`, de); n++;
+      await passer(async () => {
+        await ouvrir(o, de); await faire(o, [lien(l, vers)]); await sain(o, `${l} px, de ${de}, vers ${vers}`, vers);
+        await faire(o, ['retour']); await sain(o, `${l} px, retour de ${vers} vers ${de}`, de);
+      }); n += 2;
     }
     for (const de of departs) {
       const A = de === '/babacar' ? H : E, vers = de === '/babacar' ? '/' : '/babacar';
@@ -77,8 +86,8 @@ test('aucun passage ne laisse un écran bloqué, vide ou qu’on ne peut pas tou
     await o.cmd('Network.enable'); await o.cmd('Network.setCacheDisabled', { cacheDisabled: true });
     await o.cmd('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 150_000, uploadThroughput: 50_000 });
     for (const [de, geste, vers] of [['/', E, '/babacar'], ['/poulets', E, '/babacar'], ['/babacar', H, '/'], ['/', P, '/poulets']] as const) {
-      await o.cmd('Page.navigate', { url: site.adresse + de }); for (let i = 0; i < 4; i++) await o.jusqua(`location.pathname==='${de}'&&document.querySelector('main h1')`).catch((e) => { if (i === 3) throw e; });
-      await faire(o, [geste, 80, geste]); await sain(o, `${l} px, réseau lent, de ${de} vers ${vers}`, vers); n++;
+      await passer(async () => { await o.cmd('Page.navigate', { url: site.adresse + de }); for (let i = 0; i < 4; i++) await o.jusqua(`location.pathname==='${de}'&&document.querySelector('main h1')`).catch((e) => { if (i === 3) throw e; });
+      await faire(o, [geste, 80, geste]); await sain(o, `${l} px, réseau lent, de ${de} vers ${vers}`, vers); }); n++;
     }
     await o.cmd('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await faire(o, [E]); await sain(o, `${l} px, réseau coupé`, '/babacar'); n++;

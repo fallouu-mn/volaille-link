@@ -344,9 +344,10 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 
 ## Poids facultatif (29 décembre 2026, branche `lots`, pas en ligne)
 - **Fait :** « Je ne connais pas le poids », à l'ajout et dans « Modifier ». Le client lit « Poids à demander à Babacar ». Le lot reste dans la liste quand on ne filtre pas par poids. Le message WhatsApp n'a alors pas de ligne « Poids ». Les offres déjà en ligne sans poids liront la même phrase.
-- **Corrigé aussi, défaut déjà en ligne :** le jour, le point vert du pied de page bougeait encore hors de l'écran. L'essai le contrôle maintenant de jour comme de nuit.
-- **Un premier passage complet a eu quatre échecs d'écran :** ce défaut, et trois essais trop lents parce que le PC était chargé (`notifications`, deux dans `ecran`), qui passent relancés seuls.
-- **Preuves, passage complet refait depuis zéro, un fichier à la fois :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 85 contrôles d'écran sur 85. Base PostgreSQL 14 sur le PC, pas Neon.
+- **Deux défauts déjà en ligne, corrigés ici :** le jour, le point vert du pied de page bougeait encore hors de l'écran ; le trait orange du formulaire barrait « Votre message pour Babacar » quand « Vous aviez commencé » s'en allait. Chacun a son essai, qui échoue sans la correction.
+- **Essais d'écran réparés :** certains échouaient au hasard. Les fenêtres se ferment après chaque essai de `ecran` ; la mesure attend l'image affichée ; `notifications` attend la page avant de la recharger ; `blocages` refait un passage, trois fois au plus, si la page a été figée (2 à 12 secondes d'un coup quand le PC est chargé). Mêmes limites qu'avant, et l'essai échoue toujours si on casse le site exprès.
+- **À savoir :** lancer les fichiers d'écran un à la fois. Le PC n'a que 2 Go libres.
+- **Preuves, version `f51aa96`, passage complet sans aucun échec :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 86 contrôles d'écran sur 86. Base PostgreSQL 14 sur le PC, pas Neon.
 
 ## À faire ensuite, dans l'ordre
 1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. La mise en ligne attend l'accord de Fallou.
