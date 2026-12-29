@@ -349,6 +349,10 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À savoir :** lancer les fichiers d'écran un à la fois. Le PC n'a que 2 Go libres.
 - **Preuves, version `f51aa96`, passage complet sans aucun échec :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 86 contrôles d'écran sur 86. Base PostgreSQL 14 sur le PC, pas Neon.
 
+## Les lots sont en ligne (29 décembre 2026, `main` = `4884940`)
+- **Vérifié sur le vrai site, sans rien y écrire :** la liste lit les colonnes de la migration `022` et répond 200 ; accueil, liste et page de connexion ouverts dans Chrome à 390 et 1280 px, sans erreur ; l'espace répond 401 sans connexion ; l'accueil et la liste donnent les mêmes données qu'avant.
+- **Pas vérifié :** l'intérieur de l'espace en ligne, il faut le mot de passe de Babacar. La liste en ligne est vide pour le moment.
+
 ## Lot 4, aider les gens à trouver le site (29 décembre 2026, branche `google`, pas en ligne)
 - **Fait :** `robots.txt` et `sitemap.xml` avec les pages publiques seulement ; un titre et une description par page (`partage/pages.ts`), écrits par le serveur ; informations d'entreprise sur l'accueil (nom, WhatsApp, heures, région de Dakar et Sénégal) ; « noindex » pour l'espace, les offres retirées et les pages pas publiées ; `ADRESSE_SITE` change l'adresse partout.
 - **La base :** la fiche demande le nom du poulet. Une seule lecture toutes les dix secondes sert à tous, et la page part quand même si la base ne répond pas en 0,7 seconde.
@@ -357,6 +361,6 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Preuves, passage complet sans aucun échec :** types sans erreur, 129 tests rapides sur 129, 197 tests avec la base sur 197, site construit, 87 contrôles d'écran sur 87. Le vrai serveur démarre. Lighthouse mobile sur le PC : accueil 91 et 94, fiche 97, référencement 100. Base PostgreSQL 14 sur le PC, pas Neon.
 
 ## À faire ensuite, dans l'ordre
-1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. La mise en ligne attend l'accord de Fallou.
+1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. Aucune nouvelle idée avant.
 2. c) Pertes : à chaque poulet mort, Babacar choisit qui paie, lui ou l'éleveur.
-3. **Lot 4 (Google) :** prêt sur la branche `google`, à mettre en ligne après `lots`, avec l'accord de Fallou.
+3. **Lot 4 (Google) :** prêt sur la branche `google`. En ligne seulement quand il y aura de vrais poulets et que les trois avis seront cachés (décision de Fallou).
