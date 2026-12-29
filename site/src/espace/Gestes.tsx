@@ -25,8 +25,8 @@ export function Chiffre({ valeur, min, nom, enregistrer }: { valeur: number; min
 }
 
 /** Deux appuis : le premier montre ce qui va se passer, le deuxième le fait. Le deuxième bouton attend un peu, pour qu'un double appui ne suffise pas. */
-export function useDeuxAppuis() {
-  const [ouvert, setOuvert] = useState(false);
+export function useDeuxAppuis(dejaOuvert = false) {
+  const [ouvert, setOuvert] = useState(dejaOuvert);
   const [pret, setPret] = useState(false);
   useEffect(() => {
     if (!ouvert) return;

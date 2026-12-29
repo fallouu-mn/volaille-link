@@ -75,7 +75,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
       FROM offre o JOIN type_poulet t ON t.id = o.type_id JOIN eleveur e ON e.id = o.eleveur_id WHERE (${POSSIBLES}) OR o.id = ANY($2::bigint[])
       ORDER BY (o.type_id = $3::bigint) DESC NULLS LAST, o.prix_eleveur, o.id`, [commande.exemple, commande.parts.map((p) => p.offreId), commande.typeId])).rows;
     const arrivage = (await base.query<OffreEspace>(`${OFFRES_ESPACE} JOIN commande c ON c.offre_demandee_id = o.id AND c.type_id = o.type_id
-      WHERE c.id = $1 AND o.disponible_le IS NOT NULL AND (c.reservee_sur_id IS NOT NULL OR c.statut = 'NOUVELLE')`, [commande.id])).rows[0] ?? null;
+      WHERE c.id = $1 AND o.retire_le IS NULL AND o.disponible_le IS NOT NULL AND (c.reservee_sur_id IS NOT NULL OR c.statut = 'NOUVELLE')`, [commande.id])).rows[0] ?? null;
     return { commande, offres, arrivage };
   });
 
@@ -90,7 +90,7 @@ export const routesCommandes: FastifyPluginAsync<{ base: Base }> = async (app, {
 
     const voulu = { quantite: d.quantite ?? commande.quantite, typeId: d.typeId ?? commande.typeId };
     const autreType = voulu.typeId !== commande.typeId;
-    if (autreType && !(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [voulu.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
+    if (autreType && !(await c.query('SELECT 1 FROM type_poulet WHERE id = $1 AND retire_le IS NULL', [voulu.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
     if (d.dateSouhaitee && d.dateSouhaitee !== commande.dateSouhaitee) verifierDate(d.dateSouhaitee);
     const lieu = d.lieu?.trim() ?? commande.lieu;
     const region = d.region ?? (lieu === commande.lieu ? commande.region : devinerRegion(lieu));

@@ -68,7 +68,7 @@ export function creerNotifications(base: Base, vapid: Vapid | null, options: { v
     if (!vapid) return false;
     const { rowCount } = await base.query('UPDATE reglage SET rappel_envoye_le = $1 WHERE rappel_envoye_le IS DISTINCT FROM $1', [jourDakar()]);
     if (!rowCount) return false;
-    const { rows } = await base.query<Parameters<typeof aVerifier>[0]>(`SELECT disponible_le AS "disponibleLe", stock_verifie_le AS "stockVerifieLe", compte_le AS "compteLe", stock FROM offre`);
+    const { rows } = await base.query<Parameters<typeof aVerifier>[0]>(`SELECT disponible_le AS "disponibleLe", stock_verifie_le AS "stockVerifieLe", compte_le AS "compteLe", stock FROM offre WHERE retire_le IS NULL`);
     const n = rows.filter((o) => aVerifier({ ...o, stockVerifieLe: new Date(o.stockVerifieLe).toISOString() })).length;
     if (n) await aTous(messageRappel(n), 4 * 3600);
     return n > 0;

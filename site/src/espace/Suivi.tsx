@@ -71,7 +71,7 @@ function Historique({ client: c, fermer }: { client: ClientEspace; fermer: () =>
       {!estFixe(c.telephone) && <a className="btn" href={`https://wa.me/${c.telephone.slice(1)}`} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>}
       <h3>Ses commandes</h3>
       <div className="dans-t">{lecture.valeur ? lecture.valeur.commandes.map((x) => <LigneCommande key={x.id} commande={x} avant={fermer} />) : <Attente lecture={lecture} />}</div>
-      <div className="sec"><button type="button" className="non" onClick={() => setEffacer(true)}>Effacer ce client</button></div>
+      <div className="sec"><button type="button" className="non" onClick={() => setEffacer(true)}>Supprimer ce client</button></div>
     </Tiroir>
   );
 }

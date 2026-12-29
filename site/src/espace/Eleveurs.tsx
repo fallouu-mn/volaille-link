@@ -3,12 +3,14 @@ import type { Eleveur, Fait } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees } from './Donnees.tsx';
 import { numero, useAOuvrir } from './mots.ts';
+import { Supprimer } from './Supprimer.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
-
 export function Eleveurs() {
-  const { donnees } = useDonnees();
-  const [ouvert, setOuvert] = useState<Eleveur | 'nouveau' | null>(null);
+  const { donnees, commande } = useDonnees();
+  const [choisi, setOuvert] = useState<Eleveur | 'nouveau' | null>(null);
+  // Une commande à finir d'abord, ouverte depuis sa fiche, prend la place. En la fermant, on y revient.
+  const ouvert = commande === null ? choisi : null;
   useAOuvrir(donnees?.eleveurs, setOuvert);
   return (
     <>
@@ -57,6 +59,7 @@ function Fiche({ eleveur, fermer }: { eleveur: Eleveur | null; fermer: () => voi
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : eleveur ? 'Enregistrer' : 'Ajouter'}</button>
       </form>
+      {eleveur && <Supprimer quoi="eleveurs" id={eleveur.id} ceci="cet éleveur" question={`Supprimer ${eleveur.nom} ?`} fait={`${eleveur.nom} est supprimé`} fin={fermer} />}
     </Tiroir>
   );
 }

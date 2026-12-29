@@ -100,6 +100,8 @@ export interface OffreEspace {
   /** Clients qui ont demandé « Prévenez-moi » et n'ont pas encore été prévenus. `enVente` : le site propose ces poulets maintenant. */
   attentes: number; enVente: boolean;
 }
+/** Avant de supprimer : ce qui va se passer, en une phrase simple. `commandes` : celles à finir d'abord, quand ce n'est pas possible. */
+export interface AvantSuppression { possible: boolean; phrase: string; commandes: { id: number; reference: string; nom: string }[] }
 /** Ce qui sera effacé pour un client, et ce qui reste. */
 export interface AEffacer {
   numero: string;

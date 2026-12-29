@@ -50,7 +50,7 @@ export async function ajouterExemples(base: Base): Promise<{ eleveurs: number; o
 export async function remplirExemples(c: pg.PoolClient): Promise<{ eleveurs: number; offres: number; commandes: number }> {
   await c.query('SELECT pg_advisory_xact_lock(774838)');
   if ((await c.query('SELECT 1 FROM eleveur WHERE exemple UNION ALL SELECT 1 FROM commande WHERE exemple LIMIT 1')).rowCount) throw new Refus(409, 'Les exemples sont déjà là. Pour repartir de zéro : npm run demo:enlever');
-  const types = (await c.query<{ id: number }>('SELECT id FROM type_poulet ORDER BY ordre, id LIMIT 4')).rows.map((t) => t.id);
+  const types = (await c.query<{ id: number }>('SELECT id FROM type_poulet WHERE retire_le IS NULL ORDER BY ordre, id LIMIT 4')).rows.map((t) => t.id);
   const eleveurs: number[] = [], offres: number[] = [];
   for (const [nom, telephone, adresse, zone] of ELEVEURS) eleveurs.push((await c.query<{ id: number }>('INSERT INTO eleveur (nom, telephone, adresse, zone, exemple) VALUES ($1, $2, $3, $4, true) RETURNING id', [nom, telephone, adresse, zone])).rows[0]!.id);
   for (const [type, eleveur, poids, stock, reference, achat, vente, sansVerifier, arrivage] of OFFRES) {

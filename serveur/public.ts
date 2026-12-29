@@ -63,7 +63,7 @@ export const routesPubliques: FastifyPluginAsync<{ base: Base; notifications: No
         `SELECT (SELECT coalesce(sum(stock), 0)::int FROM offre_publique WHERE disponible_le IS NULL) AS disponibles, whatsapp, heure_debut AS "heureDebut", heure_fin AS "heureFin", seuil_avance AS "seuilAvance",
           moyens_paiement AS moyens, vocal_url AS vocal, vocal_retire AS "vocalRetire", vocal_texte_fr AS "vocalFr", vocal_texte_wo AS "vocalWo", babacar_depuis AS depuis, babacar_photo_url AS photo, babacar_photo_retiree AS "photoRetiree", babacar_travail_url AS "photoTravailUrl", babacar_livraison_url AS "photoLivraisonUrl", coalesce(fete_titre_fr <> '' AND ${AUJOURDHUI} BETWEEN fete_debut AND fete_fin, false) AS "enFete",
           fete_titre_fr AS "titreFr", fete_titre_wo AS "titreWo", fete_texte_fr AS "texteFr", fete_texte_wo AS "texteWo" FROM reglage`),
-      base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo" FROM type_poulet ORDER BY ordre, id'),
+      base.query<Accueil['types'][number]>('SELECT id, nom_fr AS "nomFr", coalesce(nom_wo, nom_fr) AS "nomWo" FROM type_poulet WHERE retire_le IS NULL ORDER BY ordre, id'),
       base.query<Accueil['avis'][number]>(`SELECT a.id, a.texte, coalesce(a.genre, c.genre_donne, cl.genre) AS genre, a.zone, CASE WHEN a.accord_nom THEN a.nom END AS nom
         FROM avis a LEFT JOIN commande c ON c.id = a.commande_id LEFT JOIN client cl ON cl.id = c.client_id
         WHERE a.publie AND a.accord AND c.exemple IS NOT TRUE ORDER BY a.recu_le DESC, a.id DESC LIMIT 3`),

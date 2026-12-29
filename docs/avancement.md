@@ -291,3 +291,8 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À relire en wolof avec Babacar** (`partage/textes.ts`) : `bab_h` (« Xamal kàngamu marse bi »), `cmd_p` (« Komaande ay ginaar »), `dem_n` (« Laaj … »), `dem_b` (« Def ab laaj »), `dem_vide` (« Amul ginaar yuy feeñ fii léegi. Yónneel sa laaj, Babacar dina la wax li mu mën a gis. »). Il manque aussi ses mots en wolof pour le vocal.
 - **Preuves :** types sans erreur, 102 tests rapides sur 102, site construit, 43 contrôles d'écran sur 43 (un fichier à la fois : tout d'un coup, ce PC manque de mémoire), 161 tests avec la base sur 161. Neon refuse les mots de passe de ce PC : les tests ont tourné sur une base PostgreSQL 14 d'essai, sur le PC. La migration 018 y a été passée sur une base arrêtée à la 017 : aucune valeur changée.
 - **`npm run verifier` en une fois** manque de mémoire sur ce PC pendant les écrans. Les mêmes contrôles passent un fichier après l'autre.
+
+## « Supprimer » partout (29 décembre 2026)
+- Éleveur, lot, arrivage, type de poulet (côté serveur ; son écran vient avec « Mes poulets »), client, avis, photo d'un lot, demande. Règles dans `docs/decisions.md`, code dans `serveur/suppression.ts` et `site/src/espace/Supprimer.tsx`.
+- Migration `019_supprimer.sql` : trois colonnes ajoutées, rien d'effacé. Passée sur une base arrêtée à la 018 avec des commandes, une réservation et un avis : aucune ligne changée.
+- **Preuves :** types sans erreur, 102 tests rapides sur 102, 172 tests avec la base sur 172 (dont 11 nouveaux : chaque cas, avec et sans commande), site construit, écrans de l'espace 14 sur 14 et « Supprimer » 3 sur 3 (320, 390 et 1280 px).

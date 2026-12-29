@@ -10,6 +10,7 @@ import { nomOccasion } from '../../../partage/textes.ts';
 import { accord, ditJour, enDate, francs, leJour, MOYENS, nomGenre, numero, ORIGINES, parMoyen, poulets, quoiTout, sansCoupure } from './mots.ts';
 import { Parts } from './Parts.tsx';
 import { ARegler, Reservation, type Agir } from './Reservation.tsx';
+import { Supprimer } from './Supprimer.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
 const ATTENTE = 900;
@@ -203,6 +204,8 @@ export function Detail({ id, fermer }: { id: number; fermer: () => void }) {
           <button type="button" className="non" disabled={occupe} onClick={() => void agir('annuler', (x) => (x.aRegler ? `Commande annulée, ${francs(x.aRegler)} à régler avec le client` : 'Commande annulée')).then((ok) => { if (ok && !c.recu) fermer(); })}>Annuler la commande</button>
         </div>
       )}
+      {/* Avec de l'argent noté, ou déjà livrée, elle reste dans les comptes : on l'annule, on ne la supprime pas. */}
+      {!c.sommes.length && c.statut !== 'LIVREE' && c.statut !== 'TERMINEE' && <Supprimer quoi="commandes" id={c.id} ceci={nouvelle ? 'cette demande' : 'cette commande'} question={`Supprimer ${c.reference}, ${c.nom} ?`} fait="C’est supprimé" fin={fermer} />}
     </Tiroir>
   );
 }

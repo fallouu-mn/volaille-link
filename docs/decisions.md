@@ -132,6 +132,7 @@
 | Nom complet de Babacar | Mentions légales, conditions générales, et depuis le 29 décembre 2026 le texte de son vocal, où il se présente lui-même. Ailleurs : « Babacar » | Demandé par Fallou |
 | Vocal sans texte en wolof | Le texte français s'affiche avec « En français », dans les deux langues | On n'invente pas ses mots |
 | Ajouter des poulets | « Ces poulets sont : Déjà disponibles / Pas encore prêts ». La date est demandée, et obligatoire, seulement dans le deuxième cas | « Prêts plus tard ? Mettez la date » n'était pas compris |
+| Supprimer | Partout le même bouton, une phrase qui dit ce qui va se passer, puis un bouton rouge. Jamais servi : effacé. Déjà dans une commande : la ligne reste (`retire_le`), hors des listes et du site. Une commande promise bloque ; une demande pas encore acceptée perd seulement sa répartition. Avec de l'argent noté, même barré, une commande s'annule mais ne se supprime pas | Demandé par Fallou. Les anciennes commandes et les comptes restent justes |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.

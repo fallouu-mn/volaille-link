@@ -48,7 +48,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
   };
 
   const lire = async (c: pg.PoolClient, offreId: number): Promise<Ligne> => {
-    const l = (await c.query<{ l: Ligne }>('SELECT to_jsonb(o) AS l FROM offre o WHERE id = $1 FOR UPDATE', [offreId])).rows[0]?.l;
+    const l = (await c.query<{ l: Ligne }>('SELECT to_jsonb(o) AS l FROM offre o WHERE id = $1 AND retire_le IS NULL FOR UPDATE', [offreId])).rows[0]?.l;
     if (!l) throw new Refus(404, 'Cette offre n’existe plus.');
     return l;
   };
@@ -61,7 +61,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     return { action, offre: (await c.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [offreId])).rows[0]! };
   });
 
-  app.get('/offres', async () => (await base.query<OffreEspace>(`${OFFRES_ESPACE} ORDER BY o.disponible_le NULLS FIRST, o.id DESC`)).rows);
+  app.get('/offres', async () => (await base.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.retire_le IS NULL ORDER BY o.disponible_le NULLS FIRST, o.id DESC`)).rows);
 
   app.post<{ Body: NouvelleOffre }>('/offres', { schema: { body: corps(['typeId', 'eleveurId', 'stock', 'prixEleveur', 'prixVente'],
     { typeId: id, eleveurId: id, stock: stock(1), prixEleveur: prix, prixVente: prix, ...details }) } }, async (req, rep) => {
@@ -70,8 +70,8 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     if (o.disponibleLe) verifierJour(o.disponibleLe);
     verifierPhoto(o.photoUrl);
     return rep.code(201).send(await unParUn(base, async (c) => {
-      if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
-      if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
+      if (!(await c.query('SELECT 1 FROM type_poulet WHERE id = $1 AND retire_le IS NULL', [o.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
+      if (!(await c.query('SELECT 1 FROM eleveur WHERE id = $1 AND retire_le IS NULL', [o.eleveurId])).rowCount) throw new Refus(400, 'Choisissez un éleveur.');
       if (o.photoUrl) await publier(c, o.photoUrl);
       const offreId = (await c.query<{ id: number }>(`INSERT INTO offre (type_id, eleveur_id, poids, stock, stock_reference, prix_eleveur, prix_vente, photo_url, photo_illustration, disponible_le, exemple)
         SELECT $1, e.id, $3, $4, $4, $5, $6, $7, $8, $9, e.exemple FROM eleveur e WHERE e.id = $2 RETURNING id`,
@@ -141,7 +141,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
 
   app.get<ParId>('/offres/:id/reservations', { schema: { params: parId } }, async (req): Promise<ReservationsArrivage> => {
     const [offre, commandes] = await Promise.all([
-      base.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1`, [req.params.id]),
+      base.query<OffreEspace>(`${OFFRES_ESPACE} WHERE o.id = $1 AND o.retire_le IS NULL`, [req.params.id]),
       lireCommandes(base, `WHERE c.reservee_sur_id = $1 OR c.statut = 'NOUVELLE' AND c.offre_demandee_id = $1 AND c.type_id = (SELECT type_id FROM offre WHERE id = $1) ORDER BY c.cree_le, c.id`, [req.params.id]),
     ]);
     if (!offre.rows[0]) throw new Refus(404, 'Cette offre n’existe plus.');

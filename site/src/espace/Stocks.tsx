@@ -11,6 +11,7 @@ import { accord, arrives, demain, enDate, entier, francs, useAOuvrir } from './m
 import { Chiffre } from './Gestes.tsx';
 import { PartagerOffre } from './Partage.tsx';
 import { ChampPhoto, envoyerPhoto } from './Photo.tsx';
+import { DeuxiemeAppui, Supprimer } from './Supprimer.tsx';
 import { Tiroir } from './Tiroir.tsx';
 
 const PRIX = 'Votre prix doit être plus haut que celui de l’éleveur.';
@@ -172,6 +173,7 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
   const attendu = o.disponibleLe !== null && o.compteLe === null;
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [sansPhoto, setSansPhoto] = useState(false);
   const valider = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), date = String(f.get('date') ?? '');
@@ -199,6 +201,10 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
         <p className="err" role="alert">{erreur}</p>
         <button className="btn or" disabled={envoi}>{envoi ? 'Un instant…' : 'Enregistrer'}</button>
       </form>
+      {o.photoUrl && !photo && (sansPhoto ? <DeuxiemeAppui question="Supprimer cette photo ?" phrase="Le site montrera un dessin à la place." retour={() => setSansPhoto(false)}
+        faire={() => { void envoyer(async () => { await faire('Photo supprimée', () => appeler<Fait>(`/espace/offres/${o.id}`, 'PATCH', { photoUrl: null } satisfies ChangementOffre)); fermer(); }); }} />
+        : <div className="sec"><button type="button" className="non" onClick={() => setSansPhoto(true)}>Supprimer la photo</button></div>)}
+      <Supprimer quoi="offres" id={o.id} ceci={o.disponibleLe ? 'cet arrivage' : 'ces poulets'} question={o.disponibleLe ? `Supprimer cet arrivage de ${o.nomType} ?` : `Supprimer ces ${o.stock || ''} ${o.nomType} ?`.replace('  ', ' ')} fait="C’est supprimé" fin={fermer} />
     </Tiroir>
   );
 }

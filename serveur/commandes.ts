@@ -13,7 +13,7 @@ type CommandeLue = Omit<CommandeEspace, 'total' | 'coutEleveurs' | 'marge' | 'av
 const LISTE = `SELECT c.id, c.reference, c.client_id AS "clientId", coalesce(c.nom_donne, cl.nom) AS nom, cl.nom AS "nomClient", cl.telephone, cl.genre, c.origine, c.exemple,
   c.type_id AS "typeId", t.nom_fr AS "nomType", c.quantite, c.pret_a_cuire AS "pretACuire", c.occasion, c.lieu, c.region, c.date_souhaitee AS "dateSouhaitee", c.statut,
   c.prix_vente AS "prixVente", c.livraison_client AS "livraisonClient", c.livraison_offerte AS "livraisonOfferte", c.frais_transport AS "fraisTransport", c.seuil_avance AS "seuilAvance",
-  (SELECT o.disponible_le FROM offre o WHERE o.id = c.offre_demandee_id AND o.type_id = c.type_id) AS "arrivageLe",
+  (SELECT o.disponible_le FROM offre o WHERE o.id = c.offre_demandee_id AND o.type_id = c.type_id AND o.retire_le IS NULL) AS "arrivageLe",
   c.cree_le AS "creeLe", c.confirmee_le AS "confirmeeLe", c.livree_le AS "livreeLe", c.annulee_le AS "annuleeLe", c.reservee_sur_id AS "reserveeSurId", c.version,
   coalesce((SELECT json_agg(json_build_object('offreId', p.offre_id, 'quantite', p.quantite, 'prixEleveur', CASE WHEN c.statut IN ('NOUVELLE','AVANCE_ATTENDUE','RESERVEE') THEN o.prix_eleveur ELSE p.prix_eleveur END,
     'eleveurId', e.id, 'nomEleveur', e.nom, 'zone', e.zone, 'typeId', o.type_id, 'nomType', ot.nom_fr) ORDER BY p.quantite DESC, p.offre_id)
@@ -43,13 +43,13 @@ export async function passer(c: pg.PoolClient, commande: Pick<CommandeEspace, 'i
 }
 
 /** D'où viennent les poulets. Un arrivage pas encore confirmé n'est jamais proposé ; les exemples restent entre eux. */
-export const POSSIBLES = `o.disponible_le IS NULL AND o.stock > 0 AND o.exemple = $1`;
+export const POSSIBLES = `o.retire_le IS NULL AND o.disponible_le IS NULL AND o.stock > 0 AND o.exemple = $1`;
 
 /** La répartition proposée. `memeType` : ne prend pas d'autre type sans que Babacar le demande. */
 export async function proposer(c: Lecteur, x: { quantite: number; typeId: number | null; offreId: number | null; exemple: boolean }, memeType: boolean): Promise<{ parts: { offreId: number; quantite: number }[]; prix: number | null }> {
   if (x.typeId === null) return { parts: [], prix: null };
   // Réservé sur un arrivage : rien n'est pris dans le stock d'aujourd'hui, seul le prix est proposé.
-  const arrivage = x.offreId === null ? undefined : (await c.query<{ prix: number }>('SELECT prix_vente AS prix FROM offre WHERE id = $1 AND type_id = $2 AND disponible_le IS NOT NULL', [x.offreId, x.typeId])).rows[0];
+  const arrivage = x.offreId === null ? undefined : (await c.query<{ prix: number }>('SELECT prix_vente AS prix FROM offre WHERE id = $1 AND type_id = $2 AND disponible_le IS NOT NULL AND retire_le IS NULL', [x.offreId, x.typeId])).rows[0];
   if (arrivage) return { parts: [], prix: arrivage.prix };
   const offres = (await c.query<{ offreId: number; typeId: number; disponible: number; prixEleveur: number; prixVente: number }>(
     `SELECT o.id AS "offreId", o.type_id AS "typeId", o.stock AS disponible, o.prix_eleveur AS "prixEleveur", o.prix_vente AS "prixVente" FROM offre o WHERE ${POSSIBLES}`, [x.exemple])).rows
@@ -68,7 +68,7 @@ export async function ecrireParts(c: pg.PoolClient, commande: { id: number; exem
   await c.query('DELETE FROM commande_part WHERE commande_id = $1', [commande.id]);
   for (const p of voulues) {
     const r = await c.query(`INSERT INTO commande_part (commande_id, offre_id, quantite, prix_eleveur)
-      SELECT $1, o.id, $3, o.prix_eleveur FROM offre o WHERE o.id = $2 AND (o.disponible_le IS NULL OR o.id = $5) AND o.exemple = $4`, [commande.id, p.offreId, p.quantite, commande.exemple, arrivageId]);
+      SELECT $1, o.id, $3, o.prix_eleveur FROM offre o WHERE o.id = $2 AND o.retire_le IS NULL AND (o.disponible_le IS NULL OR o.id = $5) AND o.exemple = $4`, [commande.id, p.offreId, p.quantite, commande.exemple, arrivageId]);
     if (!r.rowCount) throw new Refus(409, 'Un des stocks choisis n’est plus disponible.');
   }
 }
@@ -90,7 +90,7 @@ export async function creerCommande(c: pg.PoolClient, s: SaisieCommande, origine
   const telephone = normaliserNumeroClient(s.telephone);
   if (!telephone) throw new Refus(400, NUMERO_REFUSE);
   if (s.dateSouhaitee) verifierDate(s.dateSouhaitee);
-  if (s.typeId !== null && !(await c.query('SELECT 1 FROM type_poulet WHERE id = $1', [s.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
+  if (s.typeId !== null && !(await c.query('SELECT 1 FROM type_poulet WHERE id = $1 AND retire_le IS NULL', [s.typeId])).rowCount) throw new Refus(400, 'Choisissez un type de poulet.');
   const nom = s.nom.trim(), lieu = s.lieu.trim(), region = devinerRegion(lieu);
   // Une fiche déjà connue garde son nom. Une fiche d'exemple devient vraie dès qu'une vraie commande arrive.
   const client = (await c.query<{ id: number; nouveau: boolean }>(`INSERT INTO client (nom, telephone, genre, exemple) VALUES ($1, $2, $3, $4)

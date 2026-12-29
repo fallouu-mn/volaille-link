@@ -39,6 +39,8 @@ export async function effacerClient(base: Base, saisi: string, avisASupprimer: r
     await c.query('DELETE FROM attente_retour WHERE telephone = $1', [vu.numero]);
     await c.query('DELETE FROM envoi_public WHERE cle = $1', [`tel:${vu.numero}`]);
     if (clientId === null) return vu;
+    // Sans aucune commande, il n'y a pas de compte à garder : toute la fiche part.
+    if (!vu.commandes.length) { await c.query('DELETE FROM client WHERE id = $1', [clientId]); return vu; }
     // Les « Annuler » en attente contiennent encore l'ancien nom et l'ancien lieu.
     await c.query(`DELETE FROM action_annulable WHERE genre IN ('COMMANDE','AJOUT_COMMANDE') AND cible_id IN (SELECT id FROM commande WHERE client_id = $1)
       OR genre = 'ARRIVAGE' AND EXISTS (SELECT 1 FROM jsonb_array_elements(avant->'commandes') x JOIN commande c ON c.id = (x->'commande'->>'id')::bigint WHERE c.client_id = $1)`, [clientId]);

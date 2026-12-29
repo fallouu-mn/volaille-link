@@ -40,7 +40,7 @@ export const mettreEnVente = (c: pg.PoolClient, offreId: number) => c.query('UPD
 /** L'arrivage choisi par le client, s'il n'est pas encore réglé et si Babacar n'a pas pris les poulets ailleurs. */
 const arrivageChoisi = async (c: pg.PoolClient, commande: CommandeEspace): Promise<number | null> => (commande.parts.length ? null
   : (await c.query<{ id: number }>(`SELECT o.id FROM commande c JOIN offre o ON o.id = c.offre_demandee_id AND o.type_id = c.type_id
-    WHERE c.id = $1 AND o.disponible_le IS NOT NULL`, [commande.id])).rows[0]?.id ?? null);
+    WHERE c.id = $1 AND o.retire_le IS NULL AND o.disponible_le IS NOT NULL`, [commande.id])).rows[0]?.id ?? null);
 
 /** « Le client accepte » : attend l'avance si elle est demandée, sinon confirme et retire le stock. Sur un arrivage, garde les poulets sans toucher au stock. */
 export async function accepter(c: pg.PoolClient, commande: CommandeEspace): Promise<void> {

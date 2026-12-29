@@ -82,7 +82,7 @@ export const routesSuivi: FastifyPluginAsync<{ base: Base }> = async (app, { bas
       base.query<Trouvailles['commandes'][number]>(`SELECT c.id, coalesce(c.nom_donne, cl.nom) AS nom, c.reference, c.statut FROM commande c JOIN client cl ON cl.id = c.client_id
         WHERE ${dans('c.reference', 'coalesce(c.nom_donne, cl.nom)', 'cl.nom', 'c.lieu')} OR ${numero('cl.telephone')} ORDER BY c.cree_le DESC, c.id DESC LIMIT 5`, v),
       base.query<Trouvailles['clients'][number]>(`SELECT cl.id, cl.nom, cl.telephone FROM client cl WHERE cl.telephone IS NOT NULL AND (${dans('cl.nom')} OR ${numero('cl.telephone')}) ORDER BY lower(cl.nom), cl.id LIMIT 4`, v),
-      base.query<Trouvailles['eleveurs'][number]>(`SELECT e.id, e.nom, e.zone FROM eleveur e WHERE ${dans('e.nom', 'e.zone')} OR ${numero(`coalesce(e.telephone, '')`)} ORDER BY lower(e.nom), e.id LIMIT 4`, v),
+      base.query<Trouvailles['eleveurs'][number]>(`SELECT e.id, e.nom, e.zone FROM eleveur e WHERE e.retire_le IS NULL AND (${dans('e.nom', 'e.zone')} OR ${numero(`coalesce(e.telephone, '')`)}) ORDER BY lower(e.nom), e.id LIMIT 4`, v),
     ]);
     return { commandes: commandes.rows, clients: clients.rows, eleveurs: eleveurs.rows };
   });

@@ -76,6 +76,8 @@ Le message WhatsApp est composé par le serveur avec `messageClient` de `partage
 | POST | `/api/espace/avis` | `NouvelAvis`. `commandeId: null` pour un ancien client. Sans l'accord du client, l'avis est gardé et n'est pas publié. 400 si le nom doit être montré sans être écrit, ou sans l'accord pour l'avis |
 | GET | `/api/espace/clients/{id}/effacement` | `AEffacer` : ce qui disparaît, ce qui reste, et ce qui empêche. Ne change rien |
 | POST | `/api/espace/clients/{id}/effacer` | `{ avisASupprimer }` : les avis à supprimer aussi, parmi ceux de `AEffacer`. Mêmes règles que `npm run effacer-client`, et son nom quitte les avis gardés. Définitif. 409 avec une commande en cours ou de l'argent à régler |
+| GET | `/api/espace/{offres,eleveurs,types,commandes}/{id}/suppression` | `AvantSuppression` : ce qui va se passer, en une phrase, ou les commandes à finir d'abord. Ne change rien |
+| POST | `/api/espace/{offres,eleveurs,types,commandes}/{id}/supprimer` | Définitif, sans « Annuler ». Jamais servi : effacé. Déjà dans une commande : retiré des listes et du site, les comptes restent justes. 409 avec une commande promise pas encore livrée, de l'argent noté, ou une commande livrée |
 | PATCH | `/api/espace/avis/{id}` | `{ accord, publie, accordNom }` seulement : les mots du client ne se changent pas. Le serveur date chaque accord. Retirer `accord` cache l'avis et le nom. 409 pour publier sans accord |
 | POST | `/api/espace/avis/{id}/supprimer` | définitif, sans « Annuler » |
 | GET | `/api/espace/offres/{id}/attentes` | `ClientAPrevenir[]` : qui attend, dans l'ordre, avec le message prêt dans sa langue. Ceux prévenus depuis moins d'un jour restent dans la liste |

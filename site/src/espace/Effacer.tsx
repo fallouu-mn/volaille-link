@@ -17,29 +17,29 @@ export function Effacer({ client: c, retour, fermer }: { client: ClientEspace; r
   const lecture = useLecture<AEffacer>(parti ? null : `/espace/clients/${c.id}/effacement`), l = parti ?? lecture.valeur;
   const { faire, dire } = useDonnees();
   const { ouvert, setOuvert, pret } = useDeuxAppuis();
-  if (!l) return <Tiroir titre="Effacer ce client" fermer={fermer}><Attente lecture={lecture} /></Tiroir>;
+  if (!l) return <Tiroir titre="Supprimer ce client" fermer={fermer}><Attente lecture={lecture} /></Tiroir>;
   const effacer = () => {
     setOuvert(false);
     setParti(l);
-    faire('Client effacé', () => appeler<Fait>(`/espace/clients/${c.id}/effacer`, 'POST', { avisASupprimer: aSupprimer.filter((id) => l.avis.some((a) => a.id === id)) }))
+    faire('Client supprimé', () => appeler<Fait>(`/espace/clients/${c.id}/effacer`, 'POST', { avisASupprimer: aSupprimer.filter((id) => l.avis.some((a) => a.id === id)) }))
       .then(() => setFait(true), (e: unknown) => { setParti(null); dire(phraseErreur(e)); });
   };
   if (fait) return (
-    <Tiroir garderBandeau titre="C’est effacé" fermer={fermer}>
-      <p className="avertit">Pensez à effacer aussi son contact et votre discussion WhatsApp.</p>
+    <Tiroir garderBandeau titre="C’est supprimé" fermer={fermer}>
+      <p className="avertit">Pensez à supprimer aussi son contact et votre discussion WhatsApp.</p>
       <p className="note">Le site ne peut pas le faire à votre place.</p>
       <button type="button" className="btn" onClick={fermer}>J’ai compris</button>
     </Tiroir>
   );
   if (l.empechements.length) return (
     <Tiroir titre="Pas encore possible" fermer={fermer}>
-      <p>On peut effacer {c.nom} une fois ses commandes finies et l’argent réglé.</p>
+      <p>On peut supprimer {c.nom} une fois ses commandes finies et l’argent réglé.</p>
       {l.empechements.map((x) => <p className="avertit" key={x}>{x}</p>)}
       <button type="button" className="btn" onClick={retour}>Voir ses commandes</button>
     </Tiroir>
   );
   return (
-    <Tiroir titre="Effacer ce client" fermer={fermer}>
+    <Tiroir titre="Supprimer ce client" fermer={fermer}>
       <h3>Ce qui disparaît</h3>
       <dl className="efface">{ligne('Nom', l.noms)}{ligne('Numéro', [numero(l.numero)])}{ligne('Lieu', l.lieux)}{l.attentes > 0 && ligne('« Prévenez-moi »', [String(l.attentes)])}</dl>
       <h3>Ce qui reste</h3>
@@ -51,8 +51,8 @@ export function Effacer({ client: c, retour, fermer }: { client: ClientEspace; r
           <label className="co"><input className="int" type="checkbox" checked={aSupprimer.includes(a.id)} onChange={(e) => setASupprimer((x) => (e.target.checked ? [...x, a.id] : x.filter((id) => id !== a.id)))} />{a.memeNom ? 'Il est de lui : le supprimer aussi' : 'Supprimer aussi son avis'}</label>
         </div>
       ))}
-      {ouvert ? <Sur><p><b>Effacer {c.nom}{aSupprimer.length > 0 && ' et son avis'} ?</b><br />C’est définitif : personne ne pourra le retrouver.</p><button type="button" className="btn rouge" disabled={!pret} onClick={effacer}>Oui, effacer</button><button type="button" className="link" onClick={() => setOuvert(false)}>Non, le garder</button></Sur>
-        : <><button type="button" className="btn rouge" disabled={parti !== null} onClick={() => setOuvert(true)}>Effacer ce client</button><button type="button" className="link" onClick={retour}>Retour à sa fiche</button></>}
+      {ouvert ? <Sur><p><b>Supprimer {c.nom}{aSupprimer.length > 0 && ' et son avis'} ?</b><br />C’est définitif : personne ne pourra le retrouver.</p><button type="button" className="btn rouge" disabled={!pret} onClick={effacer}>Oui, supprimer</button><button type="button" className="link" onClick={() => setOuvert(false)}>Non, le garder</button></Sur>
+        : <><button type="button" className="btn rouge" disabled={parti !== null} onClick={() => setOuvert(true)}>Supprimer ce client</button><button type="button" className="link" onClick={retour}>Retour à sa fiche</button></>}
     </Tiroir>
   );
 }

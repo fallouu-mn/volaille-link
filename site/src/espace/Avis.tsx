@@ -3,7 +3,7 @@ import { estFixe, lienWhatsApp } from '../../../partage/metier.ts';
 import type { AvisADemander, AvisEspace, ChangementAvis, Fait, GenreClient, LesAvis, NouvelAvis } from '../../../partage/modeles.ts';
 import { appeler } from './api.ts';
 import { Attente, phraseErreur, useDonnees, useEnvoi, useLecture } from './Donnees.tsx';
-import { Sur, useDeuxAppuis } from './Gestes.tsx';
+import { DeuxiemeAppui } from './Supprimer.tsx';
 import { accord as accorder, GENRES, leJour, nomGenre, poulets } from './mots.ts';
 import { Tiroir } from './Tiroir.tsx';
 
@@ -94,7 +94,7 @@ function Ajout({ commande: c, fermer }: { commande: AvisADemander | null; fermer
 
 function Un({ avis: a, fermer }: { avis: AvisEspace; fermer: () => void }) {
   const { faire, dire } = useDonnees();
-  const { ouvert, setOuvert, pret } = useDeuxAppuis();
+  const [ouvert, setOuvert] = useState(false);
   const [voulu, setVoulu] = useState<ChangementAvis>({});
   // Sans l'accord du client, rien n'est montré.
   const vu = { ...a, ...voulu, ...(voulu.accord === false && { publie: false, accordNom: false }) }, nom = a.nomClient ?? a.nom;
@@ -110,7 +110,7 @@ function Un({ avis: a, fermer }: { avis: AvisEspace; fermer: () => void }) {
       <label className="co"><input className="int" type="checkbox" checked={vu.accord} onChange={(e) => void changer(e.target.checked ? 'Son accord est noté' : a.publie ? 'Accord retiré, l’avis n’est plus sur le site' : 'Accord retiré', { accord: e.target.checked })} /><span>Le client accepte qu’on affiche son avis{vu.accord && a.accordLe && <small>Accord noté le {leJour(a.accordLe)}</small>}</span></label>
       {a.nom && <label className="co"><input className="int" type="checkbox" checked={vu.accordNom} disabled={!vu.accord} onChange={(e) => void changer(e.target.checked ? 'Son nom est montré' : 'Son nom est caché', { accordNom: e.target.checked })} /><span>{'Il accepte aussi qu’on montre son nom\u00a0: '}{a.nom}{vu.accordNom && a.accordNomLe && <small>Accord noté le {leJour(a.accordNomLe)}</small>}</span></label>}
       <label className="co"><input className="int" type="checkbox" checked={vu.publie} disabled={!vu.accord} onChange={(e) => void changer(e.target.checked ? 'L’avis est sur le site' : 'L’avis n’est plus sur le site', { publie: e.target.checked })} />Montrer sur le site</label>
-      {ouvert ? <Sur><p><b>Supprimer cet avis ?</b> C’est définitif.</p><button type="button" className="btn rouge" disabled={!pret} onClick={supprimer}>Oui, supprimer</button><button type="button" className="link" onClick={() => setOuvert(false)}>Non, le garder</button></Sur>
+      {ouvert ? <DeuxiemeAppui question="Supprimer cet avis ?" phrase={`${a.publie ? 'Il quitte le site tout de suite. ' : ''}Il est effacé pour de bon.`} faire={supprimer} retour={() => setOuvert(false)} />
         : <div className="sec"><button type="button" className="non" onClick={() => setOuvert(true)}>Supprimer cet avis</button></div>}
     </Tiroir>
   );
