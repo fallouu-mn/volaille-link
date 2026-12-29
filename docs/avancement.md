@@ -34,7 +34,7 @@
 - **Reste :**
   - Étape 2 : la migration s'appellera `003_...sql`. La recherche du haut de l'espace viendra avec sa route.
   - Étape 5 : le rideau à l'entrée de l'espace.
-  - Étape 7 : mesurer `PROXYS` sur Render (voir `prompts/7-mise-en-ligne.md`).
+  - Étape 7 : mesurer `PROXYS` sur Render. **Fait le 29 décembre 2026 : 3.**
   - Plus tard : changer le mot de passe depuis Réglages.
 
 ### 27 décembre 2026, étape 2 : éleveurs, stocks et photos
@@ -349,10 +349,12 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **À savoir :** lancer les fichiers d'écran un à la fois. Le PC n'a que 2 Go libres.
 - **Preuves, version `f51aa96`, passage complet sans aucun échec :** types sans erreur, 122 tests rapides sur 122, 196 tests avec la base sur 196, site construit, 86 contrôles d'écran sur 86. Base PostgreSQL 14 sur le PC, pas Neon.
 
-## PROXYS et carte blanche (29 décembre 2026, branche `proxys`, pas en ligne)
-- **PROXYS est trop petit sur Render, mesuré de dehors :** une seule adresse internet pour nous, mais deux compteurs sur le vrai site, avec un seul serveur. Le site compte donc deux intermédiaires de l'hébergeur au lieu de chaque visiteur. Une adresse inventée ne change rien.
-- **Fait :** le journal du serveur écrit le chiffre à mettre (« Écrivez … »), sans aucune adresse. Le chiffre exact sera connu après la mise en ligne. Fallou le change sur Render.
-- **Reste à vérifier après le changement :** un seul compteur pour nous, un autre visiteur compté à part, une adresse inventée sans effet.
+## PROXYS et carte blanche (29 décembre 2026, en ligne, `main` = `b01fdd4`)
+- **`PROXYS` = 3 sur Render, prouvé.** Avec 1, une seule adresse internet pour nous donnait deux compteurs. Le journal du serveur a demandé 3, Fallou l'a changé, et le journal dit maintenant que c'est le bon chiffre.
+- **Mesuré sur le vrai site avec 3 :** un seul compteur pour nous sur 24 connexions neuves ; 12 essais d'adresse inventée sans effet, et un faux `CF-Connecting-IP` refusé (403).
+- **Deux visiteurs comptés à part :** un visiteur sur une autre connexion a envoyé 20 demandes de 17 h 23 min 43 s à 17 h 23 min 58 s (nombre et heures donnés par Fallou). Aucune sur notre compteur, surveillé toutes les 2 secondes. Cinq demandes de contrôle envoyées ensuite ont été repérées toutes les cinq.
+- **Essai de 17 h 17 à 17 h 20, sans valeur :** le téléphone et le PC étaient sur le même Wi-Fi, donc avec la même adresse. 44 demandes sur notre compteur, c'est normal.
+- **Si l'hébergeur change son trajet :** chercher « PROXYS » dans les journaux de Render, la phrase donne le nouveau chiffre.
 - **Carte blanche sur un iPhone, vue une fois, jamais reproduite, cause pas prouvée :** par précaution, le formulaire, les panneaux de l'espace et l'aperçu d'une fête ne bougent plus à l'ouverture. Fallou vérifie sur le vrai iPhone, dix ouvertures par page.
 - **Preuves :** types sans erreur, 126 tests rapides sur 126, 196 tests avec la base sur 196, site construit, 90 contrôles d'écran sur 90. Un test rapide avait échoué au passage complet : il cherchait encore l'animation enlevée. Le nouvel essai des fenêtres échoue sur le site d'avant. Le vrai serveur démarre. Base PostgreSQL 14 sur le PC, pas Neon.
 
