@@ -9,6 +9,7 @@ import { useFeuille, type Chemin } from './Feuille.tsx';
 import { garder, lire, type Filtres } from './memoire.ts';
 import { enTranche, nomType } from './mots.ts';
 import { useTitre } from './titre.ts';
+import { PAGES } from '../../../partage/pages.ts';
 
 export function Poulets() {
   const { langue, t } = useLangue();
@@ -17,7 +18,7 @@ export function Poulets() {
   const [choisis, setChoisis] = useState<Filtres>(() => ({ typeId: null, zone: '', quantite: 0, poids: -1, ...lire('filtres') }));
   const occasion = (useLocation().state as Chemin | null)?.occasion ?? null;
   const chemin: Chemin = { occasion, ...(choisis.quantite > 0 && { quantite: choisis.quantite }) };
-  useTitre(t('n_poulets_h'));
+  useTitre(t('n_poulets_h'), PAGES['/poulets'].titre);
   const changer = (f: Partial<Filtres>) => { const n = { ...choisis, ...f }; setChoisis(n); garder('filtres', n); };
 
   const offres = contenu?.offres ?? [], reste = resteDesPoulets(offres);

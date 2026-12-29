@@ -6,13 +6,14 @@ import { Ecrire } from './Ecrire.tsx';
 import { Heure } from './Heure.tsx';
 import { Colline } from './Scene.tsx';
 import { useTitre } from './titre.ts';
+import { PAGES } from '../../../partage/pages.ts';
 import { Voix } from './Voix.tsx';
 
 /** La page de Babacar. Comme sur l'accueil, sa photo et son vocal n'apparaissent que s'ils existent. */
 export function Expert() {
   const { t } = useLangue();
   const accueil = useContenu().contenu?.accueil;
-  useTitre(t('ap_h'));
+  useTitre(t('ap_h'), PAGES['/babacar'].titre);
   return (
     <>
       <div className="apropos">

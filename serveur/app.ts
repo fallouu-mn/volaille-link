@@ -23,7 +23,7 @@ import { routesReglages } from './espace-reglages.ts';
 import { routesSuivi } from './espace-suivi.ts';
 import { BANDEAU, fermerEssai, type Essai } from './essai.ts';
 import { creerNotifications, routesNotifications, type Notifications } from './notifications.ts';
-import { lirePage } from './page.ts';
+import { adresseDe, chercheurDePages, lirePage, pourGoogle } from './page.ts';
 import { routesPhotos, type Cloudinary } from './photos.ts';
 import { prevoirMenage } from './fichiers.ts';
 import { routesPubliques } from './public.ts';
@@ -37,6 +37,8 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   const proxys = options.derriereProxy ?? 0;
   const enLigne = proxys > 0;
   const notifications = options.notifications ?? creerNotifications(base, null), essai = options.essai ?? null;
+  // La seule adresse du site, pour la carte, les textes à partager, Google et WhatsApp. Jamais sur la version d'essai.
+  const adresseSite = essai ? null : options.adresseSite ?? null;
   const app = fastify({ logger: options.journal ? { level: 'warn' } : false, trustProxy: enLigne ? confiance(proxys) : false, bodyLimit: 64 * 1024,
     // Rien n'est deviné : sans ça, `null` deviendrait 0, donc un stock vide, et un champ inconnu passerait sans bruit.
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allowUnionTypes: true } } });
@@ -103,7 +105,7 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
     await espace.register(routesVocal, { base, cloudinary });
     await espace.register(routesBabacar, { base, cloudinary });
     await espace.register(routesFete, { base });
-    await espace.register(routesReglages, { base, adresseSite: essai ? null : options.adresseSite ?? null, notifications });
+    await espace.register(routesReglages, { base, adresseSite, notifications });
     await espace.register(routesNotifications, { base, notifications });
     await espace.register(routesAttentes, { base });
     await espace.register(routesAvis, { base });
@@ -116,19 +118,26 @@ export async function creerApp(base: Base, options: { journal?: boolean; derrier
   const dossier = fileURLToPath(options.site ?? SITE), site = existsSync(dossier);
   // « index: false » : la page passe toujours par `lirePage`, pour l'image de partage.
   if (site) await app.register(fichiers, { root: dossier, index: false, preCompressed: true, setHeaders: (r, f) => { void r.header('Cache-Control', /[\\/]assets[\\/]/.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
-  const pageDuSite = site ? lirePage(`${dossier}index.html`, enLigne, essai ? BANDEAU : '') : null;
+  const pageDuSite = site ? lirePage(`${dossier}index.html`, essai ? BANDEAU : '') : null;
   // Le téléphone du client demande les poulets en même temps que le code, sans attendre de l'avoir lu. Pas pour l'espace de Babacar : il ne s'en sert pas.
   const AVANCE = ['accueil', 'offres'].map((x) => `</api/public/${x}>; rel=preload; as=fetch; crossorigin=anonymous`).join(', ');
   // Sur le vrai site, la version d'essai n'existe pas : une vraie réponse 404, même si l'adresse est déguisée (/%65ssai).
   const versEssai = (url: string): boolean => { try { return /^\/+essai(\/|$)/i.test(decodeURIComponent(url.split('?')[0]!)); } catch { return false; } };
   const dansEspace = (url: string): boolean => /^\/espace(?![^/?])/i.test(url);
-  const envoyerPage = (page: (hote: string | undefined) => string, req: FastifyRequest, rep: FastifyReply) => (dansEspace(req.url) ? rep : rep.header('Link', AVANCE)).header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(page(req.headers.host));
+  const chercherPage = chercheurDePages(base);
+  const envoyerPage = async (ecrire: NonNullable<typeof pageDuSite>, req: FastifyRequest, rep: FastifyReply) => {
+    const page = await chercherPage(req.url);
+    // Google ne doit montrer ni l'espace de Babacar, ni une page qui n'existe pas ou n'est pas publiée. L'espace n'est pas bloqué par robots.txt : Google ne verrait pas cette consigne.
+    if (!page && !essai) void rep.header('X-Robots-Tag', 'noindex');
+    if (!dansEspace(req.url)) void rep.header('Link', AVANCE);
+    return rep.header('Cache-Control', 'no-cache').type('text/html; charset=utf-8').send(ecrire(adresseDe(adresseSite, req.headers.host, enLigne), page));
+  };
   // Sans cette ligne, « / » est pris pour un dossier et refusé.
   if (pageDuSite) app.get('/', (req, rep) => envoyerPage(pageDuSite, req, rep));
   app.setNotFoundHandler((req, rep) => {
-    const page = (req.method === 'GET' || req.method === 'HEAD') && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url) && (essai !== null || !versEssai(req.url));
-    // Google ne doit pas montrer l'espace de Babacar. Sa page reste lisible : bloquée par robots.txt, Google ne verrait pas cette consigne.
-    if (dansEspace(req.url) && !essai) void rep.header('X-Robots-Tag', 'noindex');
+    const lecture = req.method === 'GET' || req.method === 'HEAD', fichier = lecture && site ? pourGoogle(req.url, adresseDe(adresseSite, req.headers.host, enLigne)) : null;
+    if (fichier) return rep.header('Cache-Control', 'no-cache').type(fichier.type).send(fichier.texte);
+    const page = lecture && !req.url.startsWith('/api/') && !/\.[a-z0-9]{2,5}($|\?)/i.test(req.url) && (essai !== null || !versEssai(req.url));
     return pageDuSite && page ? envoyerPage(pageDuSite, req, rep) : rep.code(404).send({ message: 'Introuvable.' });
   });
   return app;

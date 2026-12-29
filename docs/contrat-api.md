@@ -4,6 +4,8 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 
 ## Public, sans connexion
 
+Hors de l'API : `/robots.txt` et `/sitemap.xml`, écrits par le serveur.
+
 | Méthode | Adresse | Rôle |
 | --- | --- | --- |
 | GET | `/api/public/sante` | `{ "ok": true }` si la base répond |

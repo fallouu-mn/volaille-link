@@ -23,11 +23,25 @@ import { GRAND, Quantite } from './Quantite.tsx';
 import { premiereVisite } from './Rideau.tsx';
 import { Scene, Troupe } from './Scene.tsx';
 import { useTitre } from './titre.ts';
+import { entreprise, PAGES } from '../../../partage/pages.ts';
 
 export function Accueil() {
   const { t } = useLangue();
-  useTitre(t('titre'));
-  return <><Ouverture /><Encore /><LaFete /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Gros /><FilMarge /></div></>;
+  useTitre(t('titre'), PAGES['/'].titre);
+  return <><Ouverture /><Encore /><LaFete /><Babacar /><div className="suivi"><Offres /><Duo /><Livraison /><Avis /><Gros /><FilMarge /></div><PourGoogle /></>;
+}
+
+/** Les informations d'entreprise, lues par Google seulement : rien ne se voit. L'adresse est celle que le serveur a écrite dans la page. */
+function PourGoogle() {
+  const accueil = useContenu().contenu?.accueil;
+  useEffect(() => {
+    if (!accueil) return;
+    const adresse = new URL(document.querySelector<HTMLLinkElement>('link[rel=canonical]')?.href ?? location.href).origin, infos = document.createElement('script');
+    infos.type = 'application/ld+json'; infos.textContent = JSON.stringify(entreprise(accueil, adresse));
+    document.head.append(infos);
+    return () => infos.remove();
+  }, [accueil]);
+  return null;
 }
 
 /** Le nombre de poulets, comme un compteur qui tourne. */

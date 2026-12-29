@@ -14,6 +14,7 @@ import { enAge, enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './
 import { Choix, Quantite, Raccourcis } from './Quantite.tsx';
 import { Rang } from './Scene.tsx';
 import { useTitre } from './titre.ts';
+import { pageFiche } from '../../../partage/pages.ts';
 
 /**
  * La barre « Commander 5 poulets » du téléphone. Elle vient dès que le client a choisi, et s'en va quand le vrai bouton est au-dessus du menu, ou déjà passé.
@@ -73,7 +74,7 @@ function Offre({ id, groupe, seuil }: { id: number; groupe: Groupe; seuil: numbe
   // Le stock peut baisser pendant que la page est ouverte.
   const quantite = Math.min(voulue, Math.max(1, o.stock));
   const commander = () => ouvrir({ quoi: 'offre', offreId: lotPour(choisi, quantite).id, quantite, pretACuire: pret, occasion }), action = t(o.disponibleLe ? 'reserver' : 'commander');
-  useTitre(nomType(o, langue));
+  useTitre(nomType(o, langue), pageFiche(o.nomFr).titre);
   return (
     <>
       <Link className="retour" to="/poulets" state={{ occasion } satisfies Chemin}><Icone nom="avant" epaisseur={2.8} /><span>{t('retour')}</span></Link>

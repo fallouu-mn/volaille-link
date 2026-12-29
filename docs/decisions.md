@@ -162,6 +162,9 @@
 | Poids demandé | Copié dans la commande et dans le message WhatsApp. « Répartir pour moi » prend le même type, puis le même poids, puis le moins cher. Un autre poids : Babacar est prévenu et décide | Demandé par Fallou |
 | Lots regroupés sur le site | Même type, même zone, même jour : une ligne, et le poids se choisit sur la fiche. Le même poids chez deux éleveurs se compte ensemble ; la demande va au plus petit lot qui suffit. Coqs et poules restent séparés. Deux arrivages aussi : une réservation tient sur un seul | Demandé par Fallou |
 | Filtres | Chaque filtre se montre seulement s'il y a à choisir. Poids : moins de 1,5 kg, 1,5 à 2 kg, 2 kg et plus. Un lot à cheval est dans les deux | Demandé par Fallou, tranches proposées |
+| Google | Titres et descriptions dans `partage/pages.ts`, écrits par le serveur dans chaque page. `/espace`, les offres retirées et les pages pas publiées portent « noindex ». `robots.txt` ne cite pas l'espace. Les offres ne sont pas dans `sitemap.xml` : elles changent chaque jour | Demandé par Fallou |
+| Adresse du site pour Google et WhatsApp | `ADRESSE_SITE` aussi. Vide : l'adresse demandée par le visiteur | Un seul réglage à changer le jour du vrai nom de domaine |
+| Informations d'entreprise | Nom, WhatsApp, heures, région de Dakar et Sénégal. Ni adresse, ni avis, ni note | On n'en a pas de vrais à donner |
 
 ## Pas dans la V1
 Compte client, paiement en ligne, compte éleveur, suivi par lien, quantité conseillée, commande régulière, autres volailles.
