@@ -2,7 +2,8 @@ import './accueil.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { tant } from '../../../partage/accords.ts';
-import type { Occasion, OffrePublique } from '../../../partage/modeles.ts';
+import { regrouper, type Groupe } from '../../../partage/lots.ts';
+import type { Occasion } from '../../../partage/modeles.ts';
 import { OCCASIONS, remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
@@ -16,7 +17,7 @@ import { Fete } from './Fete.tsx';
 import { useFeuille, type Chemin } from './Feuille.tsx';
 import { FilMarge } from './Fil.tsx';
 import { derniereCommande, garder, oublierClient, type Derniere } from './memoire.ts';
-import { enPoids, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
+import { enChoix, listeMoyens, nombre, nomType, nPoulets } from './mots.ts';
 import { useVu } from './mouvement.ts';
 import { GRAND, Quantite } from './Quantite.tsx';
 import { premiereVisite } from './Rideau.tsx';
@@ -76,7 +77,7 @@ function Encore() {
   const refaire = () => {
     if (offre) ouvrir({ quoi: 'offre', offreId: offre.id, quantite: Math.min(d.quantite, offre.stock), pretACuire: d.pretACuire, encore: true });
     else if (d.offreId === null) ouvrir({ quoi: 'libre', quantite: d.quantite, pretACuire: d.pretACuire, typeId: d.typeId });
-    else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0 }); void aller('/poulets'); }
+    else { garder('filtres', { typeId: d.typeId, zone: '', quantite: 0, poids: -1 }); void aller('/poulets'); }
   };
   const quoi = !d.nomFr ? nPoulets(d.quantite, langue) : `${tant(d.quantite, nomType(d, langue), langue)}${d.zone && `, ${d.zone}`}`;
   return (
@@ -93,22 +94,22 @@ function Offres() {
   const { t } = useLangue();
   const { contenu } = useContenu();
   const etal = useRef<HTMLDivElement>(null), vu = useVu(etal);
-  const presentes = contenu?.offres.filter((o) => !o.disponibleLe && o.stock > 0) ?? [], arrivages = contenu?.offres.filter((o) => o.disponibleLe && o.stock > 0) ?? [];
-  const offres = [...(presentes.length ? presentes : arrivages)].sort((a, b) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)) || b.stock - a.stock), autres = offres.slice(1, 5);
+  const restent = contenu?.offres.filter((o) => o.stock > 0) ?? [], presentes = regrouper(restent.filter((o) => !o.disponibleLe)), arrivages = regrouper(restent.filter((o) => o.disponibleLe));
+  const offres = [...(presentes.length ? presentes : arrivages)].sort(({ vitrine: a }, { vitrine: b }) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)) || b.stock - a.stock), autres = offres.slice(1, 5);
   if (contenu && !offres.length) return <div className="band"><div className="wrap"><h2>{t('offres_h')}</h2><p className="grand">{t('aucun')}</p></div></div>;
   return (
     <div className="band"><div className="wrap">
       <h2>{t(contenu && !presentes.length ? 'arr_h' : 'offres_h')}</h2>
       <p className="prix-une">{t('prix')}</p>
       <div className={`etal${autres.length ? '' : ' seul'}${vu ? ' vu' : ''}`} ref={etal}>
-        {offres[0] ? <Etal offre={offres[0]} /> : <Attente nombre={1} />}
-        {autres.length > 0 && <div className="lignes">{autres.map((o) => <Etal key={o.id} offre={o} />)}{offres.length > 5 && <Link className="link" to="/poulets">{t('voir')}</Link>}</div>}
+        {offres[0] ? <Etal groupe={offres[0]} /> : <Attente nombre={1} />}
+        {autres.length > 0 && <div className="lignes">{autres.map((g) => <Etal key={g.cle} groupe={g} />)}{offres.length > 5 && <Link className="link" to="/poulets">{t('voir')}</Link>}</div>}
       </div>
     </div></div>
   );
 }
-function Etal({ offre: o }: { offre: OffrePublique }) {
-  const { langue, t } = useLangue();
+function Etal({ groupe }: { groupe: Groupe }) {
+  const o = groupe.vitrine, { langue, t } = useLangue(), poids = enChoix(groupe, langue);
   const mention = mentionOffre(o, langue, t);
   return (
     <Link className="offre" to={`/offre/${o.id}`}>
@@ -116,7 +117,7 @@ function Etal({ offre: o }: { offre: OffrePublique }) {
       <span className="quoi">
         <span className="combien"><span className="num">{nombre(o.stock)}</span> {t(o.stock > 1 ? 'poulets' : 'poulet')}</span>
         <h3>{nomType(o, langue)}</h3>
-        <span className="z">{o.zone}{o.poids && `, ${enPoids(o.poids)}`}</span>
+        <span className="z">{o.zone}{poids && `, ${poids}`}</span>
         <Jauge offre={o} />
         {mention && <span className="bientot">{mention}</span>}
       </span>
@@ -181,7 +182,7 @@ function Gros() {
   const demander = n >= GRAND || Boolean(contenu && !resteDesPoulets(contenu.offres)), quoi = nPoulets(n, langue);
   const suivre = () => {
     if (demander) return ouvrir({ quoi: 'libre', quantite: n, occasion });
-    garder('filtres', { typeId: null, zone: '', quantite: n });
+    garder('filtres', { typeId: null, zone: '', quantite: n, poids: -1 });
     void aller('/poulets', { state: { occasion } satisfies Chemin });
   };
   return (

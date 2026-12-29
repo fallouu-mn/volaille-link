@@ -3,6 +3,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { Link } from 'react-router';
 import { tant } from '../../../partage/accords.ts';
 import { titreFete, texteFete } from '../../../partage/fetes.ts';
+import { regrouper } from '../../../partage/lots.ts';
 import { jourDakar, joursEntre, type Langue } from '../../../partage/metier.ts';
 import type { CodeFete, FetePublique, OffrePublique } from '../../../partage/modeles.ts';
 import { remplir, TEXTES, type CleTexte } from '../../../partage/textes.ts';
@@ -128,7 +129,7 @@ export function Fete({ fete, offres, langue, commander }: { fete: FetePublique; 
   // Sans nom en wolof, « Autre fête » ne se montre pas en wolof, plutôt que de montrer du français.
   if (!titre.length || (reste !== null && reste < 0)) return null;
   // Des poulets prêts après la fête ne servent à rien pour elle.
-  const a = AMBIANCES[fete.code], arrivages = offres.filter((o) => o.disponibleLe && o.stock > 0 && (!fete.jour || o.disponibleLe < fete.jour)).sort((x, y) => x.disponibleLe!.localeCompare(y.disponibleLe!)).slice(0, 3);
+  const a = AMBIANCES[fete.code], arrivages = regrouper(offres.filter((o) => o.disponibleLe && o.stock > 0 && (!fete.jour || o.disponibleLe < fete.jour))).map((g) => g.vitrine).sort((x, y) => x.disponibleLe!.localeCompare(y.disponibleLe!)).slice(0, 3);
   const quand = fete.jour && remplir(dit(fete.code === 'FIN_ANNEE' ? 'f_avant' : ['ANNIVERSAIRE', 'AUTRE'].includes(fete.code) || fete.confirmee ? 'f_le' : 'f_vers'), { date: enDate(fete.jour, langue) });
   return (
     <section className={`fete f-${a.nom}${vu ? ' vu' : ''}`} ref={partie}>

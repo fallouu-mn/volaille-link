@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router';
-import type { OffrePublique } from '../../../partage/modeles.ts';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { ages, lotPour, regrouper, type ChoixPoids, type Groupe } from '../../../partage/lots.ts';
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
 import { fondPoulet } from '../Poulet.tsx';
@@ -10,7 +10,7 @@ import { useContenu } from './Donnees.tsx';
 import { useFeuille, type Chemin } from './Feuille.tsx';
 import { Message } from './Message.tsx';
 import { calme } from './mouvement.ts';
-import { enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './mots.ts';
+import { enAge, enDate, enPoids, miseAJour, nombre, nomType, nPoulets } from './mots.ts';
 import { Choix, Quantite, Raccourcis } from './Quantite.tsx';
 import { Rang } from './Scene.tsx';
 import { useTitre } from './titre.ts';
@@ -48,13 +48,16 @@ function useBarre(choix: number) {
 export function Fiche() {
   const { t } = useLangue();
   const { contenu, panne } = useContenu();
-  const id = Number(useParams().id), offre = contenu?.offres.find((o) => o.id === id);
+  const id = Number(useParams().id), groupe = contenu && regrouper(contenu.offres).find((g) => g.choix.some((c) => c.offres.some((o) => o.id === id)));
   if (!contenu) return panne ? <div className="band seule"><div className="wrap"><Attente /></div></div> : <div className="fiche attente"><div className="img" /><div className="d ombre"><Attente nombre={0} /><span className="trait" /><span className="trait court" /></div></div>;
-  if (!offre) return <Message texte={t('partie')} />;
-  return <Offre key={id} offre={offre} seuil={contenu.accueil.seuilAvance} />;
+  if (!groupe) return <Message texte={t('partie')} />;
+  return <Offre key={groupe.cle} id={id} groupe={groupe} seuil={contenu.accueil.seuilAvance} />;
 }
 
-function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
+/** Le client choisit son poids ici. L'adresse suit : elle se partage et se recharge avec le bon poids. */
+function Offre({ id, groupe, seuil }: { id: number; groupe: Groupe; seuil: number }) {
+  const choisi = groupe.choix.find((c) => c.offres.some((x) => x.id === id))!, lot = choisi.offres.find((x) => x.id === id)!, o = { ...lot, stock: choisi.stock };
+  const plusieurs = groupe.choix.length > 1, age = ages(choisi), aller = useNavigate();
   const { langue, t } = useLangue();
   const { ouvrir } = useFeuille(), mots = useType(o.typeId)?.mots;
   // Un poulet, ou le nombre déjà choisi dans la liste. Lu une seule fois : l'historique change quand le formulaire s'ouvre.
@@ -63,12 +66,13 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
   const [pret, setPret] = useState(false);
   const [choix, setChoix] = useState(0);
   const { bouton, barre, touche, montree } = useBarre(choix);
-  const partie = useRef<HTMLDivElement>(null), nombres = useRef<HTMLDivElement>(null);
+  const partie = useRef<HTMLDivElement>(null), nombres = useRef<HTMLDivElement>(null), poids = useRef<HTMLDivElement>(null);
+  const peser = (c: ChoixPoids) => { touche.current = poids.current; setChoix((x) => x + 1); if (c !== choisi) void aller(`/offre/${lotPour(c, quantite).id}`, { replace: true, state: etat }); };
   const choisir = (n: number) => { touche.current = nombres.current; setVoulue(n); setChoix((c) => c + 1); };
   const preparer = (p: boolean) => { touche.current = partie.current; setPret(p); setChoix((c) => c + 1); };
   // Le stock peut baisser pendant que la page est ouverte.
   const quantite = Math.min(voulue, Math.max(1, o.stock));
-  const commander = () => ouvrir({ quoi: 'offre', offreId: o.id, quantite, pretACuire: pret, occasion }), action = t(o.disponibleLe ? 'reserver' : 'commander');
+  const commander = () => ouvrir({ quoi: 'offre', offreId: lotPour(choisi, quantite).id, quantite, pretACuire: pret, occasion }), action = t(o.disponibleLe ? 'reserver' : 'commander');
   useTitre(nomType(o, langue));
   return (
     <>
@@ -84,10 +88,18 @@ function Offre({ offre: o, seuil }: { offre: OffrePublique; seuil: number }) {
           <p className="maj">{miseAJour(o.stockVerifieLe, langue)}</p>
           {o.disponibleLe && <p className="arrive">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}{!o.stock && <>. {t('complet_p')}</>}</p>}
           <dl className="faits">
-            {o.poids && <div><dt>{t('poids')}</dt><dd>{enPoids(o.poids)}</dd></div>}
+            {!plusieurs && o.poids && <div><dt>{t('poids')}</dt><dd>{enPoids(o.poids)}</dd></div>}
             <div><dt>{t('zone')}</dt><dd>{o.zone}</dd></div>
             <div><dt>{t('livr')}</dt><dd>{t('gratuite')}</dd></div>
           </dl>
+          {(age || o.sexe) && <dl className="faits suite">
+            {age && <div><dt>{t('age')}</dt><dd>{enAge(age, langue)}</dd></div>}
+            {o.sexe && <div><dt>{t('sexe')}</dt><dd>{t(o.sexe === 'COQ' ? 'coqs' : 'poules')}</dd></div>}
+          </dl>}
+          {plusieurs && <div ref={poids}><span className="lab">{t('poids_quel')}</span><div className="choix poids-c" role="group" aria-label={t('poids_quel')}>{groupe.choix.map((c) => {
+            const { poids: p, sexe } = c.offres[0]!, jumeau = groupe.choix.some((x) => x !== c && x.offres[0]!.sexe !== sexe && x.cle.split('|')[0] === c.cle.split('|')[0]);
+            return <button type="button" key={c.cle} aria-pressed={c === choisi} onClick={() => peser(c)}>{p ? enPoids(p) : t('poids_autre')}{jumeau && sexe && `, ${t(sexe === 'COQ' ? 'coqs' : 'poules')}`}<small>{c.stock ? nPoulets(c.stock, langue) : t(o.disponibleLe ? 'complet' : 'epuise')}</small></button>;
+          })}</div></div>}
           {o.stock > 0 && (
             <>
               <div ref={partie}><span className="lab">{t('comment')}</span><Choix quantite={quantite} pret={pret} changer={preparer} /></div>

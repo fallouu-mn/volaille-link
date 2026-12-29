@@ -60,7 +60,10 @@ export function useTransitions(page: RefObject<HTMLElement | null>, trait: RefOb
 
   const arriver = () => {
     if (ici.current === montree.pathname) return;
+    const memeFiche = maniere === 'REPLACE' && ici.current.startsWith('/offre/') && montree.pathname.startsWith('/offre/');
     ici.current = montree.pathname;
+    // Un autre poids sur la même fiche : rien ne bouge sous le doigt du client.
+    if (memeFiche) return;
     const p = page.current, g = arrivee.current, depart = carte.current;
     carte.current = null;
     // Avec le bouton retour, le téléphone retrouve lui-même la bonne hauteur.

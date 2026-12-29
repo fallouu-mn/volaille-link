@@ -14,6 +14,8 @@ JSON partout. Dates `AAAA-MM-JJ`. Montants entiers en francs CFA. Erreur : `{ "m
 | POST | `/api/public/commandes` | `NouvelleCommande` vers `CommandeCreee`. Sans `offreId` (« Votre demande », de 1 à 300 poulets et plus), `typeId` est le type voulu, ou `null` pour « Babacar me conseille ». Avec une offre, le type est celui de l'offre. `occasion` : une de la liste `OCCASIONS`, ou `null` |
 | POST | `/api/public/offres/{id}/attentes` | `{ nom, telephone, langue, site }`, si l'offre est épuisée |
 
+`OffrePublique` donne aussi `ageSemaines` et `sexe` quand Babacar les a remplis, jamais sa note. Le site regroupe lui-même les lots (`partage/lots.ts`).
+
 Le total disponible compte seulement les offres sans date (`disponibleLe` vide). Un arrivage garde sa date jusqu'à la confirmation de Babacar, et disparaît du site public dès que la date est passée.
 
 `NouvelleCommande.cle` : un code au hasard (uuid) par envoi. Le même code renvoyé après une coupure redonne la même commande, sans en créer une deuxième. `site` est le piège à robots, toujours vide.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { Langue } from '../../../partage/metier.ts';
+import type { Groupe } from '../../../partage/lots.ts';
 import type { OffrePublique } from '../../../partage/modeles.ts';
 import { remplir } from '../../../partage/textes.ts';
 import { useLangue } from '../langue.tsx';
@@ -8,7 +9,7 @@ import { fondPoulet, Poulet } from '../Poulet.tsx';
 import { Icone } from './Dessins.tsx';
 import { useContenu } from './Donnees.tsx';
 import type { Chemin } from './Feuille.tsx';
-import { enDate, enPoids, nombre, nomType } from './mots.ts';
+import { enChoix, enDate, nombre, nomType } from './mots.ts';
 
 /** Ce que Babacar dit d'un poulet dans « Mes poulets ». Sans description en wolof, le client lit la française. */
 export function useType(typeId: number | null | undefined) {
@@ -42,11 +43,11 @@ export const mentionOffre = (o: OffrePublique, langue: Langue, t: ReturnType<typ
 /** La barre de stock, seulement quand il en reste peu : elle prévient, elle ne décore pas. */
 export const Jauge = ({ offre: o }: { offre: OffrePublique }) => presqueFini(o) && <span className="jauge"><i style={{ width: `${(o.stock / o.stockReference) * 100}%` }} /></span>;
 
-/** Une offre dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. Toute la ligne est un seul lien vers la fiche.
+/** Les lots d'un même poulet dans la liste : l'image à gauche, ce que c'est au milieu, le nombre à droite. Toute la ligne est un seul lien vers la fiche.
  * `chemin` : le nombre et l'occasion déjà choisis, pour que la fiche commence avec eux.
  * Le bouton montre l'action sur ordinateur ; sur téléphone, une petite flèche suffit. */
-export function Ligne({ offre: o, chemin }: { offre: OffrePublique; chemin: Chemin }) {
-  const { langue, t } = useLangue(), photo = usePhoto(o);
+export function Ligne({ groupe, chemin }: { groupe: Groupe; chemin: Chemin }) {
+  const o = groupe.vitrine, { langue, t } = useLangue(), photo = usePhoto(o), poids = enChoix(groupe, langue);
   return (
     <Link className={o.stock ? 'offre ligne' : 'offre ligne fini'} to={`/offre/${o.id}`} state={chemin}>
       <span className="img" style={{ background: fondPoulet(o.typeId, o.stock) }}><Image offre={o} mention={false} /></span>
@@ -55,7 +56,7 @@ export function Ligne({ offre: o, chemin }: { offre: OffrePublique; chemin: Chem
         <Rare typeId={o.typeId} />
         <h3>{nomType(o, langue)}</h3>
         <span className="z">{o.zone}</span>
-        {o.poids && <span className="z">{enPoids(o.poids)}</span>}
+        {poids && <span className="z">{poids}</span>}
         {/* L'image est trop petite pour porter la mention : elle s'écrit à côté. */}
         {photo?.illustration && <small className="photo">{t('illu')}</small>}
       </span>

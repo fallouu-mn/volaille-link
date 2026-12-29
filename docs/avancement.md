@@ -336,7 +336,13 @@ Branche `etape-6-babacar`, dans `C:\volaille-link-temp`. Validé par Fallou. Ses
 - **Preuves :** types sans erreur, 114 tests rapides sur 114, 195 tests avec la base sur 195, site construit.
 - **À relire en wolof avec Babacar :** « Diisaay » dans le message WhatsApp.
 
+## Poulets par lots, b) le site (29 décembre 2026, branche `lots`, pas en ligne)
+- **Fait :** lots regroupés sur l'accueil, dans la liste et dans la fête ; poids choisi sur la fiche, âge et coqs ou poules s'ils sont remplis ; filtre par poids ; poids dans la fenêtre de commande et dans le message.
+- **Preuves, a) et b) ensemble :** types sans erreur, 121 tests rapides sur 121, 195 tests avec la base sur 195, site construit, 80 contrôles d'écran sur 80. Base PostgreSQL 14 sur le PC, pas Neon.
+- **Lighthouse mobile sur le PC :** liste 97, fiche 93. Accueil : 78 et 87 pour les deux premières mesures, à froid, puis 96, 97 et 96.
+- **À relire en wolof avec Babacar** (`partage/textes.ts`) : `poids_quel`, `poids_n`, `poids_autre`, `poids_tous`, `poids_moins`, `poids_plus`, `age`, `semaine`, `semaines`, `sexe`, `coqs`, `poules`.
+
 ## À faire ensuite, dans l'ordre
-1. Poulets par lots, accord de Fallou le 29 décembre 2026 : a) le formulaire, b) le site. **Puis s'arrêter :** Babacar l'essaie avec son vrai stock.
+1. **Arrêt demandé par Fallou :** Babacar essaie les lots avec son vrai stock. La mise en ligne attend l'accord de Fallou.
 2. c) Pertes : à chaque poulet mort, Babacar choisit qui paie, lui ou l'éleveur.
 3. **Lot 4, aider les gens à trouver le site** (demandé le 29 décembre 2026) : `robots.txt` et `sitemap.xml` avec les pages publiques seulement, l'espace jamais dans Google ; un titre et une description simples par page ; les informations d'entreprise pour Google (nom, WhatsApp, heures, zone de livraison, sans inventer d'adresse ni d'avis) ; l'image et le texte du partage WhatsApp ; l'adresse du site à changer à un seul endroit.

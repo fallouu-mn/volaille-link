@@ -14,7 +14,7 @@ import { FilFormulaire } from './Fil.tsx';
 import { Heure } from './Heure.tsx';
 import { Lettre, TROU, TROU_LIEU, TROU_NUMERO } from './Lettre.tsx';
 import { garder, lire, oublierEncours, type Client, type Encours } from './memoire.ts';
-import { enDate, enEtat, nombre, nomType, nPoulets } from './mots.ts';
+import { enDate, enEtat, enPoids, nombre, nomType, nPoulets } from './mots.ts';
 import { Choix, GRAND, Quantite, Raccourcis } from './Quantite.tsx';
 import { appeler, code } from './reseau.ts';
 
@@ -209,7 +209,7 @@ function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite?: 
   return (
     <div className="choisi">
       <span className="img" style={{ background: fondPoulet(o.typeId, 1) }}><Image offre={o} mention={false} /></span>
-      <p><Rare typeId={o.typeId} /><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
+      <p><Rare typeId={o.typeId} /><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}{o.poids && <span>{enPoids(o.poids)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
       {quantite !== undefined && <p className="combien"><span className="num">{nombre(quantite)}</span><span>{t(quantite > 1 ? 'poulets' : 'poulet')}</span></p>}
       {mots && <p className="mots-t">{mots}</p>}
     </div>

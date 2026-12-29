@@ -4,7 +4,7 @@ import type { GenreClient, Occasion } from '../../../partage/modeles.ts';
 export interface Client { nom: string; telephone: string; genre: GenreClient; lieu: string; date: string }
 /** `offreId` null : une demande sans offre choisie, avec ou sans type. */
 export interface Derniere { offreId: number | null; typeId: number | null; nomFr: string; nomWo: string; zone: string; quantite: number; pretACuire: boolean }
-export interface Filtres { typeId: number | null; zone: string; quantite: number }
+export interface Filtres { typeId: number | null; zone: string; quantite: number; /** Le rang dans `TRANCHES`, ou -1. */ poids: number }
 /** Une demande commencée et pas envoyée. `cible` : l'offre, ou 0 pour une demande sans offre choisie. */
 export interface Encours { cible: number; quantite: number; typeId: number | null; pret: boolean; occasion: Occasion | null }
 interface Contenu { client: Client; derniere: Derniere; filtres: Filtres; encours: Encours }

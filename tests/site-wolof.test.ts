@@ -14,13 +14,16 @@ import { MOYENS, nomOccasion, TEXTES } from '../partage/textes.ts';
 // Chaque page et chaque fenêtre du site est dessinée en wolof, puis tout ce qu'un client peut lire ou entendre est contrôlé.
 const poulet = (id: number, plus: Partial<OffrePublique> = {}): OffrePublique => ({ id, typeId: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', zone: 'Keur Massar', poids: '1,5 à 1,8 kg', stock: 420, stockReference: 600,
   photoUrl: null, photoIllustration: false, ageSemaines: null, sexe: null, disponibleLe: null, stockVerifieLe: new Date().toISOString(), ...plus });
-const OFFRES = [poulet(1), poulet(2, { stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
-  poulet(3, { stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
+const OFFRES = [poulet(1), poulet(2, { zone: 'Rufisque', stock: 20, photoUrl: 'https://res.cloudinary.com/x.jpg', photoIllustration: true, stockVerifieLe: '2026-03-02T10:00:00Z' }),
+  poulet(3, { typeId: 2, stock: 0, stockVerifieLe: new Date(Date.now() - 86_400_000).toISOString() }), poulet(4, { disponibleLe: '2027-01-10', zone: 'Rufisque' }), poulet(5, { disponibleLe: '2027-01-12', zone: 'Rufisque', stock: 0 })];
 const PLEIN: Accueil = { disponibles: 440, whatsapp: '+221774836390', heureDebut: 8, heureFin: 24, seuilAvance: 50, moyensPaiement: ['ESPECES', 'WAVE', 'ORANGE_MONEY', 'MIXX', 'CARTE', 'CHEQUE'], types: [{ id: 1, nomFr: 'Poulet de chair', nomWo: 'Ginaaru yàpp', descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false }, { id: 2, nomFr: 'Poulet du pays', nomWo: 'Ginaaru réew mi', descriptionFr: null, descriptionWo: null, photoUrl: null, rare: false }],
   fete: { code: 'AUTRE', nomFr: 'Un mariage à préparer', nomWo: 'Céet gi jege na', texteFr: 'Réservez dès maintenant.', texteWo: 'Reserweel léegi.', jour: null, confirmee: false }, vocalUrl: '/vocal.mp3', vocalTexteFr: 'Bonjour, c’est Babacar.', vocalTexteWo: 'Salaamaalekum, Babacar laa.', experience: 6, photoUrl: '/babacar.jpg', visageUrl: '/visage.jpg', photoTravailUrl: '/travail.jpg', photoLivraisonUrl: '/livraison.jpg',
   avis: [{ id: 1, texte: 'Ginaar yu neex.', genre: 'RESTAURANT', zone: 'Rufisque', nom: 'Awa' }] };
 const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, vocalTexteFr: null, vocalTexteWo: null, experience: null, photoUrl: null, visageUrl: null, photoTravailUrl: null, photoLivraisonUrl: null, avis: [], moyensPaiement: [] };
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
+// Le même poulet, la même zone : quatre poids, un éleveur de plus pour le premier, et un lot sans poids.
+const LOTS = [poulet(1, { ageSemaines: 7, sexe: 'COQ' }), poulet(6, { stock: 30, ageSemaines: 8, sexe: 'COQ' }), poulet(7, { poids: '2,5 kg', stock: 25, ageSemaines: 1, sexe: 'POULE' }), poulet(8, { poids: '1 à 1,2 kg', stock: 0 }), poulet(9, { poids: null, stock: 12 }), poulet(10, { poids: '1,5 à 1,8 kg', stock: 9, sexe: 'POULE' })];
+const PESES = { accueil: PLEIN, offres: LOTS };
 const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, poids: null, libre: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
 // Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
@@ -29,7 +32,7 @@ const MORCEAUX = [MESSAGE('wo'), MESSAGE('wo', { pretACuire: false, arrivage: '2
 // Les noms propres et ce que Babacar ou un client a écrit : les mêmes dans les deux langues.
 const PERMIS = new Set(['volaille link', 'babacar', 'whatsapp', 'whatsapp :', 'dakar', 'français', 'wolof', 'keur massar', 'rufisque', 'ginaaru yàpp', 'ginaaru réew mi', 'ginaari yàpp', 'céet gi jege na', 'reserweel léegi.', 'ginaar yu neex.', '« ginaar yu neex. »', ...FETES.flatMap((f) => [...f.titre[1], f.texte[1]]).map((s) => s.replace(/\s+/g, ' ').toLowerCase()), 'salaamaalekum, babacar laa.', 'awa', 'wave', 'orange money', 'mixx by yas', 'admin', 'fallou mbacké ndiaye', 'vl-0001', MESSAGE('wo').replace(/\s+/g, ' ').toLowerCase(), ...MORCEAUX.map((s) => s.toLowerCase()), ...TEXTES.quis[1].map((q) => `(${q.toLowerCase()})`)]);
 const aplatir = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(aplatir) : []);
-const net = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const net = (s: string): string => s.replaceAll('\u2060', '').replace(/\s+/g, ' ').trim().toLowerCase();
 const MODELES = [...Object.values(TEXTES).flatMap((v) => aplatir(v[1])), ...Object.values(MOYENS).map((m) => m[1])]
   .map((s) => new RegExp(`^${net(s).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '(.+?)')}$`, 'u'));
 
@@ -84,6 +87,7 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['accueil', '/', COMPLET], ['accueil sans rien', '/', { accueil: VIDE, offres: [] }], ['accueil, arrivages seuls', '/', { accueil: VIDE, offres: [OFFRES[3]] }], ['chargement', '/', undefined],
   ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
   ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
+  ['poulets, plusieurs poids', '/poulets', PESES], ['accueil, plusieurs poids', '/', PESES], ['fiche, plusieurs poids', '/offre/1', PESES], ['fiche, un seul poulet d’une semaine', '/offre/7', PESES], ['fiche, un poids épuisé', '/offre/8', PESES],
   ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET], ['liste sans aucun poulet', '/poulets', { accueil: VIDE, offres: [] }], ['demande sans stock', '/', { accueil: VIDE, offres: [] }, demande({ quoi: 'libre', quantite: 2 })],
   ...FETES.flatMap(({ code }): [string, string, object][] => [false, true].map((confirmee) => [`fête ${code}, ${confirmee ? 'confirmée' : 'à confirmer'}`, '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, code, texteFr: null, texteWo: null, jour: code === 'ANNIVERSAIRE' ? null : plusJours(jourDakar(), 9), confirmee } } }])),
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
@@ -313,6 +317,28 @@ test('la liste des poulets : le prix une seule fois, et trois états à trois en
     assert.ok(attendu, `offre ${o.id} au mauvais endroit`);
   }
   assert.equal(fois(TEXTES.illu[0]), OFFRES.filter((o) => o.photoUrl && o.photoIllustration).length, 'la mention sur chaque photo d’illustration');
+});
+
+test('plusieurs lots du même poulet : une ligne, puis le client choisit son poids sur la fiche', () => {
+  const lire = (ou: string, offres = LOTS): string => lisible(dessiner('fr', ou, { accueil: PLEIN, offres }).replace(/<!-- -->/g, '')).join(' ').replaceAll('\u00a0', ' ').replaceAll('\u2060', ''), html = dessiner('fr', '/poulets', PESES);
+  assert.deepEqual([...html.matchAll(/class="offre ligne[^"]*" href="([^"]*)"/g)].map((m) => m[1]), ['/offre/1'], 'une seule ligne');
+  assert.match(lire('/poulets'), / 1,5 – 1,8 kg ou 2,5 kg /, 'ni l’épuisé, ni le lot sans poids');
+  assert.match(lire('/poulets', LOTS.map((o) => (o.id === 8 ? { ...o, stock: 5 } : o))), / 3 poids au choix /); assert.match(lire('/poulets'), / 496 poulets /, 'tout ce qui reste, compté ensemble');
+  assert.match(lire('/poulets', LOTS.slice(0, 3)), / 1,5 – 1,8 kg ou 2,5 kg /); assert.match(lire('/poulets', LOTS.slice(0, 2)), / Keur Massar 1,5 – 1,8 kg /);
+  // Le poids de l'adresse est choisi ; chez deux éleveurs, il se compte ensemble.
+  const fiche = dessiner('fr', '/offre/1', PESES), choix = [.../<button type="button" aria-pressed="(true|false)">(.*?)<\/button>/g[Symbol.matchAll](/class="choix poids-c".*?<\/div>/s.exec(fiche)![0])].map((m) => `${m[1] === 'true' ? '* ' : ''}${m[2]!.replace(/<small>/, ' | ').replace(/<[^>]*>/g, '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '')}`);
+  assert.deepEqual(choix, ['1 – 1,2 kg | Épuisé pour le moment', '* 1,5 – 1,8 kg, Coqs | 450 poulets', '1,5 – 1,8 kg, Poules | 9 poulets', '2,5 kg | 25 poulets', 'Autre poids | 12 poulets']);
+  assert.match(lire('/offre/1'), /Âge 7 – 8 semaines Coqs ou poules Coqs/); assert.match(lire('/offre/7'), /Âge 1 semaine Coqs ou poules Poules/); assert.doesNotMatch(lire('/offre/9'), /Âge/);
+  assert.match(lire('/offre/8'), /Prévenez-moi/); assert.match(lire('/offre/1'), /plus de 450/);
+  assert.doesNotMatch(lire('/offre/1', [LOTS[0]!]), /Quel poids/, 'un seul poids : rien à choisir');
+});
+
+test('les filtres se montrent seulement s’il y a à choisir, et un vieux filtre ne cache rien', () => {
+  const filtres = (offres: OffrePublique[], choisis?: object): string[] => { if (choisis) localStorage.setItem('vl-filtres', JSON.stringify(choisis)); try { const h = dessiner('fr', '/poulets', { accueil: PLEIN, offres }); return [...(h.includes('class="puces"') ? ['type'] : []), ...[...h.matchAll(/<select name="(\w+)"/g)].map((m) => m[1]!)]; } finally { localStorage.removeItem('vl-filtres'); } };
+  assert.deepEqual(filtres([poulet(1, { stock: 6 })]), []); assert.deepEqual(filtres([poulet(1)]), ['quantite']);
+  assert.deepEqual(filtres([poulet(1), poulet(2, { zone: 'Rufisque' })]), ['zone', 'quantite']); assert.deepEqual(filtres([poulet(1), poulet(2, { typeId: 2, poids: '2 kg' })]), ['type', 'poids', 'quantite']);
+  const lignes = (choisis: object): string[] => { localStorage.setItem('vl-filtres', JSON.stringify(choisis)); try { return [...dessiner('fr', '/poulets', PESES).matchAll(/class="offre ligne[^"]*" href="\/offre\/(\d+)"/g)].map((m) => m[1]!); } finally { localStorage.removeItem('vl-filtres'); } };
+  assert.deepEqual([lignes({ poids: 2 }), lignes({ poids: 1 }), lignes({ quantite: 100 }), lignes({ quantite: 26, poids: 2 }), lignes({ zone: 'Partie', poids: 9 })], [['7'], ['1'], ['1'], [], ['1']], 'la ligne mène au poids demandé');
 });
 
 test('la fiche : la vraie date du stock, et une photo passe avant le dessin', () => {
