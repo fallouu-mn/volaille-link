@@ -228,7 +228,8 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .rideau path { fill: none; stroke: var(--mais); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace .34s cubic-bezier(.6, 0, .2, 1) .02s forwards; }
   .rideau path.c { stroke: var(--orange); animation-duration: .12s; animation-delay: .28s; }
 
-  /* Le formulaire, posé sur deux feuilles de couleur */
+  /* Le formulaire, posé sur deux feuilles de couleur. Elles montent ; lui, qui défile, est tout de suite à sa place :
+     sur un iPhone, il s'est ouvert une fois tout blanc, et une animation qui ne démarre pas le laisserait hors de l'écran. */
   .feuille { position: fixed; inset: auto 0 0; width: min(100%, 620px); max-width: none; height: min(94vh, 860px); height: min(94svh, 860px); max-height: none; margin: 0 auto; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
   /* Le formulaire reçoit le curseur en s'ouvrant : pas de contour autour de toute la fenêtre. Les champs et les boutons gardent le leur. */
   .feuille:focus-visible, .corps:focus-visible { outline: 0; }
@@ -241,7 +242,6 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
   .feuille::backdrop { animation: voile .3s ease-out backwards; }
   .feuille::before { animation: feuille1 .5s var(--ease) backwards; }
   .feuille::after { animation: feuille2 .5s var(--ease) .06s backwards; }
-  .corps { animation: feuille3 .5s var(--ease) .12s backwards; }
   .corps { position: relative; z-index: 1; height: 100%; background: #fff; border-radius: 34px 34px 0 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px clamp(20px, 5vw, 40px) max(34px, env(safe-area-inset-bottom, 0px)); }
   .ft { display: flex; justify-content: space-between; gap: 16px; align-items: start; }
   .ft h2 { font-size: clamp(34px, 5vw, 42px); font-weight: 800; }
@@ -390,4 +390,3 @@ html { scroll-padding: 80px 0 90px; -webkit-text-size-adjust: 100%; }
 @keyframes voile { from { opacity: 0; } }
 @keyframes feuille1 { from { transform: translateY(105%) scale(.93); } }
 @keyframes feuille2 { from { transform: translateY(105%) scale(.965); } }
-@keyframes feuille3 { from { transform: translateY(105%); } }

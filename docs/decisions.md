@@ -162,6 +162,7 @@
 | Poids demandé | Copié dans la commande et dans le message WhatsApp. « Répartir pour moi » prend le même type, puis le même poids, puis le moins cher. Un autre poids : Babacar est prévenu et décide | Demandé par Fallou |
 | Lots regroupés sur le site | Même type, même zone, même jour : une ligne, et le poids se choisit sur la fiche. Le même poids chez deux éleveurs se compte ensemble ; la demande va au plus petit lot qui suffit. Coqs et poules restent séparés. Deux arrivages aussi : une réservation tient sur un seul | Demandé par Fallou |
 | Filtres | Chaque filtre se montre seulement s'il y a à choisir. Poids : moins de 1,5 kg, 1,5 à 2 kg, 2 kg et plus. Un lot à cheval est dans les deux | Demandé par Fallou, tranches proposées |
+| Fenêtres qui défilent | Le formulaire du site, les panneaux de l'espace et l'aperçu d'une fête sont tout de suite à leur place. Seuls le fond et les deux feuilles de couleur bougent | Carte blanche vue une fois sur un iPhone. Cause pas prouvée, jamais reproduite |
 | Mesure de `PROXYS` | Le serveur compare la liste des adresses avec `CF-Connecting-IP` et écrit dans le journal le chiffre à mettre, jamais une adresse. Cet en-tête sert à prévenir, il ne bloque personne | Si l'hébergeur change son trajet, le journal le dit |
 
 ## Pas dans la V1
