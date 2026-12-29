@@ -65,6 +65,26 @@ for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`plusi
   } finally { await o.fermer(); s.fermer(); }
 });
 
+for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`« Je ne connais pas le poids » : à l’ajout, au résumé, dans l’envoi, puis à la modification, ${l} px`, { skip: sauter }, async () => {
+  const r = depart(), s = await servir(r), o = await nav.onglet(l, h), { ouvrir, toucher, remplir, valeurs, titre, texte, propre } = outils(o, s.adresse);
+  const cocher = async () => { await o.lire(`document.querySelector('.tir [name=sansPoids]').click()`); await o.attendre(60); }, voit = () => o.lire<boolean>(`document.querySelector('.tir [name=poidsDe]').checkVisibility()`);
+  try {
+    await ouvrir(); await toucher('Ajouter des poulets'); await titre('Ajouter des poulets'); await remplir({ eleveur: '1', poidsDe: '1,5', stock: '12', prixEleveur: '3000', prixVente: '3500' });
+    assert.equal(await voit(), true); await cocher(); assert.equal(await voit(), false); await propre(l);
+    await cocher(); assert.deepEqual([await voit(), await valeurs('poidsDe')], [true, ['1,5']], 'changer d’avis n’efface rien'); await cocher();
+    await toucher('+ Ajouter un autre lot'); assert.deepEqual([await voit(), await texte('.lot.ferme small')], [true, 'poids pas connu, vendu 3 500 F'], 'le lot suivant redemande le poids');
+    await toucher('Enlever', '[data-lot="2"]'); await toucher('Voir le résumé'); await titre('Tout est bon ?'); assert.match(await texte('.resume'), /12 × Poulet de chair poids pas connu, déjà disponibles/);
+    const neuf = offre(21, { poids: null, stock: 12 }); r['/api/espace/lots'] = { action: 5, offres: [neuf] }; r['/api/espace/offres'] = [neuf]; r['/api/espace/offres/21'] = { action: 6 };
+    await toucher('Mettre sur le site'); await titre('C’est sur le site'); const { lots: [lot] } = JSON.parse(s.recus.find((x) => x.methode === 'POST')!.corps); assert.deepEqual([lot.poidsMin, lot.poidsMax], [null, null]);
+    // Modifier : la case est déjà cochée ; sans elle, il faut un poids.
+    const envoi = async () => { await toucher('Enregistrer'); await o.jusqua(`!document.querySelector('.tir')`); return JSON.parse(s.recus.filter((x) => x.methode === 'PATCH').at(-1)!.corps) as Record<string, unknown>; }, modifier = async () => { await toucher('Modifier'); await o.jusqua(`document.querySelector('.tir [name=sansPoids]')`); };
+    await toucher('Fermer'); await modifier(); assert.equal(await voit(), false); await propre(l); assert.equal('poidsMin' in await envoi(), false);
+    await modifier(); await cocher(); await toucher('Enregistrer'); assert.match(await texte('.tir .err'), /Indiquez le poids/); await remplir({ poidsDe: '2' }); assert.equal((await envoi()).poidsMin, 2000);
+    r['/api/espace/offres'] = [offre(21)]; await ouvrir(); await modifier(); assert.equal(await voit(), true); await cocher(); const c = await envoi(); assert.deepEqual([c.poidsMin, c.poidsMax], [null, null]);
+    assert.deepEqual(o.erreurs, []);
+  } finally { await o.fermer(); s.fermer(); }
+});
+
 test('modifier : un ancien poids écrit à la main reste tant qu’on n’y touche pas, puis se corrige', { skip: sauter }, async () => {
   const s = await servir({ ...depart(), '/api/espace/offres': [offre(1, { poids: 'gros' }), offre(2, { poids: '1.5-2kg', note: 'Paie le lundi', ageSemaines: 7 })], '/api/espace/offres/1': { action: 3 }, '/api/espace/offres/2': { action: 4 } }), o = await nav.onglet(390, 844), { ouvrir, toucher, remplir, valeurs, texte, propre } = outils(o, s.adresse);
   const envoi = async () => { await toucher('Enregistrer'); await o.jusqua(`!document.querySelector('.tir')`); return JSON.parse(s.recus.filter((x) => x.methode === 'PATCH').at(-1)!.corps) as Record<string, unknown>; };

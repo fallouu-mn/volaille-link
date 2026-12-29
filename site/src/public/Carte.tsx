@@ -56,7 +56,7 @@ export function Ligne({ groupe, chemin }: { groupe: Groupe; chemin: Chemin }) {
         <Rare typeId={o.typeId} />
         <h3>{nomType(o, langue)}</h3>
         <span className="z">{o.zone}</span>
-        {poids && <span className="z">{poids}</span>}
+        <span className="z">{poids}</span>
         {/* L'image est trop petite pour porter la mention : elle s'écrit à côté. */}
         {photo?.illustration && <small className="photo">{t('illu')}</small>}
       </span>

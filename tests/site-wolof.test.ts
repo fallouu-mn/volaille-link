@@ -23,7 +23,7 @@ const VIDE: Accueil = { ...PLEIN, disponibles: 0, fete: null, vocalUrl: null, vo
 const COMPLET = { accueil: PLEIN, offres: OFFRES };
 // Le même poulet, la même zone : quatre poids, un éleveur de plus pour le premier, et un lot sans poids.
 const LOTS = [poulet(1, { ageSemaines: 7, sexe: 'COQ' }), poulet(6, { stock: 30, ageSemaines: 8, sexe: 'COQ' }), poulet(7, { poids: '2,5 kg', stock: 25, ageSemaines: 1, sexe: 'POULE' }), poulet(8, { poids: '1 à 1,2 kg', stock: 0 }), poulet(9, { poids: null, stock: 12 }), poulet(10, { poids: '1,5 à 1,8 kg', stock: 9, sexe: 'POULE' })];
-const PESES = { accueil: PLEIN, offres: LOTS };
+const PESES = { accueil: PLEIN, offres: LOTS }, SANS_POIDS = { accueil: PLEIN, offres: [poulet(1, { poids: null })] };
 const MESSAGE = (langue: 'fr' | 'wo', plus: Partial<Demande> = {}): string => messageClient({ reference: 'VL-0001', quantite: 60, type: langue === 'wo' ? 'Ginaaru yàpp' : 'Poulet de chair', pretACuire: true, zone: 'Keur Massar', arrivage: null, occasion: null, poids: null, libre: false, nom: 'Awa', telephone: '+221770001122',
   genre: TEXTES.quis[langue === 'wo' ? 1 : 0][1], lieu: 'Pikine', region: 'DAKAR', date: '2027-01-10', avance: true, ...plus }, langue);
 // Pendant la commande, le message s'affiche ligne par ligne, avec des trous : on accepte ses lignes, ses étiquettes et ses morceaux, tels que `messageClient` les écrit en wolof.
@@ -88,6 +88,7 @@ const ECRANS: [string, string, object | undefined, object?][] = [
   ['poulets', '/poulets', COMPLET], ['poulets, aucun', '/poulets', { accueil: VIDE, offres: [] }], ['poulets, arrivages seuls', '/poulets', { accueil: VIDE, offres: [OFFRES[3]] }],
   ['fiche', '/offre/1', COMPLET], ['fiche avec photo', '/offre/2', COMPLET], ['fiche épuisée', '/offre/3', COMPLET], ['fiche arrivage', '/offre/4', COMPLET], ['fiche arrivage complet', '/offre/5', COMPLET], ['fiche partie', '/offre/99', COMPLET],
   ['poulets, plusieurs poids', '/poulets', PESES], ['accueil, plusieurs poids', '/', PESES], ['fiche, plusieurs poids', '/offre/1', PESES], ['fiche, un seul poulet d’une semaine', '/offre/7', PESES], ['fiche, un poids épuisé', '/offre/8', PESES],
+  ['accueil, sans poids', '/', SANS_POIDS], ['poulets, sans poids', '/poulets', SANS_POIDS], ['fiche, sans poids', '/offre/1', SANS_POIDS], ['commande, sans poids', '/offre/1', SANS_POIDS, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false })], ['poulets, un poids et un inconnu', '/poulets', { accueil: PLEIN, offres: [poulet(1), poulet(2, { poids: null })] }],
   ['expert', '/babacar', COMPLET], ['vie privée', '/confidentialite', COMPLET], ['conditions générales', '/conditions', COMPLET], ['mentions légales', '/mentions-legales', COMPLET], ['page inconnue', '/xyz', COMPLET], ['liste sans aucun poulet', '/poulets', { accueil: VIDE, offres: [] }], ['demande sans stock', '/', { accueil: VIDE, offres: [] }, demande({ quoi: 'libre', quantite: 2 })],
   ...FETES.flatMap(({ code }): [string, string, object][] => [false, true].map((confirmee) => [`fête ${code}, ${confirmee ? 'confirmée' : 'à confirmer'}`, '/', { ...COMPLET, accueil: { ...PLEIN, fete: { ...PLEIN.fete!, code, texteFr: null, texteWo: null, jour: code === 'ANNIVERSAIRE' ? null : plusJours(jourDakar(), 9), confirmee } } }])),
   ['commande', '/offre/1', COMPLET, demande({ quoi: 'offre', offreId: 1, quantite: 60, pretACuire: true })], ['réservation', '/offre/4', COMPLET, demande({ quoi: 'offre', offreId: 4, quantite: 1, pretACuire: false })],
@@ -322,15 +323,25 @@ test('la liste des poulets : le prix une seule fois, et trois états à trois en
 test('plusieurs lots du même poulet : une ligne, puis le client choisit son poids sur la fiche', () => {
   const lire = (ou: string, offres = LOTS): string => lisible(dessiner('fr', ou, { accueil: PLEIN, offres }).replace(/<!-- -->/g, '')).join(' ').replaceAll('\u00a0', ' ').replaceAll('\u2060', ''), html = dessiner('fr', '/poulets', PESES);
   assert.deepEqual([...html.matchAll(/class="offre ligne[^"]*" href="([^"]*)"/g)].map((m) => m[1]), ['/offre/1'], 'une seule ligne');
-  assert.match(lire('/poulets'), / 1,5 – 1,8 kg ou 2,5 kg /, 'ni l’épuisé, ni le lot sans poids');
+  assert.match(lire('/poulets'), / 2 poids au choix /, 'l’épuisé ne compte pas');
   assert.match(lire('/poulets', LOTS.map((o) => (o.id === 8 ? { ...o, stock: 5 } : o))), / 3 poids au choix /); assert.match(lire('/poulets'), / 496 poulets /, 'tout ce qui reste, compté ensemble');
   assert.match(lire('/poulets', LOTS.slice(0, 3)), / 1,5 – 1,8 kg ou 2,5 kg /); assert.match(lire('/poulets', LOTS.slice(0, 2)), / Keur Massar 1,5 – 1,8 kg /);
   // Le poids de l'adresse est choisi ; chez deux éleveurs, il se compte ensemble.
   const fiche = dessiner('fr', '/offre/1', PESES), choix = [.../<button type="button" aria-pressed="(true|false)">(.*?)<\/button>/g[Symbol.matchAll](/class="choix poids-c".*?<\/div>/s.exec(fiche)![0])].map((m) => `${m[1] === 'true' ? '* ' : ''}${m[2]!.replace(/<small>/, ' | ').replace(/<[^>]*>/g, '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '')}`);
-  assert.deepEqual(choix, ['1 – 1,2 kg | Épuisé pour le moment', '* 1,5 – 1,8 kg, Coqs | 450 poulets', '1,5 – 1,8 kg, Poules | 9 poulets', '2,5 kg | 25 poulets', 'Autre poids | 12 poulets']);
+  assert.deepEqual(choix, ['1 – 1,2 kg | Épuisé pour le moment', '* 1,5 – 1,8 kg, Coqs | 450 poulets', '1,5 – 1,8 kg, Poules | 9 poulets', '2,5 kg | 25 poulets', 'Poids à demander à Babacar | 12 poulets']);
   assert.match(lire('/offre/1'), /Âge 7 – 8 semaines Coqs ou poules Coqs/); assert.match(lire('/offre/7'), /Âge 1 semaine Coqs ou poules Poules/); assert.doesNotMatch(lire('/offre/9'), /Âge/);
   assert.match(lire('/offre/8'), /Prévenez-moi/); assert.match(lire('/offre/1'), /plus de 450/);
   assert.doesNotMatch(lire('/offre/1', [LOTS[0]!]), /Quel poids/, 'un seul poids : rien à choisir');
+});
+
+test('poids pas connu : « Poids à demander à Babacar » partout, le lot reste visible sans filtre, et le message ne l’invente pas', () => {
+  const lire = (ou: string, offres: OffrePublique[], state?: object): string => lisible(dessiner('fr', ou, { accueil: PLEIN, offres }, state).replace(/<!-- -->/g, '')).join(' ').replaceAll('\u00a0', ' ').replaceAll('\u2060', ''), seul = [poulet(1, { poids: null })];
+  assert.match(lire('/', seul), /Keur Massar, Poids à demander à Babacar/); assert.match(lire('/poulets', seul), /Keur Massar Poids à demander à Babacar/); assert.match(lire('/offre/1', seul), /Poids à demander à Babacar Zone de l’éleveur/); assert.doesNotMatch(lire('/offre/1', seul), /Quel poids/);
+  assert.match(lire('/poulets', [poulet(1), poulet(2, { poids: null })]), / 1,5 – 1,8 kg ou poids à demander /);
+  const commande = lire('/offre/1', seul, demande({ quoi: 'offre', offreId: 1, quantite: 5, pretACuire: false }));
+  assert.match(commande, /Poids à demander à Babacar/); assert.match(commande, /Produit : 5 × Poulet de chair, vivants/); assert.doesNotMatch(commande, /Poids : |null|undefined/);
+  const offres = [poulet(1, { poids: null }), poulet(2, { zone: 'Rufisque' }), poulet(3, { typeId: 2, poids: '2 kg' })], lignes = (poids: number): string[] => { localStorage.setItem('vl-filtres', JSON.stringify({ poids })); try { return [...dessiner('fr', '/poulets', { accueil: PLEIN, offres }).matchAll(/class="offre ligne[^"]*" href="\/offre\/(\d+)"/g)].map((m) => m[1]!); } finally { localStorage.removeItem('vl-filtres'); } };
+  assert.deepEqual([lignes(-1), lignes(1), lignes(2)], [['1', '2', '3'], ['2'], ['3']]);
 });
 
 test('les filtres se montrent seulement s’il y a à choisir, et un vieux filtre ne cache rien', () => {

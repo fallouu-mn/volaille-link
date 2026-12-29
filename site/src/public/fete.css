@@ -59,7 +59,7 @@
 .site .va { transform-origin: 98px 138px; animation: f-pas .62s ease-in-out infinite alternate; }
 .site .va.b { animation-direction: alternate-reverse; }
 .site .dod { animation: f-dod .62s ease-in-out infinite alternate; }
-.site .dort, .site .dort * { animation-play-state: paused !important; }
+.site .dort, .site .dort *, .site .dort *::before, .site .dort *::after { animation-play-state: paused !important; }
 
 @keyframes f-bal { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 @keyframes f-feu { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }

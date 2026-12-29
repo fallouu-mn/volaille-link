@@ -209,7 +209,7 @@ function Recap({ offre: o, quantite, pret }: { offre: OffrePublique; quantite?: 
   return (
     <div className="choisi">
       <span className="img" style={{ background: fondPoulet(o.typeId, 1) }}><Image offre={o} mention={false} /></span>
-      <p><Rare typeId={o.typeId} /><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}{o.poids && <span>{enPoids(o.poids)}</span>}<span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
+      <p><Rare typeId={o.typeId} /><b>{nomType(o, langue)}</b>{quantite !== undefined && <span>{enEtat(quantite, pret ?? false, langue)}</span>}<span>{o.poids ? enPoids(o.poids) : t('poids_dem')}</span><span>{o.zone}</span>{o.disponibleLe && <span>{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}</span>}</p>
       {quantite !== undefined && <p className="combien"><span className="num">{nombre(quantite)}</span><span>{t(quantite > 1 ? 'poulets' : 'poulet')}</span></p>}
       {mots && <p className="mots-t">{mots}</p>}
     </div>

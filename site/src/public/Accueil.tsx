@@ -117,7 +117,7 @@ function Etal({ groupe }: { groupe: Groupe }) {
       <span className="quoi">
         <span className="combien"><span className="num">{nombre(o.stock)}</span> {t(o.stock > 1 ? 'poulets' : 'poulet')}</span>
         <h3>{nomType(o, langue)}</h3>
-        <span className="z">{o.zone}{poids && `, ${poids}`}</span>
+        <span className="z">{o.zone}, {poids}</span>
         <Jauge offre={o} />
         {mention && <span className="bientot">{mention}</span>}
       </span>

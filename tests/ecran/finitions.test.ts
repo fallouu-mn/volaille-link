@@ -95,7 +95,8 @@ test('un seul avis : rien ne défile, aucun bouton ; sans avis, aucune partie', 
 
 test('le pied de page : découvert à la fin, jamais caché au clavier ni par le menu du bas, et le fil vibre', { skip: sauter }, async () => {
   for (const [l, h] of [[320, 640], [390, 844], [768, 1024], [1280, 1100], [1920, 1300]] as const) {
-    const { o, fermer } = await ouvrir(l, h);
+    // Babacar répond à toute heure : le point vert bat, que l'essai soit lancé le jour ou la nuit.
+    const { o, fermer } = await ouvrir(l, h, { heureDebut: 0, heureFin: 24 });
     const colle = await o.lire<boolean>(`document.querySelector('footer').classList.contains('colle')`);
     assert.equal(colle, await o.lire<boolean>(`document.querySelector('footer').offsetHeight<=innerHeight`), `${l} px`);
     if (l >= 1280) assert.ok(colle, `${l} px : il se découvre sous la page`);

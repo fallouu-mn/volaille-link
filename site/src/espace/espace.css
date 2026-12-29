@@ -355,8 +355,10 @@ blockquote.mots { margin: 12px 0 14px; font-size: 20px; line-height: 1.4; font-w
 .lots > .btn.clair + .note { margin: 8px 0 18px; text-align: center; }
 .poids { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .poids legend { font-weight: 700; padding: 0; }
-.tir .poids label { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 400; }
-.tir .poids input { flex: 1; min-width: 0; margin: 0; }
+.tir .poids label:not(.co) { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-weight: 400; }
+.tir .poids label:not(.co) input { flex: 1; min-width: 0; margin: 0; }
+.tir .poids .co { grid-column: 1 / -1; margin-top: 8px; }
+.poids:has([name=sansPoids]:checked) label:not(.co) { display: none !important; }
 .resume { display: grid; gap: 10px; margin-top: 12px; }
 .resume > div { background: #f3f7f3; border-radius: 20px; padding: 14px 18px; display: grid; gap: 3px; overflow-wrap: anywhere; }
 /* Les plus petits téléphones : les boutons passent sous le texte, et les noms du menu ne se touchent pas. */

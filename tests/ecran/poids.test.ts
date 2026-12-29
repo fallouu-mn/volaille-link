@@ -16,6 +16,21 @@ let nav: Awaited<ReturnType<typeof ouvrirNavigateur>>;
 before(async () => { if (!sauter) nav = await ouvrirNavigateur(); });
 after(async () => { await nav?.fermer(); });
 
+for (const l of [320, 1280]) test(`sans poids : la fiche, la commande et le message, ${l} px`, { skip: sauter }, async () => {
+  const s = await servir({ '/api/public/accueil': ACCUEIL, '/api/public/offres': [lot(1, { poids: null }), lot(2, { zone: 'Rufisque' }), lot(3, { typeId: 2, poids: '3 kg' })], '/api/public/version': { version: 'a' }, '/api/public/commandes': { reference: 'VL-0009', message: 'Bonjour', lienWhatsApp: 'https://wa.me/221774836390' } }), o = await nav.onglet(l, 800);
+  const texte = (q: string) => o.lire<string>(`document.querySelector('${q}').innerText.replace(/\\u2060/g,'').replace(/\\s+/g,' ')`);
+  try {
+    await o.cmd('Storage.clearDataForOrigin', { origin: s.adresse, storageTypes: 'local_storage' }); await o.cmd('Page.navigate', { url: `${s.adresse}/poulets` }); await o.jusqua(`document.querySelectorAll('a.ligne').length===3`);
+    assert.match(await texte('a.ligne'), /Poulet de chair Keur Massar,? ?Poids à demander à Babacar/); await o.lire(`document.querySelector('a.ligne').click()`); await o.jusqua(`document.querySelector('.poids-dem')`); await o.attendre(700);
+    assert.equal(await texte('.poids-dem'), 'Poids à demander à Babacar'); assert.equal(await o.lire('document.documentElement.scrollWidth<=innerWidth'), true);
+    await o.lire(`document.querySelector('.agir .btn').click()`); await o.jusqua(`document.querySelector('dialog[open] .bulle')`);
+    assert.match(await texte('dialog .choisi'), /Poids à demander à Babacar/); assert.doesNotMatch(await o.lire<string>(`document.querySelector('dialog .bulle').textContent`), /Poids|null|undefined/);
+    for (const [nom, v] of Object.entries({ nom: 'Awa', telephone: '77 000 11 22', lieu: 'Yoff' })) await o.lire(`(()=>{const e=document.querySelector('dialog [name=${nom}]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'${v}');e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+    await o.lire(`window.open=()=>null`); await o.lire(`document.querySelector('dialog .envoyer').click()`); await o.jusqua(`document.querySelector('.merci a.btn')`); assert.equal(JSON.parse(s.recus.find((r) => r.methode === 'POST')!.corps).offreId, 1);
+    assert.deepEqual(o.erreurs, []);
+  } finally { await o.fermer(); s.fermer(); }
+});
+
 for (const [l, h] of [[320, 640], [390, 844], [1280, 800]] as const) test(`du filtre au message : le client choisit son poids, ${l} px`, { skip: sauter }, async () => {
   const s = await servir({ '/api/public/accueil': ACCUEIL, '/api/public/offres': LOTS, '/api/public/version': { version: 'a' }, '/api/public/commandes': { reference: 'VL-0009', message: 'Bonjour', lienWhatsApp: 'https://wa.me/221774836390' } }), o = await nav.onglet(l, h);
   const lignes = () => o.lire<string[]>(`[...document.querySelectorAll('a.ligne')].map(a=>a.getAttribute('href')+' '+[...a.querySelectorAll('.z:last-of-type')].at(-1).textContent.replace(/\\u2060/g,'').replace(/\\s/g,' ')+' '+a.querySelector('.num')?.textContent)`);

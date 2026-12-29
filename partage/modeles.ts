@@ -136,11 +136,11 @@ export interface NouvelleOffre {
   typeId: number; eleveurId: number; stock: number; prixEleveur: number; prixVente: number;
   poids?: string | null; photoUrl?: string | null; photoIllustration?: boolean; disponibleLe?: string | null;
 }
-export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration' | 'ageSemaines' | 'sexe' | 'note'>> & { disponibleLe?: string; /** En grammes, toujours les deux ensemble. */ poidsMin?: number; poidsMax?: number };
+export type ChangementOffre = Partial<Pick<OffreEspace, 'prixEleveur' | 'prixVente' | 'poids' | 'visible' | 'photoUrl' | 'photoIllustration' | 'ageSemaines' | 'sexe' | 'note'>> & { disponibleLe?: string; /** En grammes, toujours les deux ensemble. `null` deux fois : le poids n'est pas connu. */ poidsMin?: number | null; poidsMax?: number | null };
 
 /** Des poulets du même éleveur, du même type et du même poids. `typeId` null : le nouveau poulet créé avec cet ajout. Poids en grammes. */
 export interface NouveauLot {
-  typeId: number | null; poidsMin: number; poidsMax: number; stock: number; prixEleveur: number; prixVente: number; disponibleLe: string | null;
+  typeId: number | null; /** En grammes. `null` deux fois : Babacar ne connaît pas le poids. */ poidsMin: number | null; poidsMax: number | null; stock: number; prixEleveur: number; prixVente: number; disponibleLe: string | null;
   ageSemaines: number | null; sexe: Sexe | null; note: string | null; photoUrl: string | null; photoIllustration: boolean;
 }
 /** « Ajouter des poulets » : tout est enregistré ensemble, ou rien. `eleveurId` null : `eleveur` est créé avec. `cle` : le même envoi reçu deux fois n'ajoute rien de plus. */

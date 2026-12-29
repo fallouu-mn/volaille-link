@@ -1,6 +1,6 @@
 import { nombre } from '../../../partage/accords.ts';
 import { etatPoulets, jourDakar, type Langue } from '../../../partage/metier.ts';
-import { poidsRestants, type Groupe } from '../../../partage/lots.ts';
+import { poidsRestants, sansPoids, type Groupe } from '../../../partage/lots.ts';
 import type { Accueil, Moyen, OffrePublique } from '../../../partage/modeles.ts';
 import { ditKg, TRANCHES } from '../../../partage/poids.ts';
 import { GENRES, MOYENS, remplir, TEXTES } from '../../../partage/textes.ts';
@@ -40,10 +40,12 @@ export function listeMoyens(moyens: readonly Moyen[], langue: Langue): string {
 export const nomType = (o: Pick<OffrePublique, 'nomFr' | 'nomWo'>, langue: Langue): string => (langue === 'wo' ? o.nomWo : o.nomFr);
 /** « 1,5 à 1,8 kg » devient « 1,5 – 1,8 kg » : se lit dans les deux langues. Un poids ne se coupe jamais en deux lignes. */
 export const enPoids = (poids: string): string => poids.replace(/\s+à\s+/g, '\u00a0–\u2060\u00a0').replace(/\s+kg$/, '\u00a0kg');
-/** « 1,5 – 1,8 kg », « 1,5 – 1,8 kg ou 2 – 2,3 kg », puis « 3 poids au choix ». */
+/** « 1,5 – 1,8 kg », « 1,5 – 1,8 kg ou 2 – 2,3 kg », puis « 3 poids au choix ». Sans poids : « Poids à demander à Babacar ». */
 export function enChoix(g: Groupe, langue: Langue): string {
-  const l = poidsRestants(g);
-  return l.length > 2 ? remplir(TEXTES.poids_n[rang(langue)], { n: l.length }) : l.map(enPoids).join(` ${TEXTES.ou[rang(langue)]} `);
+  const l = poidsRestants(g), inconnu = sansPoids(g);
+  if (!l.length) return TEXTES.poids_dem[rang(langue)];
+  if (inconnu && l.length === 1) return remplir(TEXTES.poids_ou[rang(langue)], { p: enPoids(l[0]!) });
+  return l.length > 2 || inconnu ? remplir(TEXTES.poids_n[rang(langue)], { n: l.length }) : l.map(enPoids).join(` ${TEXTES.ou[rang(langue)]} `);
 }
 /** « Moins de 1,5 kg », « 1,5 – 2 kg », « 2 kg et plus » */
 export function enTranche(i: number, langue: Langue): string {

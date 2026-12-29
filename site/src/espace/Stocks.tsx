@@ -123,9 +123,9 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
   const valider = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget), date = String(f.get('date') ?? '');
-    const v = (n: string) => String(f.get(n) ?? '').trim(), changePoids = v('poidsDe') !== depart.de || v('poidsA') !== depart.a, de = enGrammes(v('poidsDe')), a = v('poidsA') ? enGrammes(v('poidsA')) : de, semaines = v('age') ? entier(v('age')) : null;
-    if (changePoids && (!de || !a)) { setErreur(POIDS_FAUX); return; }
-    if (changePoids && de! > a!) { setErreur(POIDS_ENVERS); return; }
+    const v = (n: string) => String(f.get(n) ?? '').trim(), sansPoids = f.has('sansPoids'), changePoids = sansPoids ? o.poids !== null : o.poids === null || v('poidsDe') !== depart.de || v('poidsA') !== depart.a, de = enGrammes(v('poidsDe')), a = v('poidsA') ? enGrammes(v('poidsA')) : de, semaines = v('age') ? entier(v('age')) : null;
+    if (!sansPoids && changePoids && (!de || !a)) { setErreur(POIDS_FAUX); return; }
+    if (!sansPoids && changePoids && de! > a!) { setErreur(POIDS_ENVERS); return; }
     if (v('age') && (!semaines || semaines > 200)) { setErreur('Écrivez l’âge en semaines, par exemple 7.'); return; }
     const nouvelleDate = attendu && date !== o.disponibleLe;
     if (nouvelleDate && date < demain()) { setErreur('Choisissez une date à partir de demain.'); return; }
@@ -133,7 +133,7 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
     void envoyer(async () => {
       let url = photoUrl;
       if (photo && !url) { url = await envoyerPhoto(photo); setPhotoUrl(url); }
-      const c: ChangementOffre = { visible: f.has('visible'), ...(changePoids && { poidsMin: de!, poidsMax: a! }), ...(v('age') !== age && { ageSemaines: semaines }), sexe: (v('sexe') || null) as Sexe | null, note: v('note') || null, ...(nouvelleDate && { disponibleLe: date }), ...(url && { photoUrl: url }),
+      const c: ChangementOffre = { visible: f.has('visible'), ...(changePoids && (sansPoids ? { poidsMin: null, poidsMax: null } : { poidsMin: de!, poidsMax: a! })), ...(v('age') !== age && { ageSemaines: semaines }), sexe: (v('sexe') || null) as Sexe | null, note: v('note') || null, ...(nouvelleDate && { disponibleLe: date }), ...(url && { photoUrl: url }),
         ...((url || o.photoUrl) && { photoIllustration: f.has('illustration') }) };
       await faire('Offre modifiée', () => appeler<Fait>(`/espace/offres/${o.id}`, 'PATCH', c));
       if (nouvelleDate && o.gardes + o.demandes > 0) prevenir(); else fermer();
@@ -146,7 +146,7 @@ function Modifier({ offre: o, fermer, prevenir }: { offre: OffreEspace; fermer: 
         <ChampPhoto actuelle={o.photoUrl} choisir={(b) => { setPhoto(b); setPhotoUrl(null); }} refuser={setErreur} />
         {(photo || o.photoUrl) && <Illustration defaultChecked={o.photoIllustration} />}
         {attendu && <label>Date d’arrivée<input name="date" type="date" min={demain()} defaultValue={o.disponibleLe!} /></label>}
-        <ChampPoids de={{ name: 'poidsDe', defaultValue: depart.de }} a={{ name: 'poidsA', defaultValue: depart.a }} />
+        <ChampPoids de={{ name: 'poidsDe', defaultValue: depart.de }} a={{ name: 'poidsA', defaultValue: depart.a }} sans={{ defaultChecked: o.poids === null }} />
         {o.poids && !poids && <p className="note">Vous aviez écrit : « {o.poids} ». Le site le montre encore.</p>}
         <Precisions arrivage={attendu} lier={(nom) => ({ name: nom, defaultValue: { age, sexe: o.sexe ?? '', note: o.note ?? '' }[nom] })} />
         <label className="co"><input className="int" type="checkbox" name="visible" defaultChecked={o.visible} />Montrer sur le site</label>

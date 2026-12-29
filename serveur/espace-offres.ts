@@ -32,7 +32,7 @@ const prix = { type: 'integer', minimum: 1, maximum: 10_000_000 };
 const stock = (minimum: number) => ({ type: 'integer', minimum, maximum: 1_000_000 });
 const jour = { type: ['string', 'null'], pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
 const details = { poids: { type: ['string', 'null'], maxLength: 40 }, photoUrl: { type: ['string', 'null'], maxLength: 500 }, photoIllustration: { type: 'boolean' }, disponibleLe: jour };
-const grammes = { type: 'integer', minimum: GRAMMES.min, maximum: GRAMMES.max };
+const grammes = { type: ['integer', 'null'], minimum: GRAMMES.min, maximum: GRAMMES.max };
 const precisions = { ageSemaines: { type: ['integer', 'null'], minimum: 1, maximum: 200 }, sexe: { enum: ['COQ', 'POULE', null] }, note: { type: ['string', 'null'], maxLength: 500 } };
 const corps = (required: string[], properties: object) => ({ type: 'object', additionalProperties: false, required, properties });
 
@@ -47,6 +47,8 @@ const verifierJour = (j: string): void => {
 };
 
 const POIDS = 'Le poids commence par le plus petit : de 1,5 à 1,8 kg.';
+/** Les deux nombres ensemble, dans l'ordre, ou aucun des deux. */
+const poidsFaux = (min?: number | null, max?: number | null): boolean => typeof min !== typeof max || (min ?? 0) > (max ?? 0);
 /** L'âge est donné pour aujourd'hui, ou pour le jour où ils seront prêts. On garde le jour où ils seraient nés : l'âge avance tout seul. */
 const neVers = (semaines: number | null, disponibleLe: string | null): string | null => (semaines === null ? null : plusJours(disponibleLe ?? jourDakar(), -7 * semaines));
 
@@ -110,7 +112,7 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
     verifierPhoto(type?.photoUrl);
     lots.forEach((l, i) => {
       const non = (phrase: string): never => { throw new Refus(400, lots.length > 1 ? `Lot ${i + 1} : ${phrase[0]!.toLowerCase()}${phrase.slice(1)}` : phrase); };
-      if (l.poidsMax < l.poidsMin) non(POIDS);
+      if (poidsFaux(l.poidsMin, l.poidsMax)) non(POIDS);
       if (l.prixVente <= l.prixEleveur) non(PRIX);
       if (l.disponibleLe) verifierJour(l.disponibleLe);
       verifierPhoto(l.photoUrl);
@@ -130,8 +132,8 @@ export const routesOffres: FastifyPluginAsync<{ base: Base; cloudinary: Cloudina
   app.patch<ParId & { Body: ChangementOffre }>('/offres/:id', { schema: { params: parId, body: { ...corps([], { prixEleveur: prix, prixVente: prix, visible: { type: 'boolean' }, ...details, ...precisions, poidsMin: grammes, poidsMax: grammes, disponibleLe: { ...jour, type: 'string' } }), minProperties: 1 } } }, async (req) => {
     const o = req.body;
     if (o.disponibleLe) verifierJour(o.disponibleLe);
-    if ((o.poidsMin === undefined) !== (o.poidsMax === undefined) || o.poidsMin! > o.poidsMax!) throw new Refus(400, POIDS);
-    const poids = o.poidsMin === undefined ? o.poids?.trim() || (o.poids === undefined ? undefined : null) : ditPoids(o.poidsMin, o.poidsMax!);
+    if (poidsFaux(o.poidsMin, o.poidsMax)) throw new Refus(400, POIDS);
+    const poids = o.poidsMin === undefined ? o.poids?.trim() || (o.poids === undefined ? undefined : null) : o.poidsMin && ditPoids(o.poidsMin, o.poidsMax!);
     verifierPhoto(o.photoUrl);
     return changer(Number(req.params.id), async (c, avant) => {
       if (o.disponibleLe && !avant.disponible_le) throw new Refus(409, 'Ces poulets sont déjà disponibles. Pour un arrivage, ajoutez une nouvelle offre.');

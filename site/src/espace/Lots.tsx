@@ -10,17 +10,19 @@ import { Tiroir } from './Tiroir.tsx';
 import { pourquoi, PRIX, Vignette } from './Vignette.tsx';
 
 /** Ce que Babacar tape, tel quel. `n` ne change pas quand un autre lot est enlevé. */
-interface Lot { n: number; type: string; de: string; a: string; stock: string; pa: string; pv: string; prets: boolean; date: string; age: string; sexe: '' | Sexe; note: string; illustration: boolean }
+interface Lot { n: number; type: string; de: string; a: string; sansPoids: boolean; stock: string; pa: string; pv: string; prets: boolean; date: string; age: string; sexe: '' | Sexe; note: string; illustration: boolean }
 interface Saisie { cle: string; eleveur: string; nom: string; zone: string; telephone: string; typeNom: string; typeWo: string; typeMots: string; typeMotsWo: string; typeRare: boolean; lots: Lot[] }
 type Photos = Record<number, { blob: Blob; /** Déjà envoyée : un deuxième essai ne la renvoie pas. */ url: string | null }>;
 
 /** « 1 500 » se lit aussi. */
 const entier = (t: string): number | null => lireEntier(t.replace(/\s/g, ''));
 const CLE = 'lots', NEUF = '+', TROP = 30;
-const lotVide = (n: number, comme: Pick<Lot, 'type' | 'prets' | 'date'>): Lot => ({ n, type: comme.type, prets: comme.prets, date: comme.date, de: '', a: '', stock: '', pa: '', pv: '', age: '', sexe: '', note: '', illustration: false });
+const lotVide = (n: number, comme: Pick<Lot, 'type' | 'prets' | 'date'>): Lot => ({ n, type: comme.type, prets: comme.prets, date: comme.date, de: '', a: '', sansPoids: false, stock: '', pa: '', pv: '', age: '', sexe: '', note: '', illustration: false });
 /** Sans « à », c'est le même poids pour tous. */
 const poidsDe = (l: Pick<Lot, 'de' | 'a'>): [number, number] | null => { const de = enGrammes(l.de), a = l.a.trim() ? enGrammes(l.a) : de; return de && a ? [de, a] : null; };
 export const POIDS_FAUX = 'Indiquez le poids en kilos, par exemple de 1,5 à 1,8.', POIDS_ENVERS = 'Le poids commence par le plus petit : de 1,5 à 1,8.';
+/** Le poids d'un lot, comme Babacar le relit. */
+const relirePoids = (l: Lot): string => { const p = poidsDe(l); return l.sansPoids ? 'poids pas connu' : p ? ditPoids(...p) : ''; };
 const nomSexe = { COQ: 'coqs', POULE: 'poules' } as const;
 const semaines = (n: number): string => `${n} ${accord(n, 'semaine')}`;
 
@@ -28,8 +30,8 @@ const semaines = (n: number): string => `${n} ${accord(n, 'semaine')}`;
 function probleme(l: Lot, s: Saisie): string {
   const p = poidsDe(l), pa = entier(l.pa), pv = entier(l.pv), age = entier(l.age);
   if (l.type === NEUF && !s.typeNom.trim()) return 'Donnez un nom à ce poulet.';
-  if (!p) return POIDS_FAUX;
-  if (p[0] > p[1]) return POIDS_ENVERS;
+  if (!l.sansPoids && !p) return POIDS_FAUX;
+  if (!l.sansPoids && p![0] > p![1]) return POIDS_ENVERS;
   if (!entier(l.stock)) return 'Indiquez le nombre de poulets.';
   if (!pa || !pv) return 'Indiquez les deux prix.';
   if (pv <= pa) return PRIX;
@@ -52,9 +54,11 @@ export function Precisions({ lier, arrivage }: { lier: (nom: 'age' | 'sexe' | 'n
   );
 }
 export const Illustration = (p: { defaultChecked?: boolean; checked?: boolean; onChange?: (e: { target: { checked: boolean } }) => void }) => <label className="co"><input className="int" type="checkbox" name="illustration" {...p} /><span>C’est une photo d’exemple, pas les vrais poulets<small>Le site écrira « Photo d’illustration ».</small></span></label>;
-export const ChampPoids = ({ de, a }: { de: object; a: object }) => (
+/** « Je ne connais pas le poids » cache les deux nombres sans les effacer. */
+export const ChampPoids = ({ de, a, sans }: { de: object; a: object; sans: object }) => (
   <fieldset className="poids"><legend>Poids d’un poulet, en kilos</legend>
-    <label>de<input inputMode="decimal" maxLength={6} placeholder="1,5" autoComplete="off" {...de} /></label><label>à<input inputMode="decimal" maxLength={6} placeholder="1,8" autoComplete="off" {...a} /></label></fieldset>
+    <label>de<input inputMode="decimal" maxLength={6} placeholder="1,5" autoComplete="off" {...de} /></label><label>à<input inputMode="decimal" maxLength={6} placeholder="1,8" autoComplete="off" {...a} /></label>
+    <label className="co"><input className="int" type="checkbox" name="sansPoids" {...sans} /><span>Je ne connais pas le poids<small>{'Le client lira «\u00a0Poids à demander à Babacar\u00a0».'}</small></span></label></fieldset>
 );
 
 /** « Ajouter des poulets » : un éleveur, un ou plusieurs lots, un résumé, puis tout part ensemble. */
@@ -107,7 +111,7 @@ export function AjouterPoulets({ eleveur, fermer, fini }: { eleveur: number | un
       adresses[l.n] = url;
       setPhotos((x) => ({ ...x, [l.n]: { blob: p.blob, url } }));
     }
-    const lots = s.lots.map((l): NouveauLot => { const [poidsMin, poidsMax] = poidsDe(l)!; return { typeId: l.type === NEUF ? null : Number(l.type), poidsMin, poidsMax, stock: entier(l.stock)!, prixEleveur: entier(l.pa)!, prixVente: entier(l.pv)!, disponibleLe: l.prets ? null : l.date,
+    const lots = s.lots.map((l): NouveauLot => { const [poidsMin, poidsMax] = l.sansPoids ? [null, null] : poidsDe(l)!; return { typeId: l.type === NEUF ? null : Number(l.type), poidsMin, poidsMax, stock: entier(l.stock)!, prixEleveur: entier(l.pa)!, prixVente: entier(l.pv)!, disponibleLe: l.prets ? null : l.date,
       ageSemaines: entier(l.age) || null, sexe: l.sexe || null, note: l.note.trim() || null, photoUrl: adresses[l.n] ?? null, photoIllustration: Boolean(adresses[l.n]) && l.illustration }; });
     const nouveau = s.lots.find((l) => l.type === NEUF);
     const corps: AjoutLots = { cle: s.cle, eleveurId: s.eleveur === NEUF ? null : Number(s.eleveur), lots,
@@ -135,7 +139,7 @@ export function AjouterPoulets({ eleveur, fermer, fini }: { eleveur: number | un
           ? <section className="lot" key={l.n} data-lot={i + 1}>{!seul && <h3>Lot {i + 1}</h3>}
             <ChampsLot l={l} s={s} types={types} changer={(c) => lot(l.n, c)} changerType={changer} photo={<ChampPhoto key={l.n} actuelle={null} depart={photos[l.n]?.blob ?? null} choisir={(b) => photographier(l.n, b)} refuser={setErreur} />} avecPhoto={Boolean(photos[l.n])} />
             <Gestes l={l} dupliquer={dupliquer} enlever={seul ? null : enlever} /></section>
-          : <section className="lot ferme" key={l.n} data-lot={i + 1}><p><b>Lot {i + 1} : {l.stock ? `${l.stock} × ` : ''}{nomDuType(l)}</b><small>{[poidsDe(l) && ditPoids(...poidsDe(l)!), entier(l.pv) && `vendu ${francs(entier(l.pv)!)}`].filter(Boolean).join(', ') || 'Pas encore rempli'}</small></p>
+          : <section className="lot ferme" key={l.n} data-lot={i + 1}><p><b>Lot {i + 1} : {l.stock ? `${l.stock} × ` : ''}{nomDuType(l)}</b><small>{[relirePoids(l), entier(l.pv) && `vendu ${francs(entier(l.pv)!)}`].filter(Boolean).join(', ') || 'Pas encore rempli'}</small></p>
             <Gestes l={l} modifier={() => setOuvert(l.n)} dupliquer={dupliquer} enlever={enlever} /></section>)}
         {s.lots.length < TROP && <button type="button" className="btn clair" onClick={autre}>+ Ajouter un autre lot</button>}
         <p className="note">Un autre poids, un autre type ou un autre prix, chez le même éleveur.</p>
@@ -165,7 +169,7 @@ function ChampsLot({ l, s, types, changer, changerType, photo, avecPhoto }: { l:
           <label>Les mêmes mots en wolof<textarea rows={2} maxLength={200} {...mot('typeMotsWo')} /></label>
           <label className="co"><input className="int" type="checkbox" name="typeRare" checked={s.typeRare} onChange={(e) => changerType({ typeRare: e.target.checked })} /><span>C’est un poulet rare<small>Le site montre l’étiquette « Rare ».</small></span></label>
         </details></div>}
-      <ChampPoids de={champ('de')} a={champ('a')} />
+      <ChampPoids de={champ('de')} a={champ('a')} sans={{ checked: Boolean(l.sansPoids), onChange: (e: { target: { checked: boolean } }) => changer({ sansPoids: e.target.checked }) }} />
       <label>Combien de poulets<input inputMode="numeric" maxLength={6} autoComplete="off" {...champ('stock')} /></label>
       <div className="deux">
         <label>Prix de l’éleveur<input inputMode="numeric" maxLength={8} autoComplete="off" {...champ('pa')} /></label>
@@ -194,7 +198,7 @@ function Resume({ s, lots, nomDuType, chez, photos, erreur, envoi, fermer, corri
       <p>Chez <b>{chez}</b>{s.eleveur === NEUF && <> <small className="alerte">Nouvel éleveur</small></>}</p>
       <div className="resume">{compte.map(({ l, stock, gain }) => <div key={l.n}>
         <b>{nb(stock)} × {nomDuType(l)}</b>
-        <span>{ditPoids(...poidsDe(l)!)}, {l.prets ? 'déjà disponibles' : `prêts le ${enDate(l.date)}`}</span>
+        <span>{relirePoids(l)}, {l.prets ? 'déjà disponibles' : `prêts le ${enDate(l.date)}`}</span>
         {(l.age || l.sexe || photos[l.n]) && <span>{[l.age && semaines(entier(l.age)!), l.sexe && nomSexe[l.sexe], photos[l.n] && 'avec une photo'].filter(Boolean).join(', ')}</span>}
         <span>Éleveur {francs(entier(l.pa)!)}, vente {francs(entier(l.pv)!)} : <b>vous gagnez {francs(gain)} par poulet</b></span>
         {l.note.trim() && <span>Note : {l.note.trim()}</span>}

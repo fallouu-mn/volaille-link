@@ -87,6 +87,7 @@ function Offre({ id, groupe, seuil }: { id: number; groupe: Groupe; seuil: numbe
           {/* La date vraie de la dernière vérification du stock. */}
           <p className="maj">{miseAJour(o.stockVerifieLe, langue)}</p>
           {o.disponibleLe && <p className="arrive">{remplir(t('pret_le'), { date: enDate(o.disponibleLe, langue) })}{!o.stock && <>. {t('complet_p')}</>}</p>}
+          {!plusieurs && !o.poids && <p className="poids-dem">{t('poids_dem')}</p>}
           <dl className="faits">
             {!plusieurs && o.poids && <div><dt>{t('poids')}</dt><dd>{enPoids(o.poids)}</dd></div>}
             <div><dt>{t('zone')}</dt><dd>{o.zone}</dd></div>
@@ -98,7 +99,7 @@ function Offre({ id, groupe, seuil }: { id: number; groupe: Groupe; seuil: numbe
           </dl>}
           {plusieurs && <div ref={poids}><span className="lab">{t('poids_quel')}</span><div className="choix poids-c" role="group" aria-label={t('poids_quel')}>{groupe.choix.map((c) => {
             const { poids: p, sexe } = c.offres[0]!, jumeau = groupe.choix.some((x) => x !== c && x.offres[0]!.sexe !== sexe && x.cle.split('|')[0] === c.cle.split('|')[0]);
-            return <button type="button" key={c.cle} aria-pressed={c === choisi} onClick={() => peser(c)}>{p ? enPoids(p) : t('poids_autre')}{jumeau && sexe && `, ${t(sexe === 'COQ' ? 'coqs' : 'poules')}`}<small>{c.stock ? nPoulets(c.stock, langue) : t(o.disponibleLe ? 'complet' : 'epuise')}</small></button>;
+            return <button type="button" key={c.cle} aria-pressed={c === choisi} onClick={() => peser(c)}>{p ? enPoids(p) : t('poids_dem')}{jumeau && sexe && `, ${t(sexe === 'COQ' ? 'coqs' : 'poules')}`}<small>{c.stock ? nPoulets(c.stock, langue) : t(o.disponibleLe ? 'complet' : 'epuise')}</small></button>;
           })}</div></div>}
           {o.stock > 0 && (
             <>

@@ -41,6 +41,8 @@ export function poidsRestants(g: Groupe): string[] {
   const restent = g.choix.filter((c) => c.stock > 0);
   return [...new Map((restent.length ? restent : g.choix).flatMap((c): [string, string][] => (c.offres[0]!.poids ? [[c.cle.split('|')[0]!, c.offres[0]!.poids]] : []))).values()];
 }
+/** Un lot qui reste n'a pas de poids : le client le demande à Babacar. */
+export const sansPoids = (g: Groupe): boolean => g.choix.some((c) => !c.offres[0]!.poids && (c.stock > 0 || !g.vitrine.stock));
 /** Le lot qui reçoit la demande : le plus petit qui suffit, sinon le plus grand. Babacar complète avec les autres. */
 export function lotPour(c: ChoixPoids, quantite: number): OffrePublique {
   const l = [...c.offres].sort((a, b) => a.stock - b.stock || a.id - b.id);

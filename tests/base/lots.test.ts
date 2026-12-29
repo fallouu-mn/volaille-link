@@ -71,6 +71,19 @@ test('l’âge avance tout seul ; le client voit l’âge et coq ou poule, jamai
   assert.equal((await publiques()).find((o) => o.id === vieux)!.poids, 'environ 2 kilos');
 });
 
+test('poids pas connu : ajout, modification, « Annuler », puis commande et message sans poids', async () => {
+  const t = await nouveauType(), { offres: [o] } = await demander('POST', '/lots', ajout([lot(t, { poidsMin: null, poidsMax: null })]), 201);
+  assert.equal(o.poids, null); assert.equal((await publiques()).find((x) => x.id === o.id)!.poids, null, 'il est bien sur le site');
+  for (const faux of [{ poidsMin: null }, { poidsMax: null }]) { await demander('POST', '/lots', ajout([lot(t, faux)]), 400); await demander('PATCH', `/offres/${o.id}`, { poidsMin: 1500, poidsMax: 1800, ...faux }, 400); }
+  const r = await surLeSite('/commandes', envoi(o.id, 10)); assert.equal(r.statusCode, 201, r.body);
+  assert.match(r.json().message, /Produit : 10 × /); assert.doesNotMatch(r.json().message, /Poids|null|undefined/);
+  const c = (await demander('GET', '/commandes?statut=NOUVELLE')).commandes.find((x: { typeId: number }) => x.typeId === t);
+  assert.deepEqual([c.poids, c.parts.map((p: { offreId: number; quantite: number; poids: null }) => [p.offreId, p.quantite, p.poids])], [null, [[o.id, 10, null]]]);
+  const { offre: pese } = await demander('PATCH', `/offres/${o.id}`, { poidsMin: 1500, poidsMax: 1800 }); assert.equal(pese.poids, '1,5 à 1,8 kg'); assert.equal((await relire(c)).poids, null, 'la commande déjà reçue ne change pas');
+  const { action, offre: oublie } = await demander('PATCH', `/offres/${o.id}`, { poidsMin: null, poidsMax: null }); assert.equal(oublie.poids, null);
+  await annuler(action); assert.equal((await publiques()).find((x) => x.id === o.id)!.poids, '1,5 à 1,8 kg');
+});
+
 test('le poids choisi suit la commande : message, proposition, et « Répartir pour moi »', async () => {
   const t = await nouveauType(), { offres: [petit, gros] } = await demander('POST', '/lots', ajout([lot(t, { prixEleveur: 3500, prixVente: 4000 }), lot(t, { poidsMin: 2000, poidsMax: 2300, prixEleveur: 2000, prixVente: 2500 })]), 201);
   const autre = (await demander('POST', '/lots', ajout([lot(t, { stock: 20, prixEleveur: 3400, prixVente: 3900 })], { eleveurId: eleveurs[1]! }), 201)).offres[0];
